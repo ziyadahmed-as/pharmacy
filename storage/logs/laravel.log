@@ -7986,3 +7986,66 @@ Low Stock: 0 items | Expiring: 0 batches
 [2026-11-21 20:23:07] testing.WARNING: Refill reminder delivery failed to +251999999999: Carrier network timeout  
 [2026-11-21 20:23:07] testing.INFO: Refill reminder SMS sent to +251911000001 (ID: MSG-DIRS1JEIOM): Reminder 1  
 [2026-11-21 20:23:07] testing.INFO: Refill reminder SMS sent to +251911000002 (ID: MSG-UUBPJWUDB5): Reminder 2  
+[2026-11-22 02:52:12] testing.ERROR: Approval handler failed {"request":1,"type":"demo.thing","error":"boom"} 
+[2026-11-22 02:52:46] testing.ERROR: Approval handler failed {"request":1,"type":"stock.adjustment","error":"A physical recount must be conducted and recorded before this adjustment can be approved (BR-07)."} 
+[2026-11-22 02:52:46] testing.ERROR: Approval handler failed {"request":1,"type":"stock.adjustment","error":"A physical recount must be conducted and recorded before this adjustment can be approved (BR-07)."} 
+[2026-11-22 02:52:53] testing.INFO: Refill reminder SMS sent to +251911998877 (ID: MSG-A5DPLIV0GK): [City Central Pharmacy] Daily Summary (22 Nov 2026):
+Net Sales: 0.00 ETB (0 sales)
+Cash: 0.00 ETB | Digital: 0.00 ETB
+Low Stock: 0 items | Expiring: 0 batches  
+[2026-11-22 02:52:53] testing.INFO: Refill reminder SMS sent to +251911998877 (ID: MSG-MIWNDWXB6P): [City Central Pharmacy] Daily Summary (22 Nov 2026):
+Net Sales: 0.00 ETB (0 sales)
+Cash: 0.00 ETB | Digital: 0.00 ETB
+Low Stock: 0 items | Expiring: 0 batches  
+[2026-11-22 02:53:03] testing.INFO: Refill reminder SMS sent to +251911888888 (ID: MSG-HYHYTVDA8N): Dear Derartu, your refill is due.  
+[2026-11-22 02:53:03] testing.WARNING: Refill reminder delivery failed to +251999999999: Carrier network timeout  
+[2026-11-22 02:53:04] testing.INFO: Refill reminder SMS sent to +251911000001 (ID: MSG-LHTPYAVR6O): Reminder 1  
+[2026-11-22 02:53:04] testing.INFO: Refill reminder SMS sent to +251911000002 (ID: MSG-SLKNXRGNEL): Reminder 2  
+[2026-11-22 02:53:53] local.ERROR: PHP Parse error: Syntax error, unexpected '>' on line 1 {"exception":"[object] (Psy\\Exception\\ParseErrorException(code: 0): PHP Parse error: Syntax error, unexpected '>' on line 1 at C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/Exception/ParseErrorException.php:44)
+[stacktrace]
+#0 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/CodeCleaner.php(657): Psy/Exception/ParseErrorException::fromParseError(Object(PhpParser/Error))
+#1 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/CodeCleaner.php(273): Psy/CodeCleaner->parse('<?php echo impl...', false)
+#2 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/Shell.php(1399): Psy/CodeCleaner->clean(Array, false)
+#3 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/Shell.php(1506): Psy/Shell->appendCode('echo implode(ch...', true, false)
+#4 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/Shell.php(2215): Psy/Shell->setCode('echo implode(ch...', true)
+#5 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/tinker/src/Console/TinkerCommand.php(77): Psy/Shell->execute('echo implode(ch...')
+#6 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Laravel/Tinker/Console/TinkerCommand->handle()
+#7 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate/Container/BoundMethod::Illuminate/Container/{closure}()
+#8 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate/Container/Util::unwrapIfClosure(Object(Closure))
+#9 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate/Container/BoundMethod::callBoundMethod(Object(Illuminate/Foundation/Application), Array, Object(Closure))
+#10 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate/Container/BoundMethod::call(Object(Illuminate/Foundation/Application), Array, Array, NULL)
+#11 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Console/Command.php(211): Illuminate/Container/Container->call(Array)
+#12 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/symfony/console/Command/Command.php(341): Illuminate/Console/Command->execute(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#13 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Console/Command.php(180): Symfony/Component/Console/Command/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#14 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/symfony/console/Application.php(1127): Illuminate/Console/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#15 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/symfony/console/Application.php(357): Symfony/Component/Console/Application->doRunCommand(Object(Laravel/Tinker/Console/TinkerCommand), Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#16 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/symfony/console/Application.php(196): Symfony/Component/Console/Application->doRun(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#17 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony/Component/Console/Application->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#18 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate/Foundation/Console/Kernel->handle(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#19 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/artisan(16): Illuminate/Foundation/Application->handleCommand(Object(Symfony/Component/Console/Input/ArgvInput))
+#20 {main}
+"} 
+[2026-11-22 02:54:02] local.ERROR: PHP Parse error: Syntax error, unexpected T_NS_SEPARATOR on line 2 {"exception":"[object] (Psy\\Exception\\ParseErrorException(code: 0): PHP Parse error: Syntax error, unexpected T_NS_SEPARATOR on line 2 at C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/Exception/ParseErrorException.php:44)
+[stacktrace]
+#0 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/CodeCleaner.php(657): Psy/Exception/ParseErrorException::fromParseError(Object(PhpParser/Error))
+#1 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/CodeCleaner.php(273): Psy/CodeCleaner->parse('<?php /n// = (new...', false)
+#2 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/Shell.php(1399): Psy/CodeCleaner->clean(Array, false)
+#3 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/Shell.php(1506): Psy/Shell->appendCode('/n// = (new App//M...', true, false)
+#4 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/psy/psysh/src/Shell.php(2215): Psy/Shell->setCode('/n// = (new App//M...', true)
+#5 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/tinker/src/Console/TinkerCommand.php(77): Psy/Shell->execute('/n// = (new App//M...')
+#6 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(36): Laravel/Tinker/Console/TinkerCommand->handle()
+#7 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/Util.php(43): Illuminate/Container/BoundMethod::Illuminate/Container/{closure}()
+#8 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(96): Illuminate/Container/Util::unwrapIfClosure(Object(Closure))
+#9 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/BoundMethod.php(35): Illuminate/Container/BoundMethod::callBoundMethod(Object(Illuminate/Foundation/Application), Array, Object(Closure))
+#10 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Container/Container.php(799): Illuminate/Container/BoundMethod::call(Object(Illuminate/Foundation/Application), Array, Array, NULL)
+#11 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Console/Command.php(211): Illuminate/Container/Container->call(Array)
+#12 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/symfony/console/Command/Command.php(341): Illuminate/Console/Command->execute(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#13 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Console/Command.php(180): Symfony/Component/Console/Command/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Illuminate/Console/OutputStyle))
+#14 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/symfony/console/Application.php(1127): Illuminate/Console/Command->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#15 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/symfony/console/Application.php(357): Symfony/Component/Console/Application->doRunCommand(Object(Laravel/Tinker/Console/TinkerCommand), Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#16 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/symfony/console/Application.php(196): Symfony/Component/Console/Application->doRun(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#17 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Symfony/Component/Console/Application->run(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#18 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate/Foundation/Console/Kernel->handle(Object(Symfony/Component/Console/Input/ArgvInput), Object(Symfony/Component/Console/Output/ConsoleOutput))
+#19 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/artisan(16): Illuminate/Foundation/Application->handleCommand(Object(Symfony/Component/Console/Input/ArgvInput))
+#20 {main}
+"} 
