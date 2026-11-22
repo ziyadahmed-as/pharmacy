@@ -39,7 +39,7 @@ class SaveProduct
     {
         $actor = $user ?? Auth::user();
 
-        // OW/PM only. PP is refused at the controller level too, but double-enforce here.
+        // ── 1. Authorization ────────────────────────────────────────────────
         if (! $actor || (! $actor->hasPermission('catalogue.manage') && ! $actor->hasPermission('catalogue.edit_basic'))) {
             throw ValidationException::withMessages([
                 'brand' => __('catalogue.unauthorized_catalogue_manage'),
@@ -47,26 +47,91 @@ class SaveProduct
         }
 
         $isStaffOnly = ! $actor->hasPermission('catalogue.manage') && $actor->hasPermission('catalogue.edit_basic');
+        $canSetPrice = $actor->hasPermission('price.set');
 
-        // Mandatory fields (E1)
+        // ── 2. Price injection guard: PS/unauthorized must not inject price ──
+        //    Silently strip the price field rather than error — the product
+        //    save succeeds but no price row is written.
+        if (! $canSetPrice) {
+            unset($data['selling_price_santim']);
+        }
+
+        // ── 3. Mandatory core fields ─────────────────────────────────────────
         if (empty(trim($data['brand'] ?? ''))
-            || empty(trim($data['generic_name'] ?? ''))
-            || empty(trim($data['classification'] ?? ''))) {
+            && empty(trim($data['generic_name'] ?? ''))) {
             throw ValidationException::withMessages([
-                'brand' => __('catalogue.mandatory_fields_required'),
+                'generic_name' => __('catalogue.generic_name_required'),
             ]);
         }
 
-        // Unit defaults to 'piece' if not provided
+        // generic_name is required for all product types (INN / common name)
+        if (empty(trim($data['generic_name'] ?? ''))) {
+            throw ValidationException::withMessages([
+                'generic_name' => __('catalogue.generic_name_required'),
+            ]);
+        }
+
+        if (empty(trim($data['classification'] ?? ''))) {
+            throw ValidationException::withMessages([
+                'classification' => __('catalogue.mandatory_fields_required'),
+            ]);
+        }
+
+        // brand defaults to generic_name when blank (generic/unbranded products)
+        if (empty(trim($data['brand'] ?? ''))) {
+            $data['brand'] = trim($data['generic_name']);
+        }
+
+        // ── 4. Enum guards ───────────────────────────────────────────────────
+        $validClassifications = ['rx', 'otc', 'controlled', 'non_drug'];
+        if (! in_array($data['classification'], $validClassifications, true)) {
+            throw ValidationException::withMessages([
+                'classification' => __('catalogue.invalid_classification'),
+            ]);
+        }
+
+        $validProductTypes = ['medicine', 'medical_device', 'cosmetic', 'supplement', 'other'];
+        $productType = $data['product_type'] ?? 'medicine';
+        if (! in_array($productType, $validProductTypes, true)) {
+            throw ValidationException::withMessages([
+                'product_type' => __('catalogue.invalid_product_type'),
+            ]);
+        }
+
+        // ── 5. Base unit ──────────────────────────────────────────────────────
         if (empty(trim($data['unit'] ?? ''))) {
             $data['unit'] = 'piece';
         }
 
-        // Category is optional in the action (enforced by the UI form for OW/PM)
-        // Stock-level cross-validation: min <= reorder <= max
+        // ── 6. Barcode format: when supplied, 4–100 printable ASCII chars ───
+        if (! empty($data['barcode'])) {
+            $barcode = trim($data['barcode']);
+            if (mb_strlen($barcode) < 4 || mb_strlen($barcode) > 100) {
+                throw ValidationException::withMessages([
+                    'barcode' => __('catalogue.barcode_invalid_length'),
+                ]);
+            }
+            if (! preg_match('/^[\x20-\x7E]+$/', $barcode)) {
+                throw ValidationException::withMessages([
+                    'barcode' => __('catalogue.barcode_invalid_characters'),
+                ]);
+            }
+            $data['barcode'] = $barcode;
+        }
+
+        // ── 7. FK existence checks (only when value is explicitly provided) ─
+        $this->validateForeignKeys($data, $product);
+
+        // ── 8. Stock-level non-negative + cross-validation ───────────────────
         $minLevel     = (int) ($data['min_level'] ?? 0);
         $reorderLevel = (int) ($data['reorder_level'] ?? 0);
         $maxLevel     = (int) ($data['max_level'] ?? 0);
+
+        if ($minLevel < 0 || $reorderLevel < 0 || $maxLevel < 0) {
+            throw ValidationException::withMessages([
+                'min_level' => __('catalogue.stock_levels_non_negative'),
+            ]);
+        }
 
         // Staff cannot change levels (E2)
         if ($isStaffOnly && $product) {
@@ -82,7 +147,6 @@ class SaveProduct
         }
 
         if ($isStaffOnly && ! $product) {
-            // Staff creating a new product must not set custom stock thresholds.
             if (! empty($data['reorder_level']) || ! empty($data['max_level']) || ! empty($data['min_level'])) {
                 throw ValidationException::withMessages(['reorder_level' => __('catalogue.staff_cannot_change_levels')]);
             }
@@ -99,7 +163,64 @@ class SaveProduct
             ]);
         }
 
-        // Duplicate Check 1: Barcode (A1)
+        // ── 9. Alternative packaging unit rows ───────────────────────────────
+        if (isset($data['units']) && is_array($data['units'])) {
+            foreach ($data['units'] as $i => $u) {
+                $name   = trim($u['name'] ?? '');
+                $factor = $u['factor'] ?? null;
+                // Skip completely blank rows
+                if ($name === '' && ($factor === null || $factor === '')) {
+                    continue;
+                }
+                if ($name === '') {
+                    throw ValidationException::withMessages(["units.{$i}.name" => __('catalogue.unit_name_required')]);
+                }
+                if (! is_numeric($factor) || (int) $factor < 1) {
+                    throw ValidationException::withMessages(["units.{$i}.factor" => __('catalogue.unit_factor_positive')]);
+                }
+            }
+        }
+
+        // ── 10. Active ingredient rows ────────────────────────────────────────
+        if (isset($data['active_ingredients']) && is_array($data['active_ingredients'])) {
+            $seenNames = [];
+            foreach ($data['active_ingredients'] as $i => $ing) {
+                $ingName = trim($ing['ingredient_name'] ?? '');
+                $amount  = $ing['amount'] ?? null;
+                $su      = trim($ing['strength_unit'] ?? '');
+
+                // Skip entirely blank rows
+                if ($ingName === '' && ($amount === null || $amount === '')) {
+                    continue;
+                }
+
+                if ($ingName === '') {
+                    throw ValidationException::withMessages([
+                        "active_ingredients.{$i}.ingredient_name" => __('catalogue.ingredient_name_required'),
+                    ]);
+                }
+                if (! is_numeric($amount) || (float) $amount <= 0) {
+                    throw ValidationException::withMessages([
+                        "active_ingredients.{$i}.amount" => __('catalogue.ingredient_amount_required'),
+                    ]);
+                }
+                if ($su === '') {
+                    throw ValidationException::withMessages([
+                        "active_ingredients.{$i}.strength_unit" => __('catalogue.ingredient_unit_required'),
+                    ]);
+                }
+                // Duplicate ingredient name within the same product submission
+                $lowerName = mb_strtolower($ingName);
+                if (in_array($lowerName, $seenNames, true)) {
+                    throw ValidationException::withMessages([
+                        "active_ingredients.{$i}.ingredient_name" => __('catalogue.ingredient_duplicate'),
+                    ]);
+                }
+                $seenNames[] = $lowerName;
+            }
+        }
+
+        // ── 11. Duplicate barcode check ───────────────────────────────────────
         if (! empty($data['barcode'])) {
             $duplicateQuery = Product::where('barcode', $data['barcode']);
             if ($product) {
@@ -114,7 +235,7 @@ class SaveProduct
             }
         }
 
-        // Duplicate Check 2: Brand + Strength + Form + Pack (A1)
+        // ── 12. Duplicate by attributes: brand + strength + form + pack ───────
         $brand    = trim($data['brand'] ?? '');
         $strength = trim($data['strength'] ?? '');
         $form     = trim($data['dosage_form'] ?? '');
@@ -131,13 +252,26 @@ class SaveProduct
             throw DuplicateProductException::withProduct($existingAttr, __('catalogue.duplicate_attributes_detected'));
         }
 
+        // ── 13. Product code uniqueness (when explicitly supplied) ────────────
+        if (! empty(trim($data['product_code'] ?? ''))) {
+            $codeQuery = Product::where('product_code', trim($data['product_code']));
+            if ($product) {
+                $codeQuery->where('id', '!=', $product->id);
+            }
+            if ($codeQuery->exists()) {
+                throw ValidationException::withMessages([
+                    'product_code' => __('catalogue.product_code_already_taken'),
+                ]);
+            }
+        }
+
         // Auto-generate product_code if not provided
         if (empty(trim($data['product_code'] ?? ''))) {
             $data['product_code'] = self::generateProductCode();
         }
 
-        $isNew              = $product === null;
-        $oldClassification  = $product?->classification;
+        $isNew             = $product === null;
+        $oldClassification = $product?->classification;
 
         return DB::transaction(function () use ($data, $product, $actor, $isNew, $oldClassification) {
             // ----------------------------------------------------------------
@@ -444,5 +578,66 @@ class SaveProduct
         }
 
         return sprintf('PRD-%d-%05d', $year, $seq);
+    }
+
+    /**
+     * Validate foreign key references when the caller explicitly provides them.
+     * Skips validation when the referenced table doesn't exist (test environments
+     * running against SQLite without the Task 2 migration applied).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function validateForeignKeys(array $data, ?Product $product): void
+    {
+        $schema = \Illuminate\Support\Facades\Schema::getFacadeRoot();
+
+        // category_id
+        if (! empty($data['category_id'])) {
+            if (! \App\Models\Category::where('id', $data['category_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'category_id' => __('catalogue.category_not_found'),
+                ]);
+            }
+        }
+
+        // dosage_form_id
+        if (! empty($data['dosage_form_id'])) {
+            if ($schema->hasTable('dosage_forms') &&
+                ! \App\Models\DosageForm::where('id', $data['dosage_form_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'dosage_form_id' => __('catalogue.dosage_form_not_found'),
+                ]);
+            }
+        }
+
+        // route_of_administration_id
+        if (! empty($data['route_of_administration_id'])) {
+            if ($schema->hasTable('routes_of_administration') &&
+                ! \App\Models\RouteOfAdministration::where('id', $data['route_of_administration_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'route_of_administration_id' => __('catalogue.route_not_found'),
+                ]);
+            }
+        }
+
+        // therapeutic_class_id
+        if (! empty($data['therapeutic_class_id'])) {
+            if ($schema->hasTable('therapeutic_classes') &&
+                ! \App\Models\TherapeuticClass::where('id', $data['therapeutic_class_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'therapeutic_class_id' => __('catalogue.therapeutic_class_not_found'),
+                ]);
+            }
+        }
+
+        // manufacturer_id
+        if (! empty($data['manufacturer_id'])) {
+            if ($schema->hasTable('manufacturers') &&
+                ! \App\Models\Manufacturer::where('id', $data['manufacturer_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'manufacturer_id' => __('catalogue.manufacturer_not_found'),
+                ]);
+            }
+        }
     }
 }

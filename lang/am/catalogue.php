@@ -569,6 +569,24 @@ return [
     'side_effects_placeholder'        => 'ተለምዶ እና ከባድ ምላሾች።',
     'interactions_placeholder'        => 'መድኃኒት-መድኃኒት፣ መድኃኒት-ምግብ ወይም መድኃኒት-ሕመም ውህደቶች።',
 
+    // ── Task 5: Validation messages ─────────────────────────────────────────
+    'generic_name_required'           => 'የመድኃኒት አጠቃላይ ስም (INN) አስፈላጊ ነው።',
+    'invalid_classification'          => 'የተመረጠው ምደባ ትክክለኛ አይደለም። ፈቀዳ ያለ ዋጋዎች: rx, otc, controlled, non_drug።',
+    'invalid_product_type'            => 'የተመረጠው የምርት ዓይነት ትክክለኛ አይደለም።',
+    'barcode_invalid_length'          => 'ባርኮድ ከ4 እስከ 100 ቁምፊዎች መሆን አለበት።',
+    'barcode_invalid_characters'      => 'ባርኮድ ትክክለኛ ያልሆኑ ቁምፊዎችን ይዟል።',
+    'product_code_already_taken'      => 'ይህ የምርት ኮድ ቀድሞ በሌላ ምርት ጥቅም ላይ ውሏል።',
+    'stock_levels_non_negative'       => 'የክምችት ደረጃ ዋጋዎች አሉታዊ ሊሆኑ አይችሉም።',
+    'unit_name_required'              => 'ለእያንዳንዱ የማሸጊያ ረድፍ የመለኪያ ስም ያስፈልጋል።',
+    'unit_factor_positive'            => 'ማባዣ ቁጥር ከ1 ጀምሮ ወደ ላይ ሙሉ ቁጥር መሆን አለበት።',
+    'ingredient_duplicate'            => 'ይህ ንጥረ ነገር ቀድሞ ለዚህ ምርት ተዘርዝሯል።',
+    'category_not_found'              => 'የተመረጠው ምድብ አይገኝም።',
+    'dosage_form_not_found'           => 'የተመረጠው የዶዝ ዓይነት አይገኝም።',
+    'route_not_found'                 => 'የተመረጠው የአጠቃቀም መስመር አይገኝም።',
+    'therapeutic_class_not_found'     => 'የተመረጠው ቴራፒዩቲካዊ ምድብ አይገኝም።',
+    'manufacturer_not_found'          => 'የተመረጠው አምራች አይገኝም።',
+    'price_unauthorized'              => 'የሽያጭ ዋጋ ለማዘጋጀት ወይም ለመቀየር ፈቃድ የለዎትም።',
+
     // ── Task 4: Receive Stock form & CTA ────────────────────────────────────
     'receive_stock_cta_title'         => 'የመክፈቻ ክምችት ያስመዝግቡ',
     'receive_stock_cta_body'          => 'ይህን መድኃኒት ቀደም ብለው ያስቀምጡ፣ ከዚያ ክምችት ተቀበል ቅጽን ተጠቅመው የመጀመሪያውን ባች፣ የመግዣ ዋጋ፣ አቅራቢ እና የመክፈቻ ብዛት ያስቀምጡ።',

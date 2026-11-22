@@ -116,11 +116,15 @@ test('PM and Owner can access create and edit pages', function () {
 // SECTION 2 — Required fields
 // ===========================================================================
 
-test('brand is required', function () {
-    expect(fn () => (new SaveProduct)->execute(
-        array_merge(apProductData(), ['brand' => '']),
+test('brand is optional — blank brand defaults to generic_name', function () {
+    // Brand Name is now optional to support generic and unbranded medicines.
+    // A blank brand is accepted; the action copies generic_name into brand.
+    $product = (new SaveProduct)->execute(
+        array_merge(apProductData(), ['brand' => '', 'generic_name' => 'Generic AP Unique']),
         null, pm()
-    ))->toThrow(ValidationException::class);
+    );
+    expect($product)->toBeInstanceOf(\App\Models\Product::class)
+        ->and($product->brand)->toBe('Generic AP Unique');
 });
 
 test('generic_name is required', function () {

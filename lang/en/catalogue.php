@@ -685,6 +685,24 @@ return [
     'side_effects_placeholder'        => 'Common and serious adverse effects.',
     'interactions_placeholder'        => 'Drug-drug, drug-food, or drug-disease interactions.',
 
+    // ── Task 5: Validation messages ─────────────────────────────────────────
+    'generic_name_required'           => 'Generic name (INN) is required.',
+    'invalid_classification'          => 'The selected classification is not valid. Allowed values: rx, otc, controlled, non_drug.',
+    'invalid_product_type'            => 'The selected product type is not valid.',
+    'barcode_invalid_length'          => 'Barcode must be between 4 and 100 characters.',
+    'barcode_invalid_characters'      => 'Barcode contains invalid characters. Use printable ASCII only.',
+    'product_code_already_taken'      => 'This product code is already used by another product.',
+    'stock_levels_non_negative'       => 'Stock level values must not be negative.',
+    'unit_name_required'              => 'Unit name is required for each packaging unit row.',
+    'unit_factor_positive'            => 'Conversion factor must be a whole number of 1 or more.',
+    'ingredient_duplicate'            => 'This ingredient is already listed for this product.',
+    'category_not_found'              => 'The selected category does not exist.',
+    'dosage_form_not_found'           => 'The selected dosage form does not exist.',
+    'route_not_found'                 => 'The selected route of administration does not exist.',
+    'therapeutic_class_not_found'     => 'The selected therapeutic class does not exist.',
+    'manufacturer_not_found'          => 'The selected manufacturer does not exist.',
+    'price_unauthorized'              => 'You do not have permission to set or change selling prices.',
+
     // ── Task 4: Receive Stock form & CTA ────────────────────────────────────
     // CTA on New Medicine form
     'receive_stock_cta_title'         => 'Register Opening Stock',
