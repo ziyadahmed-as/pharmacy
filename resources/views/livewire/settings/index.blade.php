@@ -12,11 +12,11 @@
     </div>
 
     <div class="border-b border-slate-200" role="tablist">
-        <nav class="-mb-px flex space-x-6 overflow-x-auto">
+        <nav class="-mb-px flex space-x-1 sm:space-x-2 overflow-x-auto pb-2 scrollbar-thin">
             @foreach ($groups as $g)
                 <button type="button" role="tab" wire:click="$set('group', '{{ $g }}')" wire:key="g-{{ $g }}"
-                        class="py-3 px-1 border-b-2 font-semibold text-sm transition whitespace-nowrap {{ $group === $g ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300' }}">
-                    {{ __('settings.group.'.$g) }}
+                        class="flex items-center gap-1.5 py-2 px-3 rounded-lg border font-medium text-xs sm:text-sm transition whitespace-nowrap {{ $group === $g ? 'bg-teal-50 border-teal-200 text-teal-800 font-semibold shadow-xs' : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100' }}">
+                    <span>{{ __('settings.group.'.$g) }}</span>
                 </button>
             @endforeach
         </nav>
@@ -36,12 +36,30 @@
                     @foreach ($rows as $key => $row)
                         <tr wire:key="s-{{ $key }}" class="hover:bg-slate-50/70 transition">
                             <td class="px-5 py-3.5">
-                                <div class="font-mono text-xs font-semibold text-slate-900">{{ $key }}</div>
-                                <div class="text-xs text-slate-400 mt-0.5">{{ $row['description'] }}</div>
+                                <div class="text-sm font-semibold text-slate-900">{{ $row['description'] }}</div>
+                                <div class="mt-1 flex items-center gap-2">
+                                    <span class="font-mono text-[11px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">{{ $key }}</span>
+                                    @if ($row['required'])
+                                        <span class="text-[10px] text-rose-500 font-medium uppercase tracking-wider">*required</span>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-5 py-3.5 text-xs">
                                 @if ($row['notSet'])
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 ring-1 ring-amber-600/20">{{ __('common.not_set') }}</span>
+                                @elseif (($row['type'] ?? '') === 'image' && $row['current'])
+                                    <span class="inline-flex items-center gap-1.5 font-mono text-slate-700 bg-slate-50 px-2 py-1 rounded border border-slate-200 text-[11px]">
+                                        <svg class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                        {{ basename($row['current']) }}
+                                    </span>
+                                @elseif (($row['type'] ?? '') === 'bool')
+                                    <span @class([
+                                        'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium',
+                                        'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' => (bool) $row['current'],
+                                        'bg-slate-100 text-slate-600 ring-1 ring-slate-300/40' => ! (bool) $row['current'],
+                                    ])>
+                                        {{ (bool) $row['current'] ? __('common.yes') : __('common.no') }}
+                                    </span>
                                 @else
                                     <span class="font-mono text-slate-900 font-medium">{{ is_array($row['current']) ? implode(', ', $row['current']) : (is_bool($row['current']) ? ($row['current'] ? __('common.yes') : __('common.no')) : $row['current']) }}</span>
                                 @endif
