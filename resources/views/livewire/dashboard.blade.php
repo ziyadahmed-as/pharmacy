@@ -21,18 +21,6 @@
         </div>
     </div>
 
-    {{-- Missing Required Settings Banner (Owner / PM) --}}
-    @if (count($missingSettings) > 0)
-        <div class="rounded-xl border border-amber-300 bg-amber-50 p-4" role="alert">
-            <h2 class="font-semibold text-amber-900">{{ __('dashboard.settings_missing_title') }}</h2>
-            <p class="mt-1 text-sm text-amber-800">{{ __('dashboard.settings_missing_body') }}</p>
-            <ul class="mt-2 list-inside list-disc text-sm text-amber-900">
-                @foreach ($missingSettings as $key)
-                    <li wire:key="missing-{{ $key }}"><code>{{ $key }}</code></li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
 
     {{-- Pending Approvals Banner --}}
     @if ($pendingApprovals > 0)

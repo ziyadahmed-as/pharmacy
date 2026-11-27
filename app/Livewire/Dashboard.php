@@ -18,8 +18,6 @@ use App\Models\StockReceipt;
 use App\Models\User;
 use App\Services\ActingRole;
 use App\Services\CurrentShift;
-use App\Services\SettingsRepository;
-use App\Support\SettingsCatalogue;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
@@ -29,18 +27,9 @@ use Livewire\Component;
  */
 class Dashboard extends Component
 {
-    public function render(SettingsRepository $settings)
+    public function render()
     {
         $user = Auth::user()->load('roles');
-
-        $missing = [];
-        if ($user->hasAnyRole(['owner', 'pharmacy_manager'])) {
-            foreach (SettingsCatalogue::all() as $key => $def) {
-                if ($def['required'] && $settings->isNotSet($key)) {
-                    $missing[] = $key;
-                }
-            }
-        }
 
         $pendingApprovals = ($user->hasPermission('approvals.process') && Schema::hasTable('approval_requests'))
             ? ApprovalRequest::query()->decidableBy($user)->count()
@@ -202,7 +191,6 @@ class Dashboard extends Component
         return view('livewire.dashboard', [
             'user' => $user,
             'actingRole' => ActingRole::for($user),
-            'missingSettings' => $missing,
             'pendingApprovals' => $pendingApprovals,
             'stats' => $stats,
             'activeShift' => $activeShift,

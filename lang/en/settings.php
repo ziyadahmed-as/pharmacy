@@ -6,6 +6,8 @@ return [
     'history' => 'History',
     'pending' => 'Change pending approval',
     'request_change' => 'Request change',
+    'edit_setting' => 'Edit setting',
+    'saved' => 'Setting updated successfully.',
     'request_sent' => 'The change was sent for approval. It is not active yet.',
     'approval_note' => 'A Pharmacy Manager or the Owner must approve this before it takes effect.',
     'read_only' => 'You can view settings. Only the System Administrator can request changes; you approve them.',

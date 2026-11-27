@@ -40,7 +40,7 @@ final class Permissions
             'audit.view.technical' => ['module' => 'administration', 'active' => true, 'roles' => [$SA]],
             'audit.export' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM, $SA]],
             'settings.view' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM]],
-            'settings.edit' => ['module' => 'administration', 'active' => true, 'roles' => [$SA]],
+            'settings.edit' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $SA]],
             // --- Staff (Stage 1, active) ---
             'staff.manage' => ['module' => 'staff', 'active' => true, 'roles' => [$OW, $PM]],
             'staff.view.own' => ['module' => 'staff', 'active' => true, 'roles' => [$PS]],

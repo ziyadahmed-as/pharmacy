@@ -70,7 +70,9 @@
                             <td class="space-x-3 px-5 py-3.5 text-right text-xs whitespace-nowrap">
                                 <button type="button" class="text-slate-500 hover:text-slate-800 font-medium transition" wire:click="showHistory('{{ $key }}')">{{ __('settings.history') }}</button>
                                 @if ($canEdit && ! $row['pending'])
-                                    <button type="button" class="text-teal-700 hover:text-teal-900 font-semibold transition" wire:click="edit('{{ $key }}')">{{ __('settings.request_change') }}</button>
+                                    <button type="button" class="text-teal-700 hover:text-teal-900 font-semibold transition" wire:click="edit('{{ $key }}')">
+                                        {{ $isOwner ? __('settings.edit_setting') : __('settings.request_change') }}
+                                    </button>
                                 @endif
                             </td>
                         </tr>
@@ -107,10 +109,14 @@
 
     @if ($editKey)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-            <form wire:submit="request" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">
-                <h2 class="text-lg font-bold text-slate-900 pb-2 border-b border-slate-100">{{ __('settings.request_change') }}</h2>
+            <form wire:submit="{{ $isOwner ? 'save' : 'request' }}" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">
+                <h2 class="text-lg font-bold text-slate-900 pb-2 border-b border-slate-100">
+                    {{ $isOwner ? __('settings.edit_setting') : __('settings.request_change') }}
+                </h2>
                 <p class="font-mono text-xs text-teal-700 mt-2 font-semibold">{{ $editKey }}</p>
-                <p class="mt-1 text-xs text-slate-500">{{ __('settings.approval_note') }}</p>
+                @unless ($isOwner)
+                    <p class="mt-1 text-xs text-slate-500">{{ __('settings.approval_note') }}</p>
+                @endunless
                 <div class="mt-4 space-y-4">
                     @if ($editKey === 'profile.logo')
                         <div>
@@ -126,14 +132,18 @@
                             @error('value') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
                         </div>
                     @endif
-                    <div>
-                        <label for="reason" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('common.reason') }}</label>
-                        <input id="reason" wire:model="reason" placeholder="Why is this change required?" class="mt-1 w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                    </div>
+                    @unless ($isOwner)
+                        <div>
+                            <label for="reason" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('common.reason') }}</label>
+                            <input id="reason" wire:model="reason" placeholder="Why is this change required?" class="mt-1 w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        </div>
+                    @endunless
                 </div>
                 <div class="mt-6 flex justify-end gap-2.5 pt-4 border-t border-slate-100">
                     <button type="button" wire:click="cancel" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">{{ __('common.cancel') }}</button>
-                    <button type="submit" class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition">{{ __('users.send_request') }}</button>
+                    <button type="submit" class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition">
+                        {{ $isOwner ? __('common.save') : __('users.send_request') }}
+                    </button>
                 </div>
             </form>
         </div>

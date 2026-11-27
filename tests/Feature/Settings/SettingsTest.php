@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Settings\RequestSettingChange;
+use App\Actions\Settings\SaveSettingDirectly;
 use App\Exceptions\ApprovalException;
 use App\Livewire\Dashboard;
 use App\Livewire\Settings\Index;
@@ -65,15 +66,26 @@ it('lets the Owner approve too, but never the SA who asked', function () {
     expect(setting('approvals.expiry_hours'))->toBe(24);
 });
 
-it('allows only the SA to request changes; PM, Owner and staff are denied', function () {
-    foreach ([pm(), owner(), ps()] as $user) {
+it('allows only the SA to request changes via approval; PM and staff are denied; Owner saves directly', function () {
+    // SA can request changes (approval workflow)
+    $request = app(RequestSettingChange::class)->execute(sa(), 'security.max_failed_logins', '3');
+    expect($request)->toBeInstanceOf(ApprovalRequest::class);
+
+    // PM and staff cannot request changes
+    foreach ([pm(), ps()] as $user) {
         expect(fn () => app(RequestSettingChange::class)->execute($user, 'security.max_failed_logins', '3'))->toThrow(AuthorizationException::class);
     }
+
+    // Owner saves directly (no approval needed)
+    app(SaveSettingDirectly::class)->execute(owner(), 'profile.name', 'Selam Pharmacy');
+    expect(setting('profile.name'))->toBe('Selam Pharmacy');
 });
 
-it('shows settings read-only to PM and Owner, hides them from staff', function () {
+it('shows settings read-only to PM, hides from staff; Owner and SA can edit', function () {
     actAs(pm());
-    Livewire::test(Index::class)->assertDontSee(__('settings.request_change'));
+    Livewire::test(Index::class)->assertDontSee(__('settings.edit_setting'))->assertDontSee(__('settings.request_change'));
+    actAs(owner());
+    Livewire::test(Index::class)->assertSee(__('settings.edit_setting'));
     actAs(sa());
     Livewire::test(Index::class)->assertSee(__('settings.request_change'));
     actAs(ps());
@@ -126,15 +138,12 @@ it('drives the real behaviour: approval expiry, lockout and idle timeout come fr
     $this->actingAs(ps())->withSession(['auth.last_activity' => time() - 180, 'auth.acting_role' => 'pharmacy_staff'])->get('/dashboard')->assertRedirect(route('login'));
 });
 
-it('warns the PM and Owner on the dashboard about required settings that are Not set', function () {
+it('dashboard does not expose missing-settings keys to any role', function () {
+    // The dashboard no longer shows a "not set" settings banner
     actAs(owner());
-    Livewire::test(Dashboard::class)->assertSee('profile.name')->assertSee('profile.licence_number')->assertDontSee('security.max_failed_logins');
+    Livewire::test(Dashboard::class)->assertDontSee('profile.name')->assertDontSee('profile.licence_number');
     actAs(ps());
     Livewire::test(Dashboard::class)->assertDontSee('profile.licence_number');
-
-    approveSetting(app(RequestSettingChange::class)->execute(sa(), 'profile.name', 'Selam Pharmacy'));
-    actAs(owner());
-    Livewire::test(Dashboard::class)->assertDontSee('profile.name');
 });
 
 it('has no hard-coded business constants: every catalogue key has a read path and a default or Not set rule', function () {

@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Actions\Settings\RequestSettingChange;
+use App\Actions\Settings\SaveSettingDirectly;
 use App\Models\ApprovalRequest;
 use App\Services\SettingsRepository;
 use App\Support\SettingsCatalogue;
@@ -15,7 +16,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-/** Settings by group. SA requests changes; PM and Owner see them read-only and approve (UC-38). */
+/** Settings by group. Owner saves directly; SA requests changes requiring PM/Owner approval (UC-38). */
 class Index extends Component
 {
     use WithFileUploads;
@@ -64,6 +65,30 @@ class Index extends Component
         $this->historyKey = $key;
     }
 
+    public function save(SaveSettingDirectly $action): void
+    {
+        Gate::authorize('settings.edit');
+        $key = (string) $this->editKey;
+        $raw = $this->value;
+
+        try {
+            if ($key === 'profile.logo') {
+                $this->validate(['logo' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
+                $raw = $this->logo->store('settings', 'local');
+            }
+            $action->execute(Auth::user(), $key, $raw);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $f => $m) {
+                $this->addError($f === 'value' || $f === 'key' ? 'value' : $f, $m[0]);
+            }
+
+            return;
+        }
+
+        $this->cancel();
+        session()->flash('status', __('settings.saved'));
+    }
+
     public function request(RequestSettingChange $action): void
     {
         Gate::authorize('settings.edit');
@@ -110,6 +135,7 @@ class Index extends Component
             'groups' => SettingsCatalogue::groups(),
             'rows' => $rows,
             'canEdit' => Auth::user()->hasPermission('settings.edit'),
+            'isOwner' => Auth::user()->hasRole('owner'),
             'history' => $history,
         ])->layout('layouts.app', ['title' => __('nav.settings')]);
     }
