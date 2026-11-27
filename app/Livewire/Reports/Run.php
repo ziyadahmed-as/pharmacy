@@ -16,6 +16,7 @@ use App\Reports\ReportRegistry;
 use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -186,7 +187,7 @@ class Run extends Component
 
     public function saveCurrentFilter(): void
     {
-        if (trim($this->filterPresetName) === '') {
+        if (trim($this->filterPresetName) === '' || ! Schema::hasTable('report_saved_filters')) {
             return;
         }
 
@@ -219,6 +220,10 @@ class Run extends Component
 
     public function loadSavedFilter(string $name): void
     {
+        if (! Schema::hasTable('report_saved_filters')) {
+            return;
+        }
+
         $userId = Auth::id();
         $preset = ReportSavedFilter::where('user_id', $userId)
             ->where('report_key', $this->type)
@@ -345,14 +350,16 @@ class Run extends Component
         $this->renderDurationMs = round((microtime(true) - $startTime) * 1000, 2);
 
         // Record execution in log
-        ReportRunsLog::create([
-            'user_id' => $user->id,
-            'report_key' => $this->type,
-            'filters' => $filters,
-            'row_count' => $result['row_count'] ?? count($result['rows']),
-            'duration_ms' => $this->renderDurationMs,
-            'run_at' => now(),
-        ]);
+        if (Schema::hasTable('report_runs_log')) {
+            ReportRunsLog::create([
+                'user_id' => $user->id,
+                'report_key' => $this->type,
+                'filters' => $filters,
+                'row_count' => $result['row_count'] ?? count($result['rows']),
+                'duration_ms' => $this->renderDurationMs,
+                'run_at' => now(),
+            ]);
+        }
 
         $allRows = $result['rows'];
 
@@ -381,7 +388,9 @@ class Run extends Component
         $staffUsers = User::whereHas('roles', fn ($q) => $q->where('slug', Role::PharmacyStaff->value))->get();
         $tills = Till::where('is_active', true)->orderBy('name')->get();
         $products = Product::where('is_active', true)->orderBy('brand')->take(100)->get();
-        $savedFilters = ReportSavedFilter::where('user_id', $user->id)->where('report_key', $this->type)->get();
+        $savedFilters = Schema::hasTable('report_saved_filters')
+            ? ReportSavedFilter::where('user_id', $user->id)->where('report_key', $this->type)->get()
+            : collect();
 
         return view('livewire.reports.run', [
             'definition' => $definition,

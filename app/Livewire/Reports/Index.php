@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Reports\ReportRegistry;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -35,7 +36,7 @@ class Index extends Component
     public function toggleFavourite(string $reportKey): void
     {
         $userId = Auth::id();
-        if (! $userId) {
+        if (! $userId || ! Schema::hasTable('report_favourites')) {
             return;
         }
 
@@ -57,16 +58,20 @@ class Index extends Component
         $categories = $registry->byCategoryFor($user);
 
         // Favourites
-        $favourites = ReportFavourite::where('user_id', $user->id)->pluck('report_key')->toArray();
+        $favourites = Schema::hasTable('report_favourites')
+            ? ReportFavourite::where('user_id', $user->id)->pluck('report_key')->toArray()
+            : [];
 
         // Recently run (last 5 unique reports)
-        $recentlyRunKeys = ReportRunsLog::where('user_id', $user->id)
-            ->orderByDesc('run_at')
-            ->pluck('report_key')
-            ->unique()
-            ->take(5)
-            ->values()
-            ->toArray();
+        $recentlyRunKeys = Schema::hasTable('report_runs_log')
+            ? ReportRunsLog::where('user_id', $user->id)
+                ->orderByDesc('run_at')
+                ->pluck('report_key')
+                ->unique()
+                ->take(5)
+                ->values()
+                ->toArray()
+            : [];
 
         $recentReports = [];
         foreach ($recentlyRunKeys as $key) {
