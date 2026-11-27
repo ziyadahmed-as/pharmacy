@@ -188,32 +188,36 @@ test('editing a product does not flag its own barcode as duplicate', function ()
 // 4 — Product code uniqueness
 // ===========================================================================
 
-test('explicitly supplied duplicate product_code is rejected', function () {
-    $existing = (new SaveProduct)->execute(
-        medBase(['generic_name' => 'PCode Drug A', 'product_code' => 'PRD-UNIQUE-001']),
+test('two new products always get distinct auto-generated product_codes', function () {
+    $a = (new SaveProduct)->execute(
+        medBase(['generic_name' => 'PCode Drug A ' . uniqid()]),
         null, pm()
     );
 
-    expect(
-        fn () => (new SaveProduct)->execute(
-            medBase(['generic_name' => 'PCode Drug B', 'product_code' => 'PRD-UNIQUE-001']),
-            null, pm()
-        )
-    )->toThrow(ValidationException::class);
+    $b = (new SaveProduct)->execute(
+        medBase(['generic_name' => 'PCode Drug B ' . uniqid()]),
+        null, pm()
+    );
+
+    expect($a->product_code)->not->toBe($b->product_code);
+    expect($a->product_code)->toMatch('/^PRD-\d{4}-\d{5}$/');
+    expect($b->product_code)->toMatch('/^PRD-\d{4}-\d{5}$/');
 });
 
-test('editing a product preserves its own product_code without collision', function () {
+test('editing a product preserves its auto-generated product_code', function () {
     $product = (new SaveProduct)->execute(
-        medBase(['generic_name' => 'PCode Edit Drug', 'product_code' => 'PRD-EDIT-999']),
+        medBase(['generic_name' => 'PCode Edit Drug']),
         null, pm()
     );
 
+    $originalCode = $product->product_code;
+
     $updated = (new SaveProduct)->execute(
-        medBase(['generic_name' => 'PCode Edit Drug', 'product_code' => 'PRD-EDIT-999', 'brand' => 'New Brand']),
+        medBase(['generic_name' => 'PCode Edit Drug', 'brand' => 'New Brand']),
         $product, pm()
     );
 
-    expect($updated->product_code)->toBe('PRD-EDIT-999');
+    expect($updated->product_code)->toBe($originalCode);
 });
 
 test('blank product_code triggers auto-generation', function () {

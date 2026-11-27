@@ -13,8 +13,10 @@ use App\Models\RouteOfAdministration;
 use App\Models\SaleLine;
 use App\Models\TherapeuticClass;
 use App\Services\ProductImageService;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -27,7 +29,9 @@ use Livewire\WithFileUploads;
  * OW and PM only. PS is refused with 403 on mount.
  *
  * @uc UC-01, UC-02, UC-04
+ *
  * @fr FR-1.1, FR-1.2, FR-1.3, FR-1.4, FR-1.5, FR-2.1
+ *
  * @br BR-06, BR-20
  */
 class Form extends Component
@@ -45,27 +49,42 @@ class Form extends Component
     // SECTION 1: Product Identification
     // =========================================================================
 
-    public string $brand               = '';
-    public string $generic_name        = '';
-    public string $product_code        = '';
-    public string $product_type        = 'medicine';
+    public string $brand = '';
+
+    public string $generic_name = '';
+
+    public string $product_code = '';
+
+    public string $product_type = 'medicine';
+
     public string $product_description = '';
-    public string $barcode             = '';
-    public string $manufacturer        = '';
-    public ?int   $manufacturer_id     = null;
-    public string $country_of_origin   = '';
+
+    public string $barcode = '';
+
+    public string $manufacturer = '';
+
+    public ?int $manufacturer_id = null;
+
+    public string $country_of_origin = 'Ethiopia';
 
     // =========================================================================
     // SECTION 2: Pharmaceutical Specifications
     // =========================================================================
 
-    public string $strength       = '';
-    public string $strength_unit  = '';
-    public string $dosage_form    = '';
-    public ?int   $dosage_form_id = null;
-    public ?int   $route_of_administration_id = null;
-    public ?int   $therapeutic_class_id       = null;
-    public string $atc_code          = '';
+    public string $strength = '';
+
+    public string $strength_unit = '';
+
+    public string $dosage_form = '';
+
+    public ?int $dosage_form_id = null;
+
+    public ?int $route_of_administration_id = null;
+
+    public ?int $therapeutic_class_id = null;
+
+    public string $atc_code = '';
+
     public string $registration_number = '';
 
     /**
@@ -80,9 +99,11 @@ class Form extends Component
     // SECTION 3: Packaging & Units
     // =========================================================================
 
-    public string $pack_size    = '';
-    public string $unit         = 'piece';
-    public bool   $loose_allowed = false;
+    public string $pack_size = '';
+
+    public string $unit = 'piece';
+
+    public bool $loose_allowed = false;
 
     /** @var array<int, array{name: string, factor: int}> */
     public array $units = [];
@@ -91,21 +112,27 @@ class Form extends Component
     // SECTION 4: Classification & Regulatory Control
     // =========================================================================
 
-    public string $classification       = 'otc';
-    public ?int   $category_id          = null;
-    public bool   $prescription_required = false;
+    public string $classification = 'otc';
+
+    public ?int $category_id = null;
+
+    public bool $prescription_required = false;
 
     /** Confirmation when changing classification on an existing product. */
-    public bool   $classificationConfirmed  = false;
-    public string $originalClassification   = '';
+    public bool $classificationConfirmed = false;
+
+    public string $originalClassification = '';
 
     // =========================================================================
     // SECTION 5: Storage & Shelf Life
     // =========================================================================
 
-    public string $storage_condition          = '';
-    public bool   $is_cold_chain              = false;
-    public ?int   $min_shelf_life_days        = null;
+    public string $storage_condition = '';
+
+    public bool $is_cold_chain = false;
+
+    public ?int $min_shelf_life_days = null;
+
     public string $special_storage_instructions = '';
 
     // =========================================================================
@@ -113,60 +140,85 @@ class Form extends Component
     // =========================================================================
 
     /** Selling price as decimal ETB string (e.g. "45.00"). Empty = not set. */
-    public string $sellingPrice          = '';
-    public string $sellingPriceReason    = '';
+    public string $sellingPrice = '';
+
+    public string $sellingPriceReason = '';
+
     public string $sellingPriceEffective = '';
 
     // =========================================================================
     // SECTION 7: Inventory Configuration
     // =========================================================================
 
-    public int  $min_level    = 0;
-    public int  $reorder_level = 0;
-    public int  $max_level    = 0;
+    public int $min_level = 0;
+
+    public int $reorder_level = 0;
+
+    public int $max_level = 0;
+
     public bool $inventory_tracking_enabled = true;
-    public bool $batch_tracking_enabled     = true;
-    public bool $expiry_tracking_enabled    = true;
+
+    public bool $batch_tracking_enabled = true;
+
+    public bool $expiry_tracking_enabled = true;
 
     // =========================================================================
     // SECTION 8: Clinical Drug Information
     // =========================================================================
 
-    public bool   $clinicalOpen    = false;
-    public string $indications     = '';
+    public bool $clinicalOpen = false;
+
+    public string $indications = '';
+
     public string $dosage_guidance = '';
-    public string $administration_instructions    = '';
-    public string $contraindications              = '';
-    public string $side_effects                   = '';
-    public string $interactions                   = '';
-    public string $warnings_precautions           = '';
+
+    public string $administration_instructions = '';
+
+    public string $contraindications = '';
+
+    public string $side_effects = '';
+
+    public string $interactions = '';
+
+    public string $warnings_precautions = '';
+
     public string $patient_counseling_information = '';
 
     // =========================================================================
     // Supporting / image / batch / misc
     // =========================================================================
 
-    public string  $preferred_supplier_name = '';
+    public string $preferred_supplier_name = '';
 
-    public mixed   $imageFile             = null;
-    public ?string $currentImagePath      = null;
-    public ?string $currentThumbnailPath  = null;
+    public mixed $imageFile = null;
+
+    public ?string $currentImagePath = null;
+
+    public ?string $currentThumbnailPath = null;
 
     // First batch (Add screen only)
-    public string $batchNo          = '';
-    public string $batchMfgDate     = '';
-    public string $batchExpiryDate  = '';
+    public string $batchNo = '';
+
+    public string $batchMfgDate = '';
+
+    public string $batchExpiryDate = '';
+
     public string $batchBuyingPrice = '';
-    public string $batchQuantity    = '';
-    public string $batchSupplier    = '';
-    public string $batchDeliveryNo  = '';
-    public bool   $batchStarted     = false;
+
+    public string $batchQuantity = '';
+
+    public string $batchSupplier = '';
+
+    public string $batchDeliveryNo = '';
+
+    public bool $batchStarted = false;
 
     public string $saveIdempotencyKey = '';
 
     // Duplicate detection
-    public ?int    $duplicateProductId = null;
-    public ?string $duplicateMessage   = null;
+    public ?int $duplicateProductId = null;
+
+    public ?string $duplicateMessage = null;
 
     // -------------------------------------------------------------------------
     // Lifecycle
@@ -177,7 +229,7 @@ class Form extends Component
         $user = Auth::user();
         abort_unless($user && $user->hasPermission('catalogue.manage'), 403);
 
-        $this->saveIdempotencyKey    = (string) Str::uuid();
+        $this->saveIdempotencyKey = (string) Str::uuid();
         $this->sellingPriceEffective = now()->format('Y-m-d\TH:i');
 
         if (! $product || ! $product->exists) {
@@ -185,54 +237,54 @@ class Form extends Component
         }
 
         // --- Section 1: Product Identification ---
-        $this->productId          = $product->id;
-        $this->brand              = $product->brand;
-        $this->generic_name       = $product->generic_name;
-        $this->product_code       = $product->product_code ?? '';
-        $this->product_type       = $product->product_type ?? 'medicine';
+        $this->productId = $product->id;
+        $this->brand = $product->brand;
+        $this->generic_name = $product->generic_name;
+        $this->product_code = $product->product_code ?? '';
+        $this->product_type = $product->product_type ?? 'medicine';
         $this->product_description = $product->product_description ?? '';
-        $this->barcode            = $product->barcode ?? '';
-        $this->manufacturer       = $product->manufacturer ?? '';
-        $this->manufacturer_id    = $product->manufacturer_id;
-        $this->country_of_origin  = $product->country_of_origin ?? '';
+        $this->barcode = $product->barcode ?? '';
+        $this->manufacturer = $product->manufacturer ?? '';
+        $this->manufacturer_id = $product->manufacturer_id;
+        $this->country_of_origin = $product->country_of_origin ?? 'Ethiopia';
 
         // --- Section 2: Pharmaceutical Specifications ---
-        $this->strength                   = $product->strength ?? '';
-        $this->strength_unit              = $product->strength_unit ?? '';
-        $this->dosage_form                = $product->dosage_form ?? '';
-        $this->dosage_form_id             = $product->dosage_form_id;
+        $this->strength = $product->strength ?? '';
+        $this->strength_unit = $product->strength_unit ?? '';
+        $this->dosage_form = $product->dosage_form ?? '';
+        $this->dosage_form_id = $product->dosage_form_id;
         $this->route_of_administration_id = $product->route_of_administration_id;
-        $this->therapeutic_class_id       = $product->therapeutic_class_id;
-        $this->atc_code                   = $product->atc_code ?? '';
-        $this->registration_number        = $product->registration_number ?? '';
+        $this->therapeutic_class_id = $product->therapeutic_class_id;
+        $this->atc_code = $product->atc_code ?? '';
+        $this->registration_number = $product->registration_number ?? '';
 
         $this->activeIngredients = $product->activeIngredients
             ->map(fn ($ai) => [
                 'ingredient_name' => $ai->ingredient_name,
                 'ingredient_code' => $ai->ingredient_code ?? '',
-                'amount'          => (string) $ai->amount,
-                'strength_unit'   => $ai->strength_unit,
+                'amount' => (string) $ai->amount,
+                'strength_unit' => $ai->strength_unit,
             ])
             ->toArray();
 
         // --- Section 3: Packaging ---
-        $this->pack_size    = $product->pack_size ?? '';
-        $this->unit         = $product->unit ?? 'piece';
+        $this->pack_size = $product->pack_size ?? '';
+        $this->unit = $product->unit ?? 'piece';
         $this->loose_allowed = (bool) $product->loose_allowed;
         $this->units = $product->units
             ->map(fn ($u) => ['name' => $u->name, 'factor' => $u->factor])
             ->toArray();
 
         // --- Section 4: Classification ---
-        $this->classification         = $product->classification ?? 'otc';
+        $this->classification = $product->classification ?? 'otc';
         $this->originalClassification = $product->classification ?? 'otc';
-        $this->category_id            = $product->category_id;
-        $this->prescription_required  = (bool) $product->prescription_required;
+        $this->category_id = $product->category_id;
+        $this->prescription_required = (bool) $product->prescription_required;
 
         // --- Section 5: Storage ---
-        $this->storage_condition            = $product->storage_condition ?? '';
-        $this->is_cold_chain                = (bool) $product->is_cold_chain;
-        $this->min_shelf_life_days          = $product->min_shelf_life_days;
+        $this->storage_condition = $product->storage_condition ?? '';
+        $this->is_cold_chain = (bool) $product->is_cold_chain;
+        $this->min_shelf_life_days = $product->min_shelf_life_days;
         $this->special_storage_instructions = $product->special_storage_instructions ?? '';
 
         // --- Section 6: Pricing ---
@@ -242,27 +294,27 @@ class Form extends Component
         }
 
         // --- Section 7: Inventory Config ---
-        $this->min_level                  = (int) $product->min_level;
-        $this->reorder_level              = (int) $product->reorder_level;
-        $this->max_level                  = (int) $product->max_level;
+        $this->min_level = (int) $product->min_level;
+        $this->reorder_level = (int) $product->reorder_level;
+        $this->max_level = (int) $product->max_level;
         $this->inventory_tracking_enabled = (bool) ($product->inventory_tracking_enabled ?? true);
-        $this->batch_tracking_enabled     = (bool) ($product->batch_tracking_enabled ?? true);
-        $this->expiry_tracking_enabled    = (bool) ($product->expiry_tracking_enabled ?? true);
+        $this->batch_tracking_enabled = (bool) ($product->batch_tracking_enabled ?? true);
+        $this->expiry_tracking_enabled = (bool) ($product->expiry_tracking_enabled ?? true);
 
         // --- Section 8: Clinical ---
-        $this->preferred_supplier_name  = $product->preferred_supplier_name ?? '';
-        $this->currentImagePath         = $product->image_path;
-        $this->currentThumbnailPath     = $product->thumbnail_path ?? null;
+        $this->preferred_supplier_name = $product->preferred_supplier_name ?? '';
+        $this->currentImagePath = $product->image_path;
+        $this->currentThumbnailPath = $product->thumbnail_path ?? null;
 
         if ($product->drugInformation) {
             $di = $product->drugInformation;
-            $this->indications                    = $di->indications ?? '';
-            $this->dosage_guidance                = $di->dosage_guidance ?? '';
-            $this->administration_instructions    = $di->administration_instructions ?? '';
-            $this->contraindications              = $di->contraindications ?? '';
-            $this->side_effects                   = $di->side_effects ?? '';
-            $this->interactions                   = $di->interactions ?? '';
-            $this->warnings_precautions           = $di->warnings_precautions ?? '';
+            $this->indications = $di->indications ?? '';
+            $this->dosage_guidance = $di->dosage_guidance ?? '';
+            $this->administration_instructions = $di->administration_instructions ?? '';
+            $this->contraindications = $di->contraindications ?? '';
+            $this->side_effects = $di->side_effects ?? '';
+            $this->interactions = $di->interactions ?? '';
+            $this->warnings_precautions = $di->warnings_precautions ?? '';
             $this->patient_counseling_information = $di->patient_counseling_information ?? '';
             $this->clinicalOpen = $this->indications !== '' || $this->dosage_guidance !== '';
         }
@@ -282,13 +334,14 @@ class Form extends Component
             ->where('product_id', $this->productId)
             ->where(function ($q) {
                 $q->where('quantity_on_hand', '>', 0)
-                  ->orWhere('quarantine_qty', '>', 0);
+                    ->orWhere('quarantine_qty', '>', 0);
             })
             ->exists();
 
         if ($hasStock) {
             return true;
         }
+
         return SaleLine::whereHas('sale', fn ($q) => $q->where('status', 'completed'))
             ->where('product_id', $this->productId)
             ->exists();
@@ -298,13 +351,14 @@ class Form extends Component
     public function priceBelowCostWarning(): ?string
     {
         $selling = $this->sellingPriceInSantim();
-        $buying  = $this->batchBuyingPriceInSantim();
+        $buying = $this->batchBuyingPriceInSantim();
         if ($selling !== null && $buying !== null && $selling > 0 && $selling <= $buying) {
             return __('catalogue.price_below_buying_warning', [
                 'selling' => number_format($selling / 100, 2),
-                'buying'  => number_format($buying / 100, 2),
+                'buying' => number_format($buying / 100, 2),
             ]);
         }
+
         return null;
     }
 
@@ -319,18 +373,36 @@ class Form extends Component
     // Watchers
     // -------------------------------------------------------------------------
 
-    public function updatedBatchNo():          void { $this->batchStarted = $this->anyBatchFieldFilled(); }
-    public function updatedBatchMfgDate():     void { $this->batchStarted = $this->anyBatchFieldFilled(); }
-    public function updatedBatchExpiryDate():  void {
+    public function updatedBatchNo(): void
+    {
+        $this->batchStarted = $this->anyBatchFieldFilled();
+    }
+
+    public function updatedBatchMfgDate(): void
+    {
+        $this->batchStarted = $this->anyBatchFieldFilled();
+    }
+
+    public function updatedBatchExpiryDate(): void
+    {
         $this->batchStarted = $this->anyBatchFieldFilled();
         if ($this->batchExpiryDate !== '' && $this->batchNo === '') {
             try {
-                $this->batchNo = \Carbon\Carbon::parse($this->batchExpiryDate)->format('Y-m');
-            } catch (\Throwable) {}
+                $this->batchNo = Carbon::parse($this->batchExpiryDate)->format('Y-m');
+            } catch (\Throwable) {
+            }
         }
     }
-    public function updatedBatchBuyingPrice(): void { $this->batchStarted = $this->anyBatchFieldFilled(); }
-    public function updatedBatchQuantity():    void { $this->batchStarted = $this->anyBatchFieldFilled(); }
+
+    public function updatedBatchBuyingPrice(): void
+    {
+        $this->batchStarted = $this->anyBatchFieldFilled();
+    }
+
+    public function updatedBatchQuantity(): void
+    {
+        $this->batchStarted = $this->anyBatchFieldFilled();
+    }
 
     // -------------------------------------------------------------------------
     // Active ingredient rows
@@ -341,8 +413,8 @@ class Form extends Component
         $this->activeIngredients[] = [
             'ingredient_name' => '',
             'ingredient_code' => '',
-            'amount'          => '',
-            'strength_unit'   => 'mg',
+            'amount' => '',
+            'strength_unit' => 'mg',
         ];
     }
 
@@ -392,9 +464,9 @@ class Form extends Component
             app(ProductImageService::class)->delete($product->image_path, $product->thumbnail_path ?? null);
             $product->update(['image_path' => null, 'thumbnail_path' => null]);
         }
-        $this->currentImagePath     = null;
+        $this->currentImagePath = null;
         $this->currentThumbnailPath = null;
-        $this->imageFile            = null;
+        $this->imageFile = null;
     }
 
     // -------------------------------------------------------------------------
@@ -408,7 +480,7 @@ class Form extends Component
 
         $this->resetValidation();
         $this->duplicateProductId = null;
-        $this->duplicateMessage   = null;
+        $this->duplicateMessage = null;
 
         // Cross-constraint: stock levels
         if ($this->min_level > $this->reorder_level && $this->reorder_level > 0) {
@@ -433,6 +505,7 @@ class Form extends Component
         // Classification change requires pharmacist confirmation
         if ($this->classificationChanged && ! $this->classificationConfirmed) {
             $this->addError('classificationConfirmed', __('catalogue.classification_change_confirm_required'));
+
             return null;
         }
 
@@ -441,6 +514,7 @@ class Form extends Component
             $existing = Product::find($this->productId);
             if ($existing && $existing->unit !== $this->unit) {
                 $this->addError('unit', __('catalogue.base_unit_locked'));
+
                 return null;
             }
         }
@@ -448,9 +522,9 @@ class Form extends Component
         // Active ingredient validation — skip empty rows, block partial rows
         $validIngredients = [];
         foreach ($this->activeIngredients as $i => $row) {
-            $name   = trim($row['ingredient_name'] ?? '');
+            $name = trim($row['ingredient_name'] ?? '');
             $amount = trim($row['amount'] ?? '');
-            $su     = trim($row['strength_unit'] ?? '');
+            $su = trim($row['strength_unit'] ?? '');
             if ($name === '' && $amount === '') {
                 continue; // completely blank row — skip silently
             }
@@ -467,9 +541,9 @@ class Form extends Component
                 $validIngredients[] = [
                     'ingredient_name' => $name,
                     'ingredient_code' => trim($row['ingredient_code'] ?? ''),
-                    'amount'          => (float) $amount,
-                    'strength_unit'   => $su,
-                    'sort_order'      => $i,
+                    'amount' => (float) $amount,
+                    'strength_unit' => $su,
+                    'sort_order' => $i,
                 ];
             }
         }
@@ -513,80 +587,80 @@ class Form extends Component
 
         $data = [
             // Section 1
-            'brand'               => $this->brand,
-            'generic_name'        => $this->generic_name,
-            'product_code'        => $this->product_code ?: null,
-            'product_type'        => $this->product_type ?: 'medicine',
+            'brand' => $this->brand,
+            'generic_name' => $this->generic_name,
+            'product_code' => null,
+            'product_type' => $this->product_type ?: 'medicine',
             'product_description' => $this->product_description ?: null,
-            'barcode'             => $this->barcode ?: null,
-            'manufacturer'        => $this->manufacturer ?: null,
-            'manufacturer_id'     => $this->manufacturer_id ?: null,
-            'country_of_origin'   => $this->country_of_origin ?: null,
+            'barcode' => $this->barcode ?: null,
+            'manufacturer' => $this->manufacturer ?: null,
+            'manufacturer_id' => $this->manufacturer_id ?: null,
+            'country_of_origin' => $this->country_of_origin ?: null,
             // Section 2
-            'strength'                   => $this->strength ?: null,
-            'strength_unit'              => $this->strength_unit ?: null,
-            'dosage_form'                => $this->dosage_form ?: null,
-            'dosage_form_id'             => $this->dosage_form_id ?: null,
+            'strength' => $this->strength ?: null,
+            'strength_unit' => $this->strength_unit ?: null,
+            'dosage_form' => $this->dosage_form ?: null,
+            'dosage_form_id' => $this->dosage_form_id ?: null,
             'route_of_administration_id' => $this->route_of_administration_id ?: null,
-            'therapeutic_class_id'       => $this->therapeutic_class_id ?: null,
-            'atc_code'                   => $this->atc_code ?: null,
-            'registration_number'        => $this->registration_number ?: null,
-            'active_ingredients'         => $validIngredients,
+            'therapeutic_class_id' => $this->therapeutic_class_id ?: null,
+            'atc_code' => $this->atc_code ?: null,
+            'registration_number' => $this->registration_number ?: null,
+            'active_ingredients' => $validIngredients,
             // Section 3
-            'pack_size'    => $this->pack_size ?: null,
-            'unit'         => $this->unit,
+            'pack_size' => $this->pack_size ?: null,
+            'unit' => $this->unit,
             'loose_allowed' => $this->loose_allowed,
-            'units'        => $this->units,
+            'units' => $this->units,
             // Section 4
-            'classification'          => $this->classification,
-            'category_id'             => $this->category_id,
-            'prescription_required'   => $this->prescription_required,
+            'classification' => $this->classification,
+            'category_id' => $this->category_id,
+            'prescription_required' => $this->prescription_required,
             'classification_confirmed' => $this->classificationConfirmed,
             // Section 5
-            'storage_condition'            => $this->storage_condition ?: null,
-            'is_cold_chain'                => $this->is_cold_chain,
-            'min_shelf_life_days'          => $this->min_shelf_life_days,
+            'storage_condition' => $this->storage_condition ?: null,
+            'is_cold_chain' => $this->is_cold_chain,
+            'min_shelf_life_days' => $this->min_shelf_life_days,
             'special_storage_instructions' => $this->special_storage_instructions ?: null,
             // Section 6
-            'selling_price_santim'    => $this->sellingPriceInSantim(),
-            'selling_price_reason'    => $this->sellingPriceReason,
+            'selling_price_santim' => $this->sellingPriceInSantim(),
+            'selling_price_reason' => $this->sellingPriceReason,
             'selling_price_effective' => $this->sellingPriceEffective ?: now()->toIso8601String(),
             // Section 7
-            'min_level'                  => $this->min_level,
-            'reorder_level'              => $this->reorder_level,
-            'max_level'                  => $this->max_level,
+            'min_level' => $this->min_level,
+            'reorder_level' => $this->reorder_level,
+            'max_level' => $this->max_level,
             'inventory_tracking_enabled' => $this->inventory_tracking_enabled,
-            'batch_tracking_enabled'     => $this->batch_tracking_enabled,
-            'expiry_tracking_enabled'    => $this->expiry_tracking_enabled,
+            'batch_tracking_enabled' => $this->batch_tracking_enabled,
+            'expiry_tracking_enabled' => $this->expiry_tracking_enabled,
             // Section 8
             'drug_information' => [
-                'indications'                    => $this->indications ?: null,
-                'dosage_guidance'                => $this->dosage_guidance ?: null,
-                'administration_instructions'    => $this->administration_instructions ?: null,
-                'contraindications'              => $this->contraindications ?: null,
-                'side_effects'                   => $this->side_effects ?: null,
-                'interactions'                   => $this->interactions ?: null,
-                'warnings_precautions'           => $this->warnings_precautions ?: null,
+                'indications' => $this->indications ?: null,
+                'dosage_guidance' => $this->dosage_guidance ?: null,
+                'administration_instructions' => $this->administration_instructions ?: null,
+                'contraindications' => $this->contraindications ?: null,
+                'side_effects' => $this->side_effects ?: null,
+                'interactions' => $this->interactions ?: null,
+                'warnings_precautions' => $this->warnings_precautions ?: null,
                 'patient_counseling_information' => $this->patient_counseling_information ?: null,
             ],
             // Supporting
             'preferred_supplier_name' => $this->preferred_supplier_name ?: null,
             // First batch
             'first_batch' => ($this->productId === null && $this->batchStarted) ? [
-                'batch_no'          => trim($this->batchNo),
+                'batch_no' => trim($this->batchNo),
                 'manufacturing_date' => $this->batchMfgDate,
-                'expiry_date'        => $this->batchExpiryDate,
-                'unit_cost'          => $this->batchBuyingPriceInSantim(),
-                'quantity'           => (int) $this->batchQuantity,
-                'supplier_name'      => trim($this->batchSupplier),
-                'delivery_note_no'   => trim($this->batchDeliveryNo),
-                'idempotency_key'    => $this->saveIdempotencyKey,
+                'expiry_date' => $this->batchExpiryDate,
+                'unit_cost' => $this->batchBuyingPriceInSantim(),
+                'quantity' => (int) $this->batchQuantity,
+                'supplier_name' => trim($this->batchSupplier),
+                'delivery_note_no' => trim($this->batchDeliveryNo),
+                'idempotency_key' => $this->saveIdempotencyKey,
             ] : null,
         ];
 
         try {
             $product = $this->productId ? Product::findOrFail($this->productId) : null;
-            $saved   = $action->execute($data, $product, $user);
+            $saved = $action->execute($data, $product, $user);
 
             if ($this->imageFile && $user->hasPermission('catalogue.manage')) {
                 $imageService = app(ProductImageService::class);
@@ -598,11 +672,12 @@ class Form extends Component
             }
 
             session()->flash('message', __('catalogue.saved_successfully'));
+
             return redirect()->route('catalogue.show', $saved);
 
         } catch (DuplicateProductException $e) {
             $this->duplicateProductId = $e->existingProduct->id;
-            $this->duplicateMessage   = $e->getMessage();
+            $this->duplicateMessage = $e->getMessage();
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->getMessageBag());
         }
@@ -616,9 +691,9 @@ class Form extends Component
 
     public function render()
     {
-        $user       = Auth::user();
-        $canManage  = $user?->hasPermission('catalogue.manage') ?? false;
-        $isEdit     = $this->productId !== null;
+        $user = Auth::user();
+        $canManage = $user?->hasPermission('catalogue.manage') ?? false;
+        $isEdit = $this->productId !== null;
 
         $existingBatches = collect();
         if ($isEdit) {
@@ -628,22 +703,22 @@ class Form extends Component
         }
 
         return view('livewire.catalogue.form', [
-            'categories'       => Category::active()->orderBy('name')->get(),
-            'manufacturers'    => \Illuminate\Support\Facades\Schema::hasTable('manufacturers')
+            'categories' => Category::active()->orderBy('name')->get(),
+            'manufacturers' => Schema::hasTable('manufacturers')
                                     ? Manufacturer::active()->orderBy('name')->get()
                                     : collect(),
-            'dosageForms'      => \Illuminate\Support\Facades\Schema::hasTable('dosage_forms')
+            'dosageForms' => Schema::hasTable('dosage_forms')
                                     ? DosageForm::active()->orderBy('name')->get()
                                     : collect(),
-            'routes'           => \Illuminate\Support\Facades\Schema::hasTable('routes_of_administration')
+            'routes' => Schema::hasTable('routes_of_administration')
                                     ? RouteOfAdministration::active()->orderBy('name')->get()
                                     : collect(),
-            'therapeuticClasses' => \Illuminate\Support\Facades\Schema::hasTable('therapeutic_classes')
+            'therapeuticClasses' => Schema::hasTable('therapeutic_classes')
                                     ? TherapeuticClass::active()->orderBy('name')->get()
                                     : collect(),
-            'canManage'        => $canManage,
-            'isEdit'           => $isEdit,
-            'existingBatches'  => $existingBatches,
+            'canManage' => $canManage,
+            'isEdit' => $isEdit,
+            'existingBatches' => $existingBatches,
         ])->layout('layouts.app', [
             'title' => $isEdit ? __('catalogue.edit_product') : __('catalogue.new_medicine'),
         ]);
@@ -668,6 +743,7 @@ class Form extends Component
         if ($v === '' || (float) $v <= 0) {
             return null;
         }
+
         return (int) round((float) $v * 100);
     }
 
@@ -677,6 +753,7 @@ class Form extends Component
         if ($v === '' || (float) $v <= 0) {
             return null;
         }
+
         return (int) round((float) $v * 100);
     }
 

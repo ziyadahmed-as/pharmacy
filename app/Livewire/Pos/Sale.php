@@ -19,6 +19,7 @@ use App\Services\CurrentShift;
 use App\Services\FefoBatchResolver;
 use App\Services\NearestExpiryQuery;
 use App\Services\PriceResolver;
+use App\Services\ProductImageService;
 use App\Services\SellabilityGuard;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -297,7 +298,8 @@ class Sale extends Component
             ->where(function ($q) use ($query) {
                 $q->where('brand', 'like', "%{$query}%")
                     ->orWhere('generic_name', 'like', "%{$query}%")
-                    ->orWhere('barcode', $query);
+                    ->orWhere('barcode', $query)
+                    ->orWhere('product_code', $query);
             })
             ->with(['units', 'batches.batchStocks' => fn ($q) => $q->where('status', 'sellable')])
             ->limit(8)
@@ -310,17 +312,17 @@ class Sale extends Component
             $basePrice = PriceResolver::at($product, null);
 
             return [
-                'id'              => $product->id,
-                'brand'           => $product->brand,
-                'generic_name'    => $product->generic_name,
-                'dosage_form'     => $product->dosage_form,
-                'strength'        => $product->strength,
-                'classification'  => $product->classification,
-                'total_stock'     => $totalStock,
-                'price_etb'       => $basePrice ? number_format($basePrice->price / 100, 2) : '0.00',
+                'id' => $product->id,
+                'brand' => $product->brand,
+                'generic_name' => $product->generic_name,
+                'dosage_form' => $product->dosage_form,
+                'strength' => $product->strength,
+                'classification' => $product->classification,
+                'total_stock' => $totalStock,
+                'price_etb' => $basePrice ? number_format($basePrice->price / 100, 2) : '0.00',
                 'earliest_expiry' => $earliest?->expiry_date?->format('Y-m-d') ?? '-',
-                'barcode'         => $product->barcode,
-                'thumbnail_url'   => \App\Services\ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
+                'barcode' => $product->barcode,
+                'thumbnail_url' => ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
             ];
         })->all();
     }
@@ -336,7 +338,10 @@ class Sale extends Component
         }
 
         $product = Product::where('is_active', true)
-            ->where('barcode', $code)
+            ->where(function ($q) use ($code) {
+                $q->where('barcode', $code)
+                    ->orWhere('product_code', $code);
+            })
             ->first();
 
         if ($product) {
@@ -426,24 +431,24 @@ class Sale extends Component
         }
 
         $this->cart[] = [
-            'temp_id'          => (string) Str::uuid(),
-            'product_id'       => $product->id,
-            'brand'            => $product->brand,
-            'generic_name'     => $product->generic_name,
-            'classification'   => $product->classification,
-            'unit_id'          => null,
-            'unit_name'        => $product->unit ?: 'piece',
-            'available_units'  => $unitsData,
-            'quantity'         => 1,
-            'unit_price'       => (int) $priceRecord->price,
-            'subtotal'         => (int) $priceRecord->price,
-            'batch_id'         => $earliestBatch->id,
-            'batch_no'         => $earliestBatch->batch_no,
-            'expiry_date'      => $earliestBatch->expiry_date?->format('Y-m-d') ?? '-',
+            'temp_id' => (string) Str::uuid(),
+            'product_id' => $product->id,
+            'brand' => $product->brand,
+            'generic_name' => $product->generic_name,
+            'classification' => $product->classification,
+            'unit_id' => null,
+            'unit_name' => $product->unit ?: 'piece',
+            'available_units' => $unitsData,
+            'quantity' => 1,
+            'unit_price' => (int) $priceRecord->price,
+            'subtotal' => (int) $priceRecord->price,
+            'batch_id' => $earliestBatch->id,
+            'batch_no' => $earliestBatch->batch_no,
+            'expiry_date' => $earliestBatch->expiry_date?->format('Y-m-d') ?? '-',
             'is_fefo_override' => false,
-            'override_reason'  => null,
+            'override_reason' => null,
             'available_batches' => $availableBatchesData,
-            'thumbnail_url'    => \App\Services\ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
+            'thumbnail_url' => ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
         ];
 
         $this->search = '';
@@ -853,9 +858,9 @@ class Sale extends Component
 
     public function render(): View
     {
-        $user         = Auth::user();
+        $user = Auth::user();
         $currentShift = CurrentShift::forUser($user);
-        $heldSales    = $user ? HeldSale::held()->forUser($user)->latest('id')->get() : collect();
+        $heldSales = $user ? HeldSale::held()->forUser($user)->latest('id')->get() : collect();
 
         // Browse panel: nearest-expiry-first paginated product list (UC-13).
         // NearestExpiryQuery never exposes unit_cost or any cost field.
@@ -869,21 +874,21 @@ class Sale extends Component
             : collect();
 
         // Expiry-window thresholds from Settings for colour coding.
-        $rawWindows    = setting('inventory.near_expiry_alert_days', [90, 60, 30]);
+        $rawWindows = setting('inventory.near_expiry_alert_days', [90, 60, 30]);
         $expiryWindows = is_array($rawWindows) ? $rawWindows : [90, 60, 30];
         rsort($expiryWindows);
 
         return view('livewire.pos.sale', [
-            'currentShift'   => $currentShift,
-            'activeMethods'  => $this->getActivePaymentMethods(),
-            'cartTotalSantim'=> $this->getCartTotalSantim(),
-            'totalPaidSantim'=> $this->getTotalPaidSantim(),
-            'balanceSantim'  => $this->getBalanceSantim(),
-            'heldSales'      => $heldSales,
+            'currentShift' => $currentShift,
+            'activeMethods' => $this->getActivePaymentMethods(),
+            'cartTotalSantim' => $this->getCartTotalSantim(),
+            'totalPaidSantim' => $this->getTotalPaidSantim(),
+            'balanceSantim' => $this->getBalanceSantim(),
+            'heldSales' => $heldSales,
             'heldSalesCount' => $heldSales->count(),
-            'selectedCustomer'=> $this->selectedCustomer,
+            'selectedCustomer' => $this->selectedCustomer,
             'browseProducts' => $browseProducts,
-            'expiryWindows'  => $expiryWindows,
+            'expiryWindows' => $expiryWindows,
         ]);
     }
 }

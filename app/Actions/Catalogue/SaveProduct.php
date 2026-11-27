@@ -3,14 +3,18 @@
 namespace App\Actions\Catalogue;
 
 use App\Models\Batch;
+use App\Models\Category;
+use App\Models\DosageForm;
 use App\Models\DrugInformation;
 use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Models\ProductActiveIngredient;
 use App\Models\ProductPrice;
 use App\Models\ProductUnit;
+use App\Models\RouteOfAdministration;
 use App\Models\StockReceipt;
 use App\Models\StockReceiptLine;
+use App\Models\TherapeuticClass;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\DocumentSequence;
@@ -18,6 +22,8 @@ use App\Services\StockMovementService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,7 +31,9 @@ use Illuminate\Validation\ValidationException;
  * On Add, optionally saves a first batch + sets selling price in one atomic transaction.
  *
  * @uc UC-01, UC-02, UC-04
+ *
  * @fr FR-1.1, FR-1.2, FR-1.3, FR-1.4, FR-1.5, FR-2.1
+ *
  * @br BR-06, BR-20
  */
 class SaveProduct
@@ -123,9 +131,9 @@ class SaveProduct
         $this->validateForeignKeys($data, $product);
 
         // ── 8. Stock-level non-negative + cross-validation ───────────────────
-        $minLevel     = (int) ($data['min_level'] ?? 0);
+        $minLevel = (int) ($data['min_level'] ?? 0);
         $reorderLevel = (int) ($data['reorder_level'] ?? 0);
-        $maxLevel     = (int) ($data['max_level'] ?? 0);
+        $maxLevel = (int) ($data['max_level'] ?? 0);
 
         if ($minLevel < 0 || $reorderLevel < 0 || $maxLevel < 0) {
             throw ValidationException::withMessages([
@@ -166,7 +174,7 @@ class SaveProduct
         // ── 9. Alternative packaging unit rows ───────────────────────────────
         if (isset($data['units']) && is_array($data['units'])) {
             foreach ($data['units'] as $i => $u) {
-                $name   = trim($u['name'] ?? '');
+                $name = trim($u['name'] ?? '');
                 $factor = $u['factor'] ?? null;
                 // Skip completely blank rows
                 if ($name === '' && ($factor === null || $factor === '')) {
@@ -186,8 +194,8 @@ class SaveProduct
             $seenNames = [];
             foreach ($data['active_ingredients'] as $i => $ing) {
                 $ingName = trim($ing['ingredient_name'] ?? '');
-                $amount  = $ing['amount'] ?? null;
-                $su      = trim($ing['strength_unit'] ?? '');
+                $amount = $ing['amount'] ?? null;
+                $su = trim($ing['strength_unit'] ?? '');
 
                 // Skip entirely blank rows
                 if ($ingName === '' && ($amount === null || $amount === '')) {
@@ -236,10 +244,10 @@ class SaveProduct
         }
 
         // ── 12. Duplicate by attributes: brand + strength + form + pack ───────
-        $brand    = trim($data['brand'] ?? '');
+        $brand = trim($data['brand'] ?? '');
         $strength = trim($data['strength'] ?? '');
-        $form     = trim($data['dosage_form'] ?? '');
-        $pack     = trim($data['pack_size'] ?? '');
+        $form = trim($data['dosage_form'] ?? '');
+        $pack = trim($data['pack_size'] ?? '');
 
         $existingAttr = Product::where('brand', $brand)
             ->where('strength', $strength)
@@ -252,25 +260,16 @@ class SaveProduct
             throw DuplicateProductException::withProduct($existingAttr, __('catalogue.duplicate_attributes_detected'));
         }
 
-        // ── 13. Product code uniqueness (when explicitly supplied) ────────────
-        if (! empty(trim($data['product_code'] ?? ''))) {
-            $codeQuery = Product::where('product_code', trim($data['product_code']));
-            if ($product) {
-                $codeQuery->where('id', '!=', $product->id);
-            }
-            if ($codeQuery->exists()) {
-                throw ValidationException::withMessages([
-                    'product_code' => __('catalogue.product_code_already_taken'),
-                ]);
-            }
-        }
-
-        // Auto-generate product_code if not provided
-        if (empty(trim($data['product_code'] ?? ''))) {
+        // ── 13. Product code — always auto-generated; never user-supplied ────
+        if ($product) {
+            // Edit: keep the existing product_code unchanged
+            $data['product_code'] = $product->product_code;
+        } else {
+            // New product: always auto-generate, ignore any supplied value
             $data['product_code'] = self::generateProductCode();
         }
 
-        $isNew             = $product === null;
+        $isNew = $product === null;
         $oldClassification = $product?->classification;
 
         return DB::transaction(function () use ($data, $product, $actor, $isNew, $oldClassification) {
@@ -280,38 +279,38 @@ class SaveProduct
             $target = $product ?? new Product;
 
             // --- Original fields ---
-            $target->brand                   = $data['brand'];
-            $target->generic_name            = $data['generic_name'];
-            $target->strength                = $data['strength'] ?? null;
-            $target->dosage_form             = $data['dosage_form'] ?? null;
-            $target->pack_size               = $data['pack_size'] ?? null;
-            $target->product_code            = $data['product_code'];
-            $target->unit                    = $data['unit'] ?? 'piece';
-            $target->manufacturer            = $data['manufacturer'] ?? null;
-            $target->category_id             = $data['category_id'] ?? null;
-            $target->barcode                 = ! empty($data['barcode']) ? $data['barcode'] : null;
-            $target->storage_condition       = $data['storage_condition'] ?? null;
-            $target->is_cold_chain           = (bool) ($data['is_cold_chain'] ?? false);
-            $target->classification          = $data['classification'];
-            $target->loose_allowed           = (bool) ($data['loose_allowed'] ?? false);
-            $target->reorder_level           = (int) ($data['reorder_level'] ?? 0);
-            $target->max_level               = (int) ($data['max_level'] ?? 0);
-            $target->min_level               = (int) ($data['min_level'] ?? 0);
-            $target->min_shelf_life_days     = isset($data['min_shelf_life_days']) ? (int) $data['min_shelf_life_days'] : null;
+            $target->brand = $data['brand'];
+            $target->generic_name = $data['generic_name'];
+            $target->strength = $data['strength'] ?? null;
+            $target->dosage_form = $data['dosage_form'] ?? null;
+            $target->pack_size = $data['pack_size'] ?? null;
+            $target->product_code = $data['product_code'];
+            $target->unit = $data['unit'] ?? 'piece';
+            $target->manufacturer = $data['manufacturer'] ?? null;
+            $target->category_id = $data['category_id'] ?? null;
+            $target->barcode = ! empty($data['barcode']) ? $data['barcode'] : null;
+            $target->storage_condition = $data['storage_condition'] ?? null;
+            $target->is_cold_chain = (bool) ($data['is_cold_chain'] ?? false);
+            $target->classification = $data['classification'];
+            $target->loose_allowed = (bool) ($data['loose_allowed'] ?? false);
+            $target->reorder_level = (int) ($data['reorder_level'] ?? 0);
+            $target->max_level = (int) ($data['max_level'] ?? 0);
+            $target->min_level = (int) ($data['min_level'] ?? 0);
+            $target->min_shelf_life_days = isset($data['min_shelf_life_days']) ? (int) $data['min_shelf_life_days'] : null;
             $target->preferred_supplier_name = $data['preferred_supplier_name'] ?? null;
 
             // --- New pharmaceutical fields (all optional; null = not set) ---
-            $target->product_type                 = $data['product_type'] ?? $target->product_type ?? 'medicine';
-            $target->product_description          = $data['product_description'] ?? $target->product_description ?? null;
-            $target->country_of_origin            = $data['country_of_origin'] ?? $target->country_of_origin ?? null;
-            $target->strength_unit                = $data['strength_unit'] ?? $target->strength_unit ?? null;
-            $target->atc_code                     = $data['atc_code'] ?? $target->atc_code ?? null;
-            $target->registration_number          = $data['registration_number'] ?? $target->registration_number ?? null;
+            $target->product_type = $data['product_type'] ?? $target->product_type ?? 'medicine';
+            $target->product_description = $data['product_description'] ?? $target->product_description ?? null;
+            $target->country_of_origin = $data['country_of_origin'] ?? $target->country_of_origin ?? 'Ethiopia';
+            $target->strength_unit = $data['strength_unit'] ?? $target->strength_unit ?? null;
+            $target->atc_code = $data['atc_code'] ?? $target->atc_code ?? null;
+            $target->registration_number = $data['registration_number'] ?? $target->registration_number ?? null;
             $target->special_storage_instructions = $data['special_storage_instructions'] ?? $target->special_storage_instructions ?? null;
-            $target->prescription_required        = (bool) ($data['prescription_required'] ?? $target->prescription_required ?? false);
-            $target->inventory_tracking_enabled   = (bool) ($data['inventory_tracking_enabled'] ?? $target->inventory_tracking_enabled ?? true);
-            $target->batch_tracking_enabled       = (bool) ($data['batch_tracking_enabled'] ?? $target->batch_tracking_enabled ?? true);
-            $target->expiry_tracking_enabled      = (bool) ($data['expiry_tracking_enabled'] ?? $target->expiry_tracking_enabled ?? true);
+            $target->prescription_required = (bool) ($data['prescription_required'] ?? $target->prescription_required ?? false);
+            $target->inventory_tracking_enabled = (bool) ($data['inventory_tracking_enabled'] ?? $target->inventory_tracking_enabled ?? true);
+            $target->batch_tracking_enabled = (bool) ($data['batch_tracking_enabled'] ?? $target->batch_tracking_enabled ?? true);
+            $target->expiry_tracking_enabled = (bool) ($data['expiry_tracking_enabled'] ?? $target->expiry_tracking_enabled ?? true);
 
             // FK lookups — only update when the caller explicitly passes a value
             if (array_key_exists('manufacturer_id', $data)) {
@@ -393,13 +392,13 @@ class SaveProduct
                     ->value('price');
 
                 ProductPrice::create([
-                    'product_id'    => $target->id,
-                    'unit_id'       => null,
-                    'price'         => $sellingPriceSantim,
-                    'effective_from'=> $effective,
-                    'reason'        => $reason,
-                    'set_by'        => $actor->id,
-                    'created_at'    => now(),
+                    'product_id' => $target->id,
+                    'unit_id' => null,
+                    'price' => $sellingPriceSantim,
+                    'effective_from' => $effective,
+                    'reason' => $reason,
+                    'set_by' => $actor->id,
+                    'created_at' => now(),
                 ]);
 
                 AuditLogger::record(
@@ -440,9 +439,9 @@ class SaveProduct
                         ['classification' => $oldClassification],
                         ['classification' => $target->classification],
                         [
-                            'brand'            => $target->brand,
-                            'confirmed'        => (bool) ($data['classification_confirmed'] ?? false),
-                            'note'             => 'Confirmed by pharmacist in charge',
+                            'brand' => $target->brand,
+                            'confirmed' => (bool) ($data['classification_confirmed'] ?? false),
+                            'note' => 'Confirmed by pharmacist in charge',
                         ],
                         $actor
                     );
@@ -475,7 +474,7 @@ class SaveProduct
      */
     private function saveFirstBatch(Product $product, array $batchData, User $actor): void
     {
-        $idempotencyKey = $batchData['idempotency_key'] ?? (string) \Illuminate\Support\Str::uuid();
+        $idempotencyKey = $batchData['idempotency_key'] ?? (string) Str::uuid();
 
         // Idempotency: if a receipt with this key already exists, skip.
         if (StockReceipt::where('idempotency_key', $idempotencyKey)->exists()) {
@@ -483,57 +482,57 @@ class SaveProduct
         }
 
         $receiptDate = now();
-        $expiryDate  = Carbon::parse($batchData['expiry_date']);
-        $mfgDate     = ! empty($batchData['manufacturing_date'])
+        $expiryDate = Carbon::parse($batchData['expiry_date']);
+        $mfgDate = ! empty($batchData['manufacturing_date'])
             ? Carbon::parse($batchData['manufacturing_date'])
             : null;
 
         // Determine batch status
-        $isExpired       = $expiryDate->isPast();
-        $minShelfLife    = (int) setting('inventory.minimum_shelf_life_days', 0);
-        $isShortDated    = $minShelfLife > 0
+        $isExpired = $expiryDate->isPast();
+        $minShelfLife = (int) setting('inventory.minimum_shelf_life_days', 0);
+        $isShortDated = $minShelfLife > 0
             && $receiptDate->diffInDays($expiryDate, false) < $minShelfLife;
         // OW/PM batches confirmed immediately — but expired/short-dated go to quarantine.
-        $stockStatus     = ($isExpired || $isShortDated) ? 'quarantine' : 'sellable';
+        $stockStatus = ($isExpired || $isShortDated) ? 'quarantine' : 'sellable';
 
         $reference = DocumentSequence::next('stock_receipt', 'REC');
 
         // Create a posted receipt (OW/PM can confirm immediately — BR-19 waived for first batch).
         $receipt = StockReceipt::create([
-            'reference'        => $reference,
-            'supplier_name'    => $batchData['supplier_name'] ?? $product->preferred_supplier_name ?? 'Opening stock',
+            'reference' => $reference,
+            'supplier_name' => $batchData['supplier_name'] ?? $product->preferred_supplier_name ?? 'Opening stock',
             'delivery_note_no' => $batchData['delivery_note_no'] ?? null,
-            'receipt_date'     => $receiptDate,
-            'status'           => 'posted',
-            'idempotency_key'  => $idempotencyKey,
-            'notes'            => "First batch for {$product->brand}",
-            'created_by'       => $actor->id,
-            'confirmed_by'     => $actor->id,
-            'confirmed_at'     => now(),
+            'receipt_date' => $receiptDate,
+            'status' => 'posted',
+            'idempotency_key' => $idempotencyKey,
+            'notes' => "First batch for {$product->brand}",
+            'created_by' => $actor->id,
+            'confirmed_by' => $actor->id,
+            'confirmed_at' => now(),
         ]);
 
         StockReceiptLine::create([
-            'stock_receipt_id'   => $receipt->id,
-            'product_id'         => $product->id,
-            'batch_no'           => $batchData['batch_no'],
+            'stock_receipt_id' => $receipt->id,
+            'product_id' => $product->id,
+            'batch_no' => $batchData['batch_no'],
             'manufacturing_date' => $mfgDate,
-            'expiry_date'        => $expiryDate,
-            'quantity'           => (int) $batchData['quantity'],
-            'unit_cost'          => $batchData['unit_cost'] ?? null,
-            'flag'               => $stockStatus === 'quarantine' ? 'damaged' : 'ok',
+            'expiry_date' => $expiryDate,
+            'quantity' => (int) $batchData['quantity'],
+            'unit_cost' => $batchData['unit_cost'] ?? null,
+            'flag' => $stockStatus === 'quarantine' ? 'damaged' : 'ok',
         ]);
 
         $batch = Batch::firstOrCreate(
             ['product_id' => $product->id, 'batch_no' => $batchData['batch_no']],
             [
                 'manufacturing_date' => $mfgDate,
-                'expiry_date'        => $expiryDate,
-                'unit_cost'          => $batchData['unit_cost'] ?? null,
-                'supplier_name'      => $receipt->supplier_name,
-                'delivery_note_no'   => $receipt->delivery_note_no,
-                'registered_by'      => $actor->id,
-                'registered_at'      => now(),
-                'status'             => Batch::STATUS_SELLABLE,
+                'expiry_date' => $expiryDate,
+                'unit_cost' => $batchData['unit_cost'] ?? null,
+                'supplier_name' => $receipt->supplier_name,
+                'delivery_note_no' => $receipt->delivery_note_no,
+                'registered_by' => $actor->id,
+                'registered_at' => now(),
+                'status' => Batch::STATUS_SELLABLE,
             ]
         );
 
@@ -552,9 +551,9 @@ class SaveProduct
             $receipt,
             [],
             [
-                'reference'    => $reference,
-                'batch_no'     => $batchData['batch_no'],
-                'quantity'     => $batchData['quantity'],
+                'reference' => $reference,
+                'batch_no' => $batchData['batch_no'],
+                'quantity' => $batchData['quantity'],
                 'stock_status' => $stockStatus,
             ],
             ['product_id' => $product->id, 'brand' => $product->brand],
@@ -567,12 +566,12 @@ class SaveProduct
      */
     public static function generateProductCode(): string
     {
-        $year  = now()->year;
-        $last  = Product::where('product_code', 'like', "PRD-{$year}-%")
+        $year = now()->year;
+        $last = Product::where('product_code', 'like', "PRD-{$year}-%")
             ->orderByDesc('product_code')
             ->value('product_code');
 
-        $seq   = 1;
+        $seq = 1;
         if ($last && preg_match('/PRD-\d{4}-(\d+)$/', $last, $m)) {
             $seq = (int) $m[1] + 1;
         }
@@ -589,11 +588,11 @@ class SaveProduct
      */
     private function validateForeignKeys(array $data, ?Product $product): void
     {
-        $schema = \Illuminate\Support\Facades\Schema::getFacadeRoot();
+        $schema = Schema::getFacadeRoot();
 
         // category_id
         if (! empty($data['category_id'])) {
-            if (! \App\Models\Category::where('id', $data['category_id'])->exists()) {
+            if (! Category::where('id', $data['category_id'])->exists()) {
                 throw ValidationException::withMessages([
                     'category_id' => __('catalogue.category_not_found'),
                 ]);
@@ -603,7 +602,7 @@ class SaveProduct
         // dosage_form_id
         if (! empty($data['dosage_form_id'])) {
             if ($schema->hasTable('dosage_forms') &&
-                ! \App\Models\DosageForm::where('id', $data['dosage_form_id'])->exists()) {
+                ! DosageForm::where('id', $data['dosage_form_id'])->exists()) {
                 throw ValidationException::withMessages([
                     'dosage_form_id' => __('catalogue.dosage_form_not_found'),
                 ]);
@@ -613,7 +612,7 @@ class SaveProduct
         // route_of_administration_id
         if (! empty($data['route_of_administration_id'])) {
             if ($schema->hasTable('routes_of_administration') &&
-                ! \App\Models\RouteOfAdministration::where('id', $data['route_of_administration_id'])->exists()) {
+                ! RouteOfAdministration::where('id', $data['route_of_administration_id'])->exists()) {
                 throw ValidationException::withMessages([
                     'route_of_administration_id' => __('catalogue.route_not_found'),
                 ]);
@@ -623,7 +622,7 @@ class SaveProduct
         // therapeutic_class_id
         if (! empty($data['therapeutic_class_id'])) {
             if ($schema->hasTable('therapeutic_classes') &&
-                ! \App\Models\TherapeuticClass::where('id', $data['therapeutic_class_id'])->exists()) {
+                ! TherapeuticClass::where('id', $data['therapeutic_class_id'])->exists()) {
                 throw ValidationException::withMessages([
                     'therapeutic_class_id' => __('catalogue.therapeutic_class_not_found'),
                 ]);
@@ -633,7 +632,7 @@ class SaveProduct
         // manufacturer_id
         if (! empty($data['manufacturer_id'])) {
             if ($schema->hasTable('manufacturers') &&
-                ! \App\Models\Manufacturer::where('id', $data['manufacturer_id'])->exists()) {
+                ! Manufacturer::where('id', $data['manufacturer_id'])->exists()) {
                 throw ValidationException::withMessages([
                     'manufacturer_id' => __('catalogue.manufacturer_not_found'),
                 ]);

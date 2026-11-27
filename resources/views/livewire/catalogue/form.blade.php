@@ -135,14 +135,21 @@
                     @error('brand') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- Product Code --}}
+                {{-- Product Code (auto-generated, read-only) --}}
                 <div>
                     <label class="{{ $lbl }}">{{ __('catalogue.product_code') }}</label>
-                    <input type="text" wire:model="product_code" autocomplete="off"
-                           placeholder="{{ __('catalogue.product_code_auto_hint') }}"
-                           class="{{ $inp }} font-mono">
+                    @if ($productId && $product_code)
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="inline-flex items-center rounded-lg bg-teal-50 border border-teal-200 px-3 py-1.5 font-mono text-sm text-teal-700 tracking-wide select-all">
+                                {{ $product_code }}
+                            </span>
+                            {{-- QR Code for scanning --}}
+                            <span class="text-xs text-slate-400">{{ __('catalogue.product_code_scan_hint') }}</span>
+                        </div>
+                    @else
+                        <p class="mt-1 text-sm text-slate-400 italic">{{ __('catalogue.product_code_will_auto_generate') }}</p>
+                    @endif
                     <p class="mt-0.5 text-[10px] text-slate-400">{{ __('catalogue.product_code_auto_note') }}</p>
-                    @error('product_code') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
                 {{-- Product Type --}}
@@ -170,6 +177,7 @@
                     <label class="{{ $lbl }}">{{ __('catalogue.country_of_origin') }}</label>
                     <input type="text" wire:model="country_of_origin" class="{{ $inp }}"
                            placeholder="{{ __('catalogue.country_placeholder') }}">
+                    <p class="mt-0.5 text-[10px] text-slate-400">{{ __('catalogue.country_of_origin_default_note') }}</p>
                 </div>
 
                 {{-- Manufacturer (FK select + free text fallback) --}}

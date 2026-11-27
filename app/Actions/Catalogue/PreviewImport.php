@@ -36,7 +36,7 @@ class PreviewImport
         }
 
         // Validate file readability upfront
-        if (! file_exists($filePath) || ! is_readable($filePath) || filesize($filePath) === 0) {
+        if (! file_exists($filePath) || filesize($filePath) === 0) {
             throw ValidationException::withMessages([
                 'file' => __('catalogue.empty_file_refused'),
             ]);
