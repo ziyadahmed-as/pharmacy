@@ -23,7 +23,7 @@ class FileParser
      */
     public static function parse(string $path): \Generator
     {
-        if (! file_exists($path) || ! is_readable($path)) {
+        if (! file_exists($path)) {
             throw new RuntimeException(__('catalogue.file_unreadable_or_missing'));
         }
 

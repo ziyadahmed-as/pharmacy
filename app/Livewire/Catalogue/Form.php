@@ -589,7 +589,7 @@ class Form extends Component
             // Section 1
             'brand' => $this->brand,
             'generic_name' => $this->generic_name,
-            'product_code' => null,
+            'product_code' => $this->product_code ?: null,
             'product_type' => $this->product_type ?: 'medicine',
             'product_description' => $this->product_description ?: null,
             'barcode' => $this->barcode ?: null,

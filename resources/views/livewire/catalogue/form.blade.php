@@ -172,13 +172,6 @@
                     @error('barcode') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- Country of Origin --}}
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.country_of_origin') }}</label>
-                    <input type="text" wire:model="country_of_origin" class="{{ $inp }}"
-                           placeholder="{{ __('catalogue.country_placeholder') }}">
-                    <p class="mt-0.5 text-[10px] text-slate-400">{{ __('catalogue.country_of_origin_default_note') }}</p>
-                </div>
 
                 {{-- Manufacturer (FK select + free text fallback) --}}
                 <div>
