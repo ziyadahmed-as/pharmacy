@@ -84,6 +84,6 @@ class Register extends Component
 
         return view('livewire.controlled-drugs.register', [
             'entries' => $entries,
-        ])->title(__('controlled_drugs.register_title'));
+        ])->layout('layouts.app', ['title' => __('controlled_drugs.register_title')]);
     }
 }

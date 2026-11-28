@@ -374,7 +374,7 @@ it('switch off hides the module (OQ-01)', function () {
     // With module enabled: navigation includes register
     app(SettingsRepository::class)->put('pharmacy.handles_controlled_drugs', true);
     $nav = Navigation::forUser($manager);
-    $rxGroup = collect($nav)->firstWhere('key', 'prescriptions');
+    $rxGroup = collect($nav)->first(fn ($g) => in_array($g['key'], ['prescriptions', 'customers_prescriptions'], true));
     expect($rxGroup)->not->toBeNull();
     $hasCdLink = collect($rxGroup['items'])->contains(fn ($i) => $i['route'] === 'controlled-drugs.register');
     expect($hasCdLink)->toBeTrue();
@@ -382,7 +382,7 @@ it('switch off hides the module (OQ-01)', function () {
     // Switch off: navigation hides register
     app(SettingsRepository::class)->put('pharmacy.handles_controlled_drugs', false);
     $navOff = Navigation::forUser($manager);
-    $rxGroupOff = collect($navOff)->firstWhere('key', 'prescriptions');
+    $rxGroupOff = collect($navOff)->first(fn ($g) => in_array($g['key'], ['prescriptions', 'customers_prescriptions'], true));
     $hasCdLinkOff = $rxGroupOff ? collect($rxGroupOff['items'])->contains(fn ($i) => $i['route'] === 'controlled-drugs.register') : false;
     expect($hasCdLinkOff)->toBeFalse();
 
