@@ -137,6 +137,7 @@ class Index extends Component
             'canEdit' => Auth::user()->hasPermission('settings.edit'),
             'isOwner' => Auth::user()->hasRole('owner'),
             'history' => $history,
+            'editDefinition' => $this->editKey ? SettingsCatalogue::find($this->editKey) : null,
         ])->layout('layouts.app', ['title' => __('nav.settings')]);
     }
 }
