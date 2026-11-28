@@ -273,15 +273,7 @@ class ExpiryStockWidgetQuery
             ->where('p.is_active', true)
             ->select($select)
             ->selectSub($qtySoldSub, 'qty_sold')
-            ->selectSub($priceSub,   'selling_price')
-            ->groupBy(
-                'b.id', 'b.product_id', 'b.batch_no', 'b.manufacturing_date',
-                'b.expiry_date', 'b.status', 'b.unit_cost', 'b.registered_at',
-                'b.supplier_name', 'b.quantity_on_hand', 'b.quarantine_qty',
-                'p.brand', 'p.generic_name', 'p.strength',
-                'p.dosage_form', 'p.unit', 'p.classification', 'p.barcode',
-                'p.thumbnail_path', 'p.reorder_level', 'cat.name'
-            );
+            ->selectSub($priceSub,   'selling_price');
 
         // ---- Filters --------------------------------------------------------
 
