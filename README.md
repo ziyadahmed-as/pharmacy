@@ -261,3 +261,66 @@ All 15 approval handlers registered in `App\Providers\AppServiceProvider`:
 | `staff.leave` | `LeaveApprovalHandler` | `PS` / `PM` | `PM` or `OW` | Approves `LeaveRequest` & deducts `LeaveBalance` |
 | `staff.payroll` | `PayrollApprovalHandler` | `PM` | `OW` | Marks `PayrollRun` as `STATUS_APPROVED` |
 | `backup.restore` | `RestoreApprovalHandler` | `SA` | `PM` or `OW` | Executes guarded archive restore |
+
+---
+
+## Standard Write Workflow (Request-to-Persistence Pipeline)
+
+Every data-modifying operation in PMS follows a strict, non-bypassable **9-step Write Workflow**. Livewire components and controllers never write sensitive operational tables directly; they delegate to single-purpose **Action** classes inside `app/Actions/`.
+
+```mermaid
+sequenceDiagram
+    actor User as "Authenticated User"
+    participant MW as "Route Middleware & Gate"
+    participant LW as "Livewire Component / Controller"
+    participant Act as "Domain Action (app/Actions)"
+    participant Guard as "Business & Day-Lock Guards"
+    participant DB as "DB::transaction + lockForUpdate"
+    participant SSOT as "SSOT Engine (Stock / Approval / Sequence)"
+    participant Audit as "AuditLogger + DB Triggers"
+
+    User->>MW: "1. Trigger UI Write Action"
+    MW->>LW: "2. auth, account.active, password.changed, acting.role, can:*"
+    LW->>Act: "3. Validate input & invoke Action::execute()"
+    Act->>Guard: "4. Check Role, LicenceGate, Open Shift, DailyClosing Lock, Idempotency"
+    Guard-->>Act: "5. Reject immediately if any guard fails (0 writes)"
+    Act->>DB: "6. Open atomic DB transaction & acquire row locks"
+    DB->>SSOT: "7. Execute SSOT write (StockService / ApprovalService / DocumentSequence)"
+    SSOT->>Audit: "8. Write immutable StockMovement / ControlledDrugRegister / AuditLog"
+    Audit-->>User: "9. Enforce SQL CHECK & Append-Only Triggers, return committed result"
+```
+
+### Direct Write vs. Dual-Control Write Branching
+
+```mermaid
+flowchart TD
+    S["1. Action::execute(User, Payload)"] --> G{"2. Permission, Licence,\nDay Lock & Validation OK?"}
+    G -- "No" --> ERR["Abort with Authorization /\nValidation / Runtime Exception"]
+    G -- "Yes" --> M{"3. Dual-Control\nRequired?"}
+    M -- "Direct Write\n(e.g. Sale, Owner Settings,\nOwner Expense, ClockIn)" --> TX1["4a. DB::transaction + lockForUpdate\nMutate Domain Tables & Sequences"]
+    TX1 --> LED["5a. StockService / Ledger / AuditLogger"]
+    M -- "Approval Required\n(e.g. Void, High Refund,\nAdjustment, Disposal, User,\nSA Settings, Payroll by PM)" --> REQ["4b. ApprovalService::request()\nCreate Pending ApprovalRequest\nNotify Eligible Approvers"]
+    REQ --> DEC{"5b. Approver != Initiator\n+ Password Re-Auth"}
+    DEC -- "Reject / Expire" --> REJ["Mark Rejected/Expired\nExecute Handler::onRejected()"]
+    DEC -- "Approve" --> TX2["6b. Lock Row + Savepoint Transaction\nExecute Handler::onApproved()\nUpdate Status + AuditLogger"]
+```
+
+### Module Write-Path Summary
+
+| Domain | Livewire Entry Point | Domain Write Action | Primary Tables Mutated | Ledger / Sequence / Audit Output |
+| :--- | :--- | :--- | :--- | :--- |
+| **User Accounts** | `App\Livewire\Users\Index` | `CreateUserAccount`, `RequestUserChange` | `users`, `role_user`, `approval_requests` | `user.account.requested`, `approval.request.*` |
+| **Settings** | `App\Livewire\Settings\Index` | `SaveSettingDirectly` (`OW`), `RequestSettingChange` (`SA`) | `settings`, `setting_histories`, `approval_requests` | `settings.value.updated` (and cache flush) |
+| **Catalogue & Price** | `Catalogue\Form`, `Catalogue\PricePanel` | `SaveProduct`, `SetSellingPrice`, `ConfirmImport` | `products`, `product_units`, `product_prices`, `drug_information` | `DocumentSequence` (`PRD`), `price.changed` |
+| **Stock Receiving** | `Inventory\Receive`, `Inventory\ShowReceipt` | `SubmitStockReceipt` → `ConfirmStockReceipt` | `stock_receipts`, `stock_receipt_lines`, `batches`, `batch_stocks` | `DocumentSequence` (`REC`), `stock_movements` (`receipt`) |
+| **Quarantine / Recall** | `Quarantine\Index` | `QuarantineStock`, `RequestQuarantineRelease`, `StartRecall` | `quarantine_records`, `recalls`, `recall_batches`, `batches` | `DocumentSequence` (`RCL`), `stock_movements` (`quarantine`) |
+| **Adjustments & Stocktake** | `Adjustments\Create`, `Stocktakes\Show` | `RequestStockAdjustment`, `CreateStocktake`, `ApproveStocktake` | `adjustment_requests`, `stocktakes`, `stocktake_lines`, `batches` | `stock_movements` (`adjustment`), `stock.stocktake.approved` |
+| **Disposals** | `Disposals\Index`, `Disposals\Show` | `RequestDisposal` → `StockDisposalHandler` | `disposals`, `quarantine_records`, `batches`, `approval_requests` | `stock_movements` (`disposal`/`supplier_return`), certificate |
+| **Prescriptions** | `Prescriptions\Register`, `Prescriptions\Show` | `RegisterPrescription`, `VerifyPrescription`, `RejectPrescription` | `prescriptions`, `prescription_lines`, `prescription_status_histories` | `prescription.verified`, `prescription.verify.refused` |
+| **Dispensing & CDR** | `Dispense\Show` | `DispensePrescriptionLine`, `DispenseControlledDrug`, `DispensePartially` | `dispensing_events`, `prescription_lines`, `controlled_drug_register` | Linked `Sale` + append-only `ControlledDrugRegister` |
+| **POS Checkout** | `Pos\Sale` | `CompleteSale`, `HoldSale`, `CompleteCreditSale` | `sales`, `sale_lines`, `payments`, `held_sales`, `credit_accounts` | `DocumentSequence` (`REC`), `stock_movements` (`sale`), `sale.completed` |
+| **Returns & Voids** | `Returns\Process`, `Sales\Show` | `ProcessReturn`, `RequestVoid` | `sale_returns`, `sale_return_lines`, `sale_voids`, `quarantine_records` | `DocumentSequence` (`RFD`), `stock_movements` (`return`/`sale_void`) |
+| **Shifts & Day Close** | `Shifts\Open`, `Shifts\Close`, `Closing\Day` | `OpenShift`, `CloseShift`, `RecordCashMovement`, `LockDay` | `shifts`, `shift_cash_movements`, `daily_closings` | `shift.closed`, `DailyClosing` (`STATUS_LOCKED`) |
+| **Finance & Credit** | `Expenses\Index`, `Credits\Show` | `RecordExpense`, `RecordCreditPayment`, `SetCreditLimit` | `expenses`, `credit_accounts`, `credit_payments` | `DocumentSequence` (`CPR`), `credit.payment.recorded` |
+| **Staff & Payroll** | `Staff\Attendance\*`, `Finance\Payroll\Index` | `ClockIn`, `ClockOut`, `SubmitLeaveRequest`, `PreparePayroll`, `SubmitPayrollApproval`, `RecordPayrollPayment` | `attendances`, `leave_requests`, `leave_balances`, `payroll_runs`, `payroll_lines`, `expenses` | `staff.attendance.*`, `payroll.approved`, `salaries` expense |
+| **Backup & Restore** | `Backup\Dashboard` | `BackupService::createBackup()`, `RequestRestore` | `backup_runs`, `restore_requests`, `approval_requests` | AES-256-CBC archive + `backup.restore.requested` |
