@@ -121,7 +121,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/approvals', ApprovalsUi\Queue::class)->middleware('can:approvals.request')->name('approvals.index');
             Route::get('/approvals/{approvalRequest}', ApprovalsUi\Show::class)->middleware('can:approvals.request')->name('approvals.show');
 
-            // UC-31: audit log
+            // : audit log
             Route::get('/audit', AuditUi\Index::class)->name('audit.index');
             Route::get('/audit/export/{format}', AuditExportController::class)->whereIn('format', ['csv', 'pdf'])->name('audit.export');
 
