@@ -9292,3 +9292,5 @@ Low Stock: 0 items | Expiring: 0 batches
 #65 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php(23): require_once('C://Users//hp//Pic...')
 #66 {main}
 "} 
+[2026-12-02 04:20:14] testing.ERROR: Approval handler failed {"request":1,"type":"stock.adjustment","error":"A physical recount must be conducted and recorded before this adjustment can be approved (BR-07)."} 
+[2026-12-02 04:20:14] testing.ERROR: Approval handler failed {"request":1,"type":"stock.adjustment","error":"A physical recount must be conducted and recorded before this adjustment can be approved (BR-07)."} 
