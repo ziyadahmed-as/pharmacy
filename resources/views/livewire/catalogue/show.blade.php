@@ -72,6 +72,109 @@
         </div>
     </div>
 
+    <!-- FEFO Selling Queue & Left Quantity by Expiry Date -->
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">{{ __('catalogue.fefo_queue_title') }}</h2>
+                <p class="text-xs text-slate-500 mt-0.5">{{ __('catalogue.fefo_queue_subtitle') }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-semibold text-emerald-800">
+                    {{ __('catalogue.left_qty') }}: {{ number_format($availableQty) }} {{ $product->unit }}
+                </span>
+                @if ($quarantineQty > 0)
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 font-semibold text-amber-800">
+                        {{ __('catalogue.quarantined_units') }}: {{ number_format($quarantineQty) }}
+                    </span>
+                @endif
+                @if ($expiredQty > 0)
+                    <span class="inline-flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-3 py-1 font-semibold text-rose-800">
+                        {{ __('catalogue.expired_units') }}: {{ number_format($expiredQty) }}
+                    </span>
+                @endif
+                @if ($canViewCost && $totalStockValue !== null)
+                    <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 font-mono font-bold text-indigo-800">
+                        {{ __('catalogue.stock_value') }}: {{ number_format($totalStockValue / 100, 2) }} ETB
+                    </span>
+                @endif
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50/75 text-slate-500 uppercase tracking-wider font-semibold">
+                    <tr>
+                        <th class="px-5 py-3 text-left">{{ __('catalogue.selling_order') }}</th>
+                        <th class="px-5 py-3 text-left">{{ __('catalogue.batch_no') }}</th>
+                        <th class="px-5 py-3 text-left">{{ __('catalogue.mfg_date') }}</th>
+                        <th class="px-5 py-3 text-left">{{ __('catalogue.expiry_date') }}</th>
+                        <th class="px-5 py-3 text-center">{{ __('catalogue.days_left') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('catalogue.left_qty') }}</th>
+                        <th class="px-5 py-3 text-right">{{ __('catalogue.quarantined_units') }}</th>
+                        <th class="px-5 py-3 text-left">{{ __('common.status') }}</th>
+                        @if ($canViewCost)
+                            <th class="px-5 py-3 text-right">{{ __('catalogue.unit_cost') }}</th>
+                            <th class="px-5 py-3 text-right">{{ __('catalogue.stock_value') }}</th>
+                        @endif
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                    @forelse ($batchRows as $b)
+                        @php
+                            $bBadge = match ($b['colour']) {
+                                'green'  => 'bg-emerald-100 text-emerald-800',
+                                'yellow' => 'bg-yellow-100 text-yellow-800',
+                                'orange' => 'bg-orange-100 text-orange-800',
+                                'red'    => 'bg-rose-100 text-rose-700',
+                                default  => 'bg-slate-100 text-slate-600',
+                            };
+                        @endphp
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3 whitespace-nowrap">
+                                @if ($b['fefo_rank'] === 1)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">#1 {{ __('catalogue.fefo_next_badge') }}</span>
+                                @elseif ($b['fefo_rank'])
+                                    <span class="font-mono font-semibold text-slate-500">#{{ $b['fefo_rank'] }}</span>
+                                @else
+                                    <span class="text-slate-300">—</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3 font-mono font-semibold text-slate-900">{{ $b['batch_no'] }}</td>
+                            <td class="px-5 py-3 font-mono text-slate-500">{{ $b['manufacturing_date'] ?? '—' }}</td>
+                            <td class="px-5 py-3 font-mono font-semibold text-slate-800">{{ $b['expiry_date'] ?? '—' }}</td>
+                            <td class="px-5 py-3 text-center">
+                                @if ($b['days_left'] !== null)
+                                    <span class="inline-flex items-center rounded px-2 py-0.5 text-[11px] font-bold {{ $bBadge }}">{{ $b['days_left'] }}d</span>
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td class="px-5 py-3 text-right font-mono font-bold text-slate-900">{{ number_format($b['qty']) }}</td>
+                            <td class="px-5 py-3 text-right font-mono text-amber-700">{{ $b['quarantine_qty'] > 0 ? number_format($b['quarantine_qty']) : '—' }}</td>
+                            <td class="px-5 py-3">
+                                <span @class([
+                                    'inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold',
+                                    'bg-emerald-50 text-emerald-800' => $b['status'] === 'SELLABLE',
+                                    'bg-amber-100 text-amber-800' => $b['status'] === 'QUARANTINED',
+                                    'bg-rose-100 text-rose-800' => in_array($b['status'], ['RECALLED', 'EXPIRED'], true),
+                                    'bg-slate-100 text-slate-500' => $b['status'] === 'DEPLETED',
+                                ])>{{ $b['status'] }}</span>
+                            </td>
+                            @if ($canViewCost)
+                                <td class="px-5 py-3 text-right font-mono text-slate-600">{{ $b['unit_cost'] !== null ? number_format($b['unit_cost'] / 100, 2) . ' ETB' : '—' }}</td>
+                                <td class="px-5 py-3 text-right font-mono font-semibold text-slate-900">{{ $b['stock_value'] !== null ? number_format($b['stock_value'] / 100, 2) . ' ETB' : '—' }}</td>
+                            @endif
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ $canViewCost ? 10 : 8 }}" class="px-5 py-8 text-center text-slate-400 italic">{{ __('catalogue.no_batches_for_product') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- Product Details Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">

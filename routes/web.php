@@ -9,7 +9,6 @@ use App\Http\Controllers\ExpiryStockExportController;
 use App\Http\Controllers\KeepAliveController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\LogoutController;
-use App\Http\Controllers\PayslipDownloadController;
 use App\Http\Controllers\PrescriptionExportController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\RefundReceiptController;
@@ -54,7 +53,6 @@ use App\Livewire\Sales as SalesUi;
 use App\Livewire\Settings as SettingsUi;
 use App\Livewire\Shifts as ShiftsUi;
 use App\Livewire\Staff as StaffUi;
-use App\Livewire\Staff\Attendance\Leave;
 use App\Livewire\Stock as StockUi;
 use App\Livewire\Tills as TillsUi;
 use App\Livewire\Users as UsersUi;
@@ -105,14 +103,6 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/roster', StaffUi\Roster\Index::class)
                 ->middleware('can:viewAny,App\Models\RosterEntry')
                 ->name('roster.index');
-
-            // UC-41: attendance and leave
-            Route::get('/attendance', StaffUi\Attendance\Index::class)
-                ->middleware('can:attendance.manage')
-                ->name('attendance.index');
-            Route::get('/attendance/leave', Leave::class)
-                ->middleware('can:leave.request')
-                ->name('attendance.leave');
 
             // UC-35 / UC-36: user accounts, recovery (row actions on the list)
             Route::get('/users', UsersUi\Index::class)->middleware('can:users.view')->name('users.index');
@@ -240,22 +230,6 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/finance/cash-revenue', CashRevenue::class)->middleware('can:finance.expense.view')->name('finance.cash-revenue');
             Route::get('/finance/cash-revenue/export/{format}', [CashRevenueExportController::class, 'export'])->whereIn('format', ['csv', 'excel', 'pdf'])->middleware('can:finance.expense.view')->name('finance.cash-revenue.export');
             Route::get('/finance/cash-revenue/print', [CashRevenueExportController::class, 'print'])->middleware('can:finance.expense.view')->name('finance.cash-revenue.print');
-
-            // UC-42: Process basic payroll (Stage 7)
-            Route::get('/finance/payroll', App\Livewire\Finance\Payroll\Index::class)
-                ->middleware('can:access-business-data')
-                ->name('payroll.index');
-            Route::get('/finance/payroll/payslip/{payrollLine}', PayslipDownloadController::class)
-                ->middleware('can:access-business-data')
-                ->name('payroll.payslip');
-
-            // UC-42: Process basic payroll (Stage 7)
-            Route::get('/finance/payroll', App\Livewire\Finance\Payroll\Index::class)
-                ->middleware('can:access-business-data')
-                ->name('payroll.index');
-            Route::get('/finance/payroll/payslip/{payrollLine}', PayslipDownloadController::class)
-                ->middleware('can:access-business-data')
-                ->name('payroll.payslip');
 
             // UC-30: Generate and export reports (Stage 6)
             Route::get('/reports', App\Livewire\Reports\Index::class)->middleware('can:access-business-data')->name('reports.index');

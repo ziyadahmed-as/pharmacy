@@ -79,8 +79,7 @@ it('rebuilds Reports Index with grouped categories, search, favourites and recen
         ->assertSee(__('reports.category_inventory'))
         ->assertSee(__('reports.category_finance', [], 'en') ?: 'Finance')
         ->assertSee(__('reports.category_compliance'))
-        ->assertSee(__('reports.category_audit'))
-        ->assertSee(__('reports.category_staff'));
+        ->assertSee(__('reports.category_audit'));
 
     // Toggle favourite
     $comp->call('toggleFavourite', 'sales_summary');
@@ -98,7 +97,7 @@ it('rebuilds Reports Index with grouped categories, search, favourites and recen
 
 // ─── STEP 2: Registry Contains All 25+ Reports ────────────────────────────────
 
-it('registers all 37 report definitions across sales, inventory, finance, compliance, audit and staff', function () {
+it('registers all 33 report definitions across sales, inventory, finance, compliance and audit', function () {
     $registry = app(ReportRegistry::class);
     $all = $registry->all();
 
@@ -110,11 +109,10 @@ it('registers all 37 report definitions across sales, inventory, finance, compli
         'inventory_current_stock', 'inventory_low_stock', 'inventory_near_expiry', 'inventory_expired', 'inventory_batch_tracking', 'inventory_ledger', 'inventory_disposals_returns',
         'compliance_controlled_drugs', 'compliance_prescriptions', 'compliance_recalls', 'compliance_disposals',
         'audit_user_activity', 'audit_voids', 'audit_refunds', 'audit_adjustments', 'audit_disposals', 'audit_price_changes',
-        'staff_monthly_attendance',
-        // UC-33 Missing Reports
+        // UC-33 Reports
         'cash_shift_summary', 'daily_closing_history', 'expenses_by_category', 'credit_ageing',
-        'payroll_summary', 'leave_attendance_summary', 'dispensing_by_staff', 'customer_purchase_history',
-        'product_movement', 'approvals_log', 'stock_valuation', 'stocktake_variance', 'roster_vs_attendance',
+        'dispensing_by_staff', 'customer_purchase_history',
+        'product_movement', 'approvals_log', 'stock_valuation', 'stocktake_variance',
     ];
 
     foreach ($expectedKeys as $key) {
@@ -339,7 +337,7 @@ it('enforces role matrix permissions across all reports', function () {
     // 2. Pharmacy Staff is blocked from sensitive reports
     actAs($staff, RoleEnum::PharmacyStaff);
     test()->get(route('reports.run', ['type' => 'daily_closing_history']))->assertStatus(403);
-    test()->get(route('reports.run', ['type' => 'payroll_summary']))->assertStatus(403);
+    test()->get(route('reports.run', ['type' => 'expenses_by_category']))->assertStatus(403);
     test()->get(route('reports.run', ['type' => 'stock_valuation']))->assertStatus(403);
 
     // 3. Pharmacy Manager has access to operational and inventory reports
@@ -351,7 +349,7 @@ it('enforces role matrix permissions across all reports', function () {
     // 4. Owner has full access to all reports
     actAs($owner, RoleEnum::Owner);
     test()->get(route('reports.run', ['type' => 'stock_valuation']))->assertStatus(200);
-    test()->get(route('reports.run', ['type' => 'payroll_summary']))->assertStatus(200);
+    test()->get(route('reports.run', ['type' => 'expenses_by_category']))->assertStatus(200);
     test()->get(route('reports.run', ['type' => 'credit_ageing']))->assertStatus(200);
 });
 

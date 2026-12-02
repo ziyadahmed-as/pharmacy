@@ -92,14 +92,11 @@ final class Navigation
                 ['label' => 'nav.cash_revenue', 'route' => 'finance.cash-revenue', 'any' => ['finance.expense.view']],
                 ['label' => 'nav.expenses', 'route' => 'finance.expenses.index', 'any' => ['finance.expense.view']],
                 ['label' => 'nav.credits', 'route' => 'credits.index', 'any' => ['customers.manage']],
-                ['label' => 'nav.payroll', 'route' => 'payroll.index', 'any' => ['payroll.manage', 'payroll.view', 'payroll.view.own']],
             ]],
             // Job Group 5: Staff
             ['key' => 'staff', 'label' => 'nav.job.staff', 'items' => [
                 ['label' => 'nav.staff', 'route' => 'staff.index', 'any' => ['staff.manage', 'staff.view.own']],
                 ['label' => 'nav.roster', 'route' => 'roster.index', 'any' => ['staff.manage', 'staff.view.own']],
-                ['label' => 'nav.attendance', 'route' => 'attendance.index', 'any' => ['attendance.manage', 'attendance.view', 'attendance.view.own']],
-                ['label' => 'nav.leave', 'route' => 'attendance.leave', 'any' => ['leave.request', 'leave.manage']],
             ]],
             // Job Group 6: Reports
             ['key' => 'reports', 'label' => 'nav.job.reports', 'items' => [

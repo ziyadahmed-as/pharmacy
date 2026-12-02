@@ -617,4 +617,28 @@ return [
 
     'total_purchase_cost'             => 'ጠቅላላ የግዥ ዋጋ',
     'total_purchase_cost_note'        => 'የሁሉም ቁጥሮች × ዋጋ ድምር። ትክክለኛ የክምችት ሚዛን ከማረጋገጫ በኋላ ይዘምናል።',
+
+    // ── Product Management FEFO & Left Quantity View ────────────────────────
+    'left_qty'                        => 'ቀሪ ብዛት',
+    'next_sell_fefo'                  => 'በቅድሚያ የሚሸጥ (FEFO) እና ማብቂያ ቀን',
+    'selling_order'                   => 'የሽያጭ ቅደም ተከተል',
+    'fefo_next_badge'                 => 'በቅድሚያ የሚሸጥ',
+    'fefo_queue_title'                => 'በማብቂያ ቀን መሰረት ቀሪ ብዛት እና የሽያጭ ቅደም ተከተል (FEFO)',
+    'fefo_queue_subtitle'             => 'ባቾች በቅድሚያ በሚያበቃበት ቀን ተደርድረዋል። ጊዜያቸው ያለፈባቸው እና የተገለሉ እቃዎች ከሽያጭ ታግደዋል።',
+    'active_products_kpi'             => 'ንቁ ምርቶች',
+    'total_left_units_kpi'            => 'ጠቅላላ ቀሪ ብዛት',
+    'expiring_90_units_kpi'           => 'በ90 ቀናት ውስጥ የሚያበቁ',
+    'at_risk_value_kpi'               => 'የሚያበቃበት ዋጋ (≤ 90 ቀን)',
+    'quarantined_units'               => 'የተገለሉ',
+    'expired_units'                   => 'ጊዜያቸው ያለፈ',
+    'expiry_stock_filter'             => 'የማብቂያ እና የክምችት ማጣሪያ',
+    'filter_all_products'             => 'ሁሉም ምርቶች',
+    'filter_out_of_stock'             => 'ክምችት የሌለው',
+    'sort_brand_az'                   => 'የምርት ስም (A–Z)',
+    'sort_highest_stock'              => 'ከፍተኛ ቀሪ ክምችት',
+    'more_batches'                    => '+:count ተጨማሪ',
+    'view_batches'                    => 'ባቾች',
+    'hide_batches'                    => 'ደብቅ',
+    'no_batches_for_product'          => 'ለዚህ ምርት የተመዘገበ ንቁ ወይም የተገለለ ባች የለም።',
+    'batches_count_label'             => 'ባች(ዎች)',
 ];

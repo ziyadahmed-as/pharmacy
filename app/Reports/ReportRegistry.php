@@ -37,10 +37,6 @@ use App\Reports\Definitions\Sales\SalesByProductReport;
 use App\Reports\Definitions\Sales\SalesByStaffReport;
 use App\Reports\Definitions\Sales\SalesReturnsRefundsReport;
 use App\Reports\Definitions\Sales\SalesSummaryReport;
-use App\Reports\Definitions\Staff\LeaveAttendanceSummaryReport;
-use App\Reports\Definitions\Staff\MonthlyAttendanceReport;
-use App\Reports\Definitions\Staff\PayrollSummaryReport;
-use App\Reports\Definitions\Staff\RosterVsAttendanceReport;
 
 /**
  * Registry of all available report definitions (UC-30).
@@ -101,12 +97,6 @@ class ReportRegistry
         $this->register(new AuditDisposalsReport);
         $this->register(new AuditPriceChangesReport);
         $this->register(new ApprovalsLogReport);
-
-        // Staff (UC-41)
-        $this->register(new MonthlyAttendanceReport);
-        $this->register(new PayrollSummaryReport);
-        $this->register(new LeaveAttendanceSummaryReport);
-        $this->register(new RosterVsAttendanceReport);
     }
 
     public function register(ReportDefinition $report): void

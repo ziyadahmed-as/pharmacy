@@ -133,15 +133,14 @@ flowchart TD
     APR --> PAY["5. RecordPayrollPayment\nRecovers SalaryAdvances + Posts Expense (salaries)"]
 ```
 
-1. **Attendance & Leave:** `ClockIn` computes `lateness_minutes` against today's `RosterEntry`; `ClockOut` records `hours_worked`. `SubmitLeaveRequest` initializes `LeaveBalance`, flags `is_over_balance`, and triggers `staff.leave` approval (`PM` or `OW`).
-2. **Payroll Draft (`PreparePayroll`):** Computes base salary, allowances, overtime (`hours_worked > scheduledHours`), and approved `SalaryAdvance` deductions into a `PayrollRun` (`STATUS_DRAFT`).
-3. **Approval & Settlement (`SubmitPayrollApproval` → `RecordPayrollPayment`):** `PM` runs require `Owner` approval (`staff.payroll`); `Owner` runs approve directly. `RecordPayrollPayment` atomically posts a `salaries` operating expense via `RecordExpense`, marks advances recovered, and transitions `PayrollRun` to `STATUS_PAID`.
+1. **Staff Records & Roster (`UC-39`, `UC-40`):** `SaveStaffRecord`, `AddOrRenewLicence`, and `SaveRosterEntry` manage employee profiles, professional licences (`LicenceGate`), and shift assignments.
 
 ---
 
-### 3. Product Catalogue & Versioned Pricing
+### 3. Product Catalogue, FEFO Left Quantity & Versioned Pricing
 
 - **Product Authoring (`UC-01`, `UC-03`):** `SaveProduct` enforces duplicate checks (barcode and `brand + strength + dosage_form + pack`), auto-generates `product_code` (`PRD-YYYY-NNNNN`), defaults `country_of_origin` to `'Ethiopia'`, and supports multi-unit packaging (`ProductUnit` with `loose_allowed`), `DrugInformation`, `ProductActiveIngredient`, and `ProductSubstitute`. Users holding `catalogue.edit_basic` without `price.set` have price inputs stripped server-side.
+- **Left Quantity & FEFO Expiry Visibility (`Catalogue\Index`, `Catalogue\Show`):** Displays live sellable left quantity, quarantined/expired counts, **Next to Sell (FEFO)** batch number + expiry date + days-left badge, expandable per-product FEFO batch queues, and (for **Manager & Owner** via `cost.view`) unit cost, total stock value, and at-risk expiry value (`<= 90 days`).
 - **Versioned Pricing (`UC-02`):** `SetSellingPrice` never overwrites existing prices; it inserts an immutable `ProductPrice` row with `effective_from`, `unit_id`, `reason`, and `set_by`, audited as `price.changed`. `PriceResolver::at()` resolves the active price at checkout.
 
 ---
@@ -227,7 +226,7 @@ sequenceDiagram
 
 ### 8. Report Centre, Continuity Backups & Scheduled Tasks
 
-- **Report Centre (`UC-30`):** `ReportRegistry` exposes **37 reports** across Sales (7), Inventory (10), Finance (4), Compliance (5), Audit (7), and Staff (4), supporting saved filter presets, favourites, execution logs, CSV/Excel/PDF/Print exports, queued large exports (`ProcessQueuedReportExport`), and hourly scheduled delivery (`pms:send-scheduled-reports`). `SA` is denied all reports; `PS` is scoped to own operational data with cost/profit stripped.
+- **Report Centre (`UC-30`):** `ReportRegistry` exposes **33 reports** across Sales (7), Inventory (10), Finance (4), Compliance (5), and Audit (7), supporting saved filter presets, favourites, execution logs, CSV/Excel/PDF/Print exports, queued large exports (`ProcessQueuedReportExport`), and hourly scheduled delivery (`pms:send-scheduled-reports`). `SA` is denied all reports; `PS` is scoped to own operational data with cost/profit stripped.
 - **Encrypted Backups & Restore (`UC-37`):** `BackupService` runs AES-256-CBC encrypted backups (`02:00` full daily, hourly DB backup during `backup.opening_hours`, `03:00` cleanup, hourly staleness monitor). `RequestRestore` allows `SA` to request restoration (`backup.restore`), requiring `PM` or `OW` approval (`RestoreApprovalHandler`).
 - **Scheduler (`routes/console.php`, timezone `Africa/Addis_Ababa`):**
   - `00:01` daily: `batches:quarantine-expired`
@@ -242,7 +241,7 @@ sequenceDiagram
 
 ## Dual-Control Approval Matrix (`UC-34`)
 
-All 15 approval handlers registered in `App\Providers\AppServiceProvider`:
+All 13 approval handlers registered in `App\Providers\AppServiceProvider`:
 
 | Approval Type | Handler Class | Typical Initiator | Eligible Approvers | Transactional Action on Approval |
 | :--- | :--- | :--- | :--- | :--- |
@@ -258,8 +257,6 @@ All 15 approval handlers registered in `App\Providers\AppServiceProvider`:
 | `sale.void` | `VoidSaleHandler` | `PS` / `PM` | `PM` (if `PS`) / `OW` (if `PM`/`OW`) | Marks sale voided, restores sellable stock (`sale_void`), reverses credit |
 | `sale.refund` | `RefundApprovalHandler` | `PS` / `PM` / `OW` | `PM` or `OW` | Completes `SaleReturn`, returns stock to sellable or quarantine |
 | `finance.expense` | `ExpenseApprovalHandler` | `PM` (above limit) | `OW` | Marks `Expense` as `STATUS_POSTED` |
-| `staff.leave` | `LeaveApprovalHandler` | `PS` / `PM` | `PM` or `OW` | Approves `LeaveRequest` & deducts `LeaveBalance` |
-| `staff.payroll` | `PayrollApprovalHandler` | `PM` | `OW` | Marks `PayrollRun` as `STATUS_APPROVED` |
 | `backup.restore` | `RestoreApprovalHandler` | `SA` | `PM` or `OW` | Executes guarded archive restore |
 
 ---

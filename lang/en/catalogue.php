@@ -739,4 +739,28 @@ return [
     // Purchase summary
     'total_purchase_cost'             => 'Total Purchase Cost',
     'total_purchase_cost_note'        => 'Sum of all line quantities × unit costs. Actual stock balance updates after confirmation.',
+
+    // ── Product Management FEFO & Left Quantity View ────────────────────────
+    'left_qty'                        => 'Left Qty',
+    'next_sell_fefo'                  => 'Next to Sell (FEFO) & Expiry',
+    'selling_order'                   => 'Selling Order',
+    'fefo_next_badge'                 => 'Next to Sell',
+    'fefo_queue_title'                => 'Left Quantity & Selling Priority by Expiry Date (FEFO)',
+    'fefo_queue_subtitle'             => 'Batches ordered earliest-expiry-first. Expired and quarantined units are automatically blocked from sale.',
+    'active_products_kpi'             => 'Active Products',
+    'total_left_units_kpi'            => 'Total Left Units',
+    'expiring_90_units_kpi'           => 'Expiring ≤ 90 Days',
+    'at_risk_value_kpi'               => 'Expiring Value (≤ 90d)',
+    'quarantined_units'               => 'Quarantined',
+    'expired_units'                   => 'Expired',
+    'expiry_stock_filter'             => 'Expiry & Stock Filter',
+    'filter_all_products'             => 'All Products',
+    'filter_out_of_stock'             => 'Out of Stock',
+    'sort_brand_az'                   => 'Product Name (A–Z)',
+    'sort_highest_stock'              => 'Highest Left Stock',
+    'more_batches'                    => '+:count more',
+    'view_batches'                    => 'Batches',
+    'hide_batches'                    => 'Hide',
+    'no_batches_for_product'          => 'No active or quarantined batches recorded for this product.',
+    'batches_count_label'             => 'batch(es)',
 ];
