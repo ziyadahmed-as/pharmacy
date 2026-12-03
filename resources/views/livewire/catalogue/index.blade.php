@@ -196,13 +196,9 @@
 
                             {{-- Classification --}}
                             <td class="px-4 py-3.5 whitespace-nowrap">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
-                                    @if($p->classification === 'rx') bg-blue-50 text-blue-700 ring-1 ring-blue-600/20
-                                    @elseif($p->classification === 'controlled') bg-rose-50 text-rose-700 ring-1 ring-rose-600/20
-                                    @elseif($p->classification === 'otc') bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20
-                                    @else bg-slate-100 text-slate-700 ring-1 ring-slate-500/20 @endif">
+                                <x-ui.badge :variant="$p->classification">
                                     {{ strtoupper($p->classification) }}
-                                </span>
+                                </x-ui.badge>
                             </td>
 
                             {{-- Left Quantity (Sellable, Quarantine, Expired) --}}
