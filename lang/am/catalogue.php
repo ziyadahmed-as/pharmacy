@@ -655,6 +655,7 @@ return [
     'new_product_option'              => '+ አዲስ ምርት መዝግብ',
     'row_purchase_cost'               => 'ጠቅላላ የግዥ ዋጋ',
     'row_sales_value'                 => 'የሚጠበቅ የሽያጭ ዋጋ',
+    'total_products'                  => 'ጠቅላላ ምርቶች',
     'total_quantity_label'            => 'ጠቅላላ ብዛት',
     'total_expected_sales_label'      => 'ጠቅላላ የሚጠበቅ የሽያጭ ዋጋ',
     'save_registration'               => 'ምዝገባውን አስቀምጥ',

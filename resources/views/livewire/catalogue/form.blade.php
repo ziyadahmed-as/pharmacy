@@ -200,7 +200,7 @@
                                 <div>
                                     <label class="{{ $lbl }}">{{ __('catalogue.category') }} <span class="text-rose-500">*</span></label>
                                     <select wire:model="multiRows.{{ $idx }}.category_id" class="{{ $sel }}">
-                                        <option value="">— {{ __('common.select') }} —</option>
+                                        <option value="">— {{ __('common.none') }} —</option>
                                         @foreach ($categories as $cat)
                                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                                         @endforeach

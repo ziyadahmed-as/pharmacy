@@ -792,6 +792,40 @@ class Form extends Component
         $this->multiRows = array_values($this->multiRows);
     }
 
+    public function addMultiIngredient(int $idx): void
+    {
+        if (! isset($this->multiRows[$idx])) {
+            return;
+        }
+        $this->multiRows[$idx]['ingredients'][] = ['name' => '', 'strength' => '', 'unit' => 'mg'];
+    }
+
+    public function removeMultiIngredient(int $idx, int $ingIdx): void
+    {
+        if (! isset($this->multiRows[$idx]['ingredients'][$ingIdx])) {
+            return;
+        }
+        unset($this->multiRows[$idx]['ingredients'][$ingIdx]);
+        $this->multiRows[$idx]['ingredients'] = array_values($this->multiRows[$idx]['ingredients']);
+    }
+
+    public function addMultiPackagingUnit(int $idx): void
+    {
+        if (! isset($this->multiRows[$idx])) {
+            return;
+        }
+        $this->multiRows[$idx]['packaging_units'][] = ['unit_name' => '', 'conversion_qty' => ''];
+    }
+
+    public function removeMultiPackagingUnit(int $idx, int $unitIdx): void
+    {
+        if (! isset($this->multiRows[$idx]['packaging_units'][$unitIdx])) {
+            return;
+        }
+        unset($this->multiRows[$idx]['packaging_units'][$unitIdx]);
+        $this->multiRows[$idx]['packaging_units'] = array_values($this->multiRows[$idx]['packaging_units']);
+    }
+
     #[Computed]
     public function existingProducts()
     {
@@ -810,6 +844,9 @@ class Form extends Component
         $totalSales = 0.0;
 
         foreach ($this->multiRows as $row) {
+            if (array_key_exists('register_opening_stock', $row) && ! $row['register_opening_stock']) {
+                continue;
+            }
             $qty = max(0, (int) ($row['quantity'] ?? 0));
             $buy = is_numeric($row['buying_price'] ?? null) ? max(0.0, (float) $row['buying_price']) : 0.0;
             $sell = is_numeric($row['selling_price'] ?? null) ? max(0.0, (float) $row['selling_price']) : 0.0;
@@ -946,19 +983,47 @@ class Form extends Component
                             $setPrice->execute($product, $sellingSantim, now(), __('catalogue.price_updated_reason'), null, $user);
                         }
                     } else {
+                        $dosageForm = ! empty($row['dosage_form'])
+                            ? (string) $row['dosage_form']
+                            : (trim((string) ($row['dosage_form_custom'] ?? '')) ?: null);
+
                         $data = [
                             'brand'                   => trim((string) ($row['brand'] ?? '')),
                             'product_code'            => trim((string) ($row['product_code'] ?? '')) ?: null,
                             'generic_name'            => trim((string) ($row['generic_name'] ?? '')),
+                            'product_type'            => (string) ($row['product_type'] ?? 'medicine'),
+                            'barcode'                 => trim((string) ($row['barcode'] ?? '')) ?: null,
+                            'manufacturer'            => trim((string) ($row['manufacturer'] ?? '')) ?: null,
+                            'description'             => trim((string) ($row['description'] ?? '')) ?: null,
+                            'ingredients'             => $row['ingredients'] ?? [],
                             'strength'                => trim((string) ($row['strength'] ?? '')) ?: null,
-                            'dosage_form'             => trim((string) ($row['dosage_form'] ?? '')) ?: null,
+                            'strength_unit'           => trim((string) ($row['strength_unit'] ?? '')) ?: null,
+                            'dosage_form'             => $dosageForm,
+                            'route_of_administration' => trim((string) ($row['route_of_administration'] ?? '')) ?: null,
+                            'therapeutic_class'       => trim((string) ($row['therapeutic_class'] ?? '')) ?: null,
+                            'atc_code'                => trim((string) ($row['atc_code'] ?? '')) ?: null,
+                            'registration_number'     => trim((string) ($row['registration_number'] ?? '')) ?: null,
+                            'pack_size'               => trim((string) ($row['pack_size'] ?? '')) ?: null,
+                            'unit'                    => trim((string) ($row['unit'] ?? 'piece')),
+                            'allow_loose_sale'        => (bool) ($row['allow_loose_sale'] ?? false),
+                            'packaging_units'         => $row['packaging_units'] ?? [],
                             'classification'          => (string) ($row['classification'] ?? 'otc'),
                             'category_id'             => (int) $row['category_id'],
-                            'unit'                    => trim((string) ($row['unit'] ?? 'piece')),
+                            'prescription_required'   => (bool) ($row['prescription_required'] ?? false),
+                            'storage_condition'       => trim((string) ($row['storage_condition'] ?? '')) ?: null,
+                            'min_shelf_life_days'     => is_numeric($row['min_shelf_life_days'] ?? null) ? (int) $row['min_shelf_life_days'] : null,
+                            'storage_instructions'    => trim((string) ($row['storage_instructions'] ?? '')) ?: null,
+                            'requires_cold_chain'     => (bool) ($row['requires_cold_chain'] ?? false),
+                            'min_level'               => is_numeric($row['min_level'] ?? null) ? (int) $row['min_level'] : 0,
+                            'reorder_level'           => is_numeric($row['reorder_level'] ?? null) ? (int) $row['reorder_level'] : 0,
+                            'max_level'               => is_numeric($row['max_level'] ?? null) ? (int) $row['max_level'] : 0,
+                            'track_inventory'         => (bool) ($row['track_inventory'] ?? true),
+                            'batch_tracking_enabled'  => (bool) ($row['batch_tracking_enabled'] ?? true),
+                            'expiry_tracking_enabled' => (bool) ($row['expiry_tracking_enabled'] ?? true),
                             'country_of_origin'       => 'Ethiopia',
                             'selling_price_santim'    => $sellingSantim,
-                            'selling_price_reason'    => __('catalogue.initial_price_reason'),
-                            'selling_price_effective' => now()->format('Y-m-d\TH:i'),
+                            'selling_price_reason'    => trim((string) ($row['selling_price_reason'] ?? '')) ?: __('catalogue.initial_price_reason'),
+                            'selling_price_effective' => ! empty($row['selling_price_effective']) ? $row['selling_price_effective'] : now()->format('Y-m-d\TH:i'),
                             'idempotency_key'         => (string) Str::uuid(),
                             'first_batch'             => [
                                 'batch_no'           => $batchNo,
@@ -995,23 +1060,59 @@ class Form extends Component
     private function emptyMultiRow(): array
     {
         return [
-            '_uid'                => (string) Str::uuid(),
-            'existing_product_id' => '',
-            'brand'               => '',
-            'product_code'        => '',
-            'generic_name'        => '',
-            'strength'            => '',
-            'dosage_form'         => '',
-            'classification'      => 'otc',
-            'category_id'         => '',
-            'unit'                => 'piece',
-            'quantity'            => '',
-            'buying_price'        => '',
-            'selling_price'       => '',
-            'batch_no'            => '',
-            'expiry_date'         => '',
-            'manufacturing_date'  => '',
-            'supplier_name'       => '',
+            '_uid'                    => (string) Str::uuid(),
+            'existing_product_id'     => '',
+            // Section 1: Identification
+            'generic_name'            => '',
+            'brand'                   => '',
+            'product_code'            => '',
+            'product_type'            => 'medicine',
+            'barcode'                 => '',
+            'manufacturer'            => '',
+            'description'             => '',
+            // Section 2: Pharmaceutical Specifications
+            'ingredients'             => [],
+            'strength'                => '',
+            'strength_unit'           => '',
+            'dosage_form'             => '',
+            'dosage_form_custom'      => '',
+            'route_of_administration' => '',
+            'therapeutic_class'       => '',
+            'atc_code'                => '',
+            'registration_number'     => '',
+            // Section 3: Packaging & Units
+            'pack_size'               => '',
+            'unit'                    => 'piece',
+            'allow_loose_sale'        => false,
+            'packaging_units'         => [],
+            // Section 4: Classification & Regulatory Control
+            'classification'          => 'otc',
+            'category_id'             => '',
+            'prescription_required'   => false,
+            // Section 5: Storage & Shelf Life
+            'storage_condition'       => '',
+            'min_shelf_life_days'     => '',
+            'storage_instructions'    => '',
+            'requires_cold_chain'     => false,
+            // Section 6: Pricing
+            'selling_price'           => '',
+            'selling_price_effective' => now()->format('Y-m-d\TH:i'),
+            'selling_price_reason'    => '',
+            // Section 7: Stock Levels & Tracking
+            'min_level'               => '',
+            'reorder_level'           => '',
+            'max_level'               => '',
+            'track_inventory'         => true,
+            'batch_tracking_enabled'  => true,
+            'expiry_tracking_enabled' => true,
+            // Section 9: Opening Stock & Initial Batch
+            'register_opening_stock'  => true,
+            'quantity'                => '',
+            'buying_price'            => '',
+            'batch_no'                => '',
+            'expiry_date'             => '',
+            'manufacturing_date'      => '',
+            'supplier_name'           => '',
         ];
     }
 }

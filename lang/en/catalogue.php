@@ -777,6 +777,7 @@ return [
     'new_product_option'              => '+ Register New Product',
     'row_purchase_cost'               => 'Total Purchase Cost',
     'row_sales_value'                 => 'Expected Sales Value',
+    'total_products'                  => 'Total Products',
     'total_quantity_label'            => 'Total Quantity',
     'total_expected_sales_label'      => 'Total Expected Sales Value',
     'save_registration'               => 'Save Registration',
