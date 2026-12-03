@@ -12,7 +12,7 @@ return [
     'account_recovery' => 'Account Recovery',
     'audit' => 'Audit Log',
     'settings' => 'Settings',
-    'catalogue' => 'Product Catalogue',
+    'catalogue' => 'Product Management',
     'categories' => 'Product Categories',
     'stock_alerts' => 'Stock Alerts & Reorder',
     'stock_on_hand' => 'Stock on Hand',

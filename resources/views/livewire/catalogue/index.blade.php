@@ -130,9 +130,13 @@
                     <tr>
                         <th scope="col" class="px-3 py-3.5 text-left w-12">{{ __('catalogue.image') }}</th>
                         <th scope="col" class="px-4 py-3.5 text-left">{{ __('catalogue.product_name') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-left">{{ __('catalogue.category') }}</th>
                         <th scope="col" class="px-4 py-3.5 text-left">{{ __('catalogue.classification') }}</th>
                         <th scope="col" class="px-4 py-3.5 text-right">{{ __('catalogue.left_qty') }}</th>
                         <th scope="col" class="px-4 py-3.5 text-left">{{ __('catalogue.next_sell_fefo') }}</th>
+                        @if ($canViewCost)
+                            <th scope="col" class="px-4 py-3.5 text-right">{{ __('catalogue.buying_price') }}</th>
+                        @endif
                         <th scope="col" class="px-4 py-3.5 text-right">{{ __('catalogue.selling_price') }}</th>
                         @if ($canViewCost)
                             <th scope="col" class="px-4 py-3.5 text-right">{{ __('catalogue.stock_value') }}</th>
@@ -168,9 +172,14 @@
 
                             {{-- Product & Generic --}}
                             <td class="px-4 py-3.5 font-semibold text-slate-900">
-                                <a href="{{ route('catalogue.show', $p) }}" class="text-teal-700 hover:text-teal-900 transition">
-                                    {{ $p->brand }}
-                                </a>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <a href="{{ route('catalogue.show', $p) }}" class="text-teal-700 hover:text-teal-900 transition">
+                                        {{ $p->brand }}
+                                    </a>
+                                    @if ($p->product_code)
+                                        <span class="font-mono text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{{ $p->product_code }}</span>
+                                    @endif
+                                </div>
                                 <div class="text-xs text-slate-600 font-normal mt-0.5">{{ $p->generic_name }}</div>
                                 <div class="text-[11px] text-slate-400 font-normal mt-0.5">
                                     {{ $p->strength }} {{ $p->dosage_form }} @if($p->pack_size) ({{ $p->pack_size }}) @endif
@@ -178,6 +187,11 @@
                                         <span class="ml-1 font-mono text-slate-400">&bull; {{ $p->barcode }}</span>
                                     @endif
                                 </div>
+                            </td>
+
+                            {{-- Category --}}
+                            <td class="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">
+                                {{ $p->category?->name ?? '—' }}
                             </td>
 
                             {{-- Classification --}}
@@ -249,6 +263,17 @@
                                 @endif
                             </td>
 
+                            {{-- Buying Price (Manager & Owner only) --}}
+                            @if ($canViewCost)
+                                <td class="px-4 py-3.5 text-right font-mono text-xs text-slate-700 whitespace-nowrap">
+                                    @if ($next && $next['unit_cost'])
+                                        {{ number_format($next['unit_cost'] / 100, 2) }} <span class="text-[10px] text-slate-400">ETB</span>
+                                    @else
+                                        <span class="text-slate-300">—</span>
+                                    @endif
+                                </td>
+                            @endif
+
                             {{-- Selling Price --}}
                             <td class="px-4 py-3.5 text-right font-semibold text-slate-900 whitespace-nowrap">
                                 @if ($p->latestPrice)
@@ -309,7 +334,7 @@
                         {{-- Expandable FEFO Batch Breakdown Row --}}
                         @if ($isExpanded && ! empty($meta['batches']))
                             <tr wire:key="prod-batches-{{ $p->id }}" class="bg-slate-50/90">
-                                <td colspan="{{ $canViewCost ? 9 : 8 }}" class="px-6 py-4">
+                                <td colspan="{{ $canViewCost ? 11 : 9 }}" class="px-6 py-4">
                                     <div class="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs">
                                         <div class="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-b border-slate-200">
                                             <div class="text-xs font-bold text-slate-800">
@@ -392,7 +417,7 @@
                         @endif
                     @empty
                         <tr>
-                            <td colspan="{{ $canViewCost ? 9 : 8 }}" class="px-6 py-12 text-center">
+                            <td colspan="{{ $canViewCost ? 11 : 9 }}" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center">
                                     <svg class="h-10 w-10 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
                                     <p class="mt-2 text-sm font-medium text-slate-500">{{ __('catalogue.no_products_found') }}</p>

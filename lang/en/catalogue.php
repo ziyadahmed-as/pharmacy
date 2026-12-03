@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'title' => 'Product Catalogue',
+    'title' => 'Product Management',
     'subtitle' => 'Manage medicines, health supplies and inventory parameters.',
     'add_product' => 'Add Product',
     'new_product' => 'New Product',
