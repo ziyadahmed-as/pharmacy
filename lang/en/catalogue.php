@@ -773,4 +773,11 @@ return [
     'register_all_products'           => 'Register All Products',
     'multi_reg_saved'                 => ':count product(s) registered successfully with stock and pricing.',
     'product_row_label'               => 'Product',
+    'select_existing_or_new'          => 'Existing Product (Optional — leave blank for New)',
+    'new_product_option'              => '+ Register New Product',
+    'row_purchase_cost'               => 'Total Purchase Cost',
+    'row_sales_value'                 => 'Expected Sales Value',
+    'total_quantity_label'            => 'Total Quantity',
+    'total_expected_sales_label'      => 'Total Expected Sales Value',
+    'save_registration'               => 'Save Registration',
 ];

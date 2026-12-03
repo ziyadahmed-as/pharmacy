@@ -651,4 +651,11 @@ return [
     'register_all_products'           => 'ሁሉንም ምርቶች መዝግብ',
     'multi_reg_saved'                 => ':count ምርት(ቶች) ከክምችት እና ዋጋ ጋር በተሳካ ሁኔታ ተመዝግበዋል።',
     'product_row_label'               => 'ምርት',
+    'select_existing_or_new'          => 'ያለ ምርት ይምረጡ (ለአዲስ ባዶ ይተዉ)',
+    'new_product_option'              => '+ አዲስ ምርት መዝግብ',
+    'row_purchase_cost'               => 'ጠቅላላ የግዥ ዋጋ',
+    'row_sales_value'                 => 'የሚጠበቅ የሽያጭ ዋጋ',
+    'total_quantity_label'            => 'ጠቅላላ ብዛት',
+    'total_expected_sales_label'      => 'ጠቅላላ የሚጠበቅ የሽያጭ ዋጋ',
+    'save_registration'               => 'ምዝገባውን አስቀምጥ',
 ];

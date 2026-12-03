@@ -1,22 +1,22 @@
 <div class="space-y-6">
     {{-- Header --}}
-    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="card p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900">{{ __('dashboard.welcome', ['name' => $user->name]) }}</h1>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('dashboard.welcome', ['name' => $user->name]) }}</h1>
                 <p class="mt-1 text-sm text-slate-500">
                     {{ __('dashboard.signed_in_as', ['username' => $user->username]) }} ·
-                    {{ __('dashboard.acting_as') }} <span class="font-medium text-teal-700">{{ $actingRole?->label() }}</span> ·
+                    {{ __('dashboard.acting_as') }} <span class="badge badge-info">{{ $actingRole?->label() }}</span> ·
                     {{ __('dashboard.last_login') }} {{ local_time($user->last_login_at) }}
                 </p>
             </div>
             @if ($user->hasPermission('shifts.open') && $activeShift)
-                <a href="{{ route('pos.sale') }}" class="inline-flex items-center px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-semibold shadow-sm transition">
-                    <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <x-ui.button :href="route('pos.sale')" variant="primary">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                     </svg>
                     {{ __('dashboard.btn_pos') }}
-                </a>
+                </x-ui.button>
             @endif
         </div>
     </div>

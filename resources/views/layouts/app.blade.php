@@ -14,12 +14,48 @@
                 extend: {
                     fontFamily: { sans: ['Inter', 'Noto Sans Ethiopic', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
                     colors: {
-                        brand: { 50:'#f0fdfa', 100:'#ccfbf1', 200:'#99f6e4', 500:'#14b8a6', 600:'#0d9488', 700:'#0f766e', 800:'#115e59', 900:'#134e4a' }
+                        brand:   { 50:'#f0fdfa', 100:'#ccfbf1', 200:'#99f6e4', 500:'#14b8a6', 600:'#0d9488', 700:'#0f766e', 800:'#115e59', 900:'#134e4a' },
+                        primary: { 50:'#f0fdfa', 100:'#ccfbf1', 200:'#99f6e4', 500:'#14b8a6', 600:'#0d9488', 700:'#0f766e', 800:'#115e59', 900:'#134e4a' },
+                        success: { 50:'#ecfdf5', 100:'#d1fae5', 500:'#10b981', 600:'#059669', 700:'#047857' },
+                        warning: { 50:'#fffbeb', 100:'#fef3c7', 500:'#f59e0b', 600:'#d97706', 700:'#b45309' },
+                        danger:  { 50:'#fff1f2', 100:'#ffe4e6', 500:'#f43f5e', 600:'#e11d48', 700:'#be123c' },
                     }
                 }
             }
         }
     </script>
+    <style>
+        [x-cloak] { display: none !important; }
+        /* Global Design System Tokens & Base Component Classes */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; border-radius: 0.625rem; font-weight: 600; font-size: 0.8125rem; line-height: 1.25rem; padding: 0.5rem 1rem; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; user-select: none; }
+        .btn:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.75rem; border-radius: 0.5rem; }
+        .btn-lg { padding: 0.625rem 1.25rem; font-size: 0.875rem; }
+        .btn-primary { background-color: #0d9488; color: #ffffff; border: 1px solid #0d9488; box-shadow: 0 1px 2px rgba(13,148,136,0.18); }
+        .btn-primary:hover:not(:disabled) { background-color: #0f766e; border-color: #0f766e; }
+        .btn-secondary { background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
+        .btn-secondary:hover:not(:disabled) { background-color: #f8fafc; border-color: #94a3b8; }
+        .btn-edit { background-color: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+        .btn-edit:hover:not(:disabled) { background-color: #e0f2fe; }
+        .btn-danger { background-color: #e11d48; color: #ffffff; border: 1px solid #e11d48; }
+        .btn-danger:hover:not(:disabled) { background-color: #be123c; }
+        .btn-view { background-color: #f8fafc; color: #334155; border: 1px solid #e2e8f0; }
+        .btn-view:hover:not(:disabled) { background-color: #f1f5f9; color: #0f172a; }
+        .btn-utility { background-color: #ffffff; color: #475569; border: 1px solid #e2e8f0; }
+        .btn-utility:hover:not(:disabled) { background-color: #f8fafc; color: #0f172a; }
+        .btn-success { background-color: #059669; color: #ffffff; border: 1px solid #059669; }
+        .btn-success:hover:not(:disabled) { background-color: #047857; }
+        .btn-warning { background-color: #d97706; color: #ffffff; border: 1px solid #d97706; }
+        .btn-warning:hover:not(:disabled) { background-color: #b45309; }
+        .card { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.875rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+        .badge { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0.125rem 0.625rem; font-size: 0.75rem; font-weight: 600; line-height: 1.25rem; }
+        .badge-success { background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .badge-warning { background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+        .badge-danger { background-color: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+        .badge-info { background-color: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+        .badge-neutral { background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    </style>
     @livewireStyles
 </head>
 @php
@@ -37,7 +73,7 @@
     $currentShift = $authUser ? \App\Services\CurrentShift::forUser($authUser) : null;
 @endphp
 <body class="h-full font-sans antialiased text-slate-800"
-      x-data="{ sidebarOpen: false, userMenuOpen: false, ...idleGuard({{ $idleMinutes * 60 }}, 60) }"
+      x-data="{ sidebarOpen: false, sidebarCollapsed: localStorage.getItem('sidebarCollapsed') === 'true', toggleSidebar() { this.sidebarCollapsed = !this.sidebarCollapsed; localStorage.setItem('sidebarCollapsed', this.sidebarCollapsed); }, userMenuOpen: false, ...idleGuard({{ $idleMinutes * 60 }}, 60) }"
       x-init="start()"
       @click.window="touch(); userMenuOpen = false"
       @keydown.window="touch()">
@@ -48,7 +84,10 @@
     <div x-show="sidebarOpen" x-cloak class="fixed inset-0 z-40 bg-slate-900/50 md:hidden" @click="sidebarOpen = false"></div>
 
     <aside
-        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
+        :class="[
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
+            sidebarCollapsed ? 'md:hidden' : 'md:flex'
+        ]"
         class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-300 md:static md:z-auto md:shadow-none"
         aria-label="{{ __('nav.main') }}">
 
@@ -190,9 +229,14 @@
         {{-- ---- HEADER ---- --}}
         <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6 shadow-sm">
 
-            {{-- Left: hamburger + page title + global search --}}
+            {{-- Left: hamburger + desktop sidebar toggle + page title + global search --}}
             <div class="flex items-center gap-3">
                 <button @click.stop="sidebarOpen = !sidebarOpen" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden" aria-label="Menu">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <button @click="toggleSidebar()" class="hidden md:inline-flex rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition" aria-label="Toggle Sidebar">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>

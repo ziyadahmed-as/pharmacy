@@ -87,3 +87,94 @@ it('requires expiry date and buying price when quantity is entered in multi-prod
 
     expect(Product::where('brand', 'Test Med')->exists())->toBeFalse();
 });
+
+it('supports adding a new batch to an existing product alongside a new product and calculates summary totals', function () {
+    $cat = Category::create(['name' => 'Painkillers']);
+    $existing = Product::create([
+        'category_id'    => $cat->id,
+        'generic_name'   => 'Ibuprofen',
+        'brand'          => 'Brufen',
+        'strength'       => '400mg',
+        'dosage_form'    => 'Tablet',
+        'classification' => 'otc',
+        'unit'           => 'strip',
+        'product_code'   => 'IBU-400',
+        'status'         => 'active',
+    ]);
+    actAs(pm());
+
+    $component = Livewire::test(Form::class)
+        ->set('multiRows', [
+            [
+                'existing_product_id' => $existing->id,
+                'brand'               => 'Brufen',
+                'product_code'        => 'IBU-400',
+                'generic_name'        => 'Ibuprofen',
+                'strength'            => '400mg',
+                'dosage_form'         => 'Tablet',
+                'classification'      => 'otc',
+                'category_id'         => $cat->id,
+                'unit'                => 'strip',
+                'quantity'            => 20,
+                'buying_price'        => '10.00',
+                'selling_price'       => '15.00',
+                'batch_no'            => 'BRU-NEW-1',
+                'expiry_date'         => now()->addYear()->toDateString(),
+            ],
+            [
+                'existing_product_id' => '',
+                'brand'               => 'Ciproflox',
+                'product_code'        => 'CIP-500',
+                'generic_name'        => 'Ciprofloxacin',
+                'strength'            => '500mg',
+                'dosage_form'         => 'Tablet',
+                'classification'      => 'rx',
+                'category_id'         => $cat->id,
+                'unit'                => 'strip',
+                'quantity'            => 30,
+                'buying_price'        => '20.00',
+                'selling_price'       => '30.00',
+                'batch_no'            => 'CIP-001',
+                'expiry_date'         => now()->addMonths(10)->toDateString(),
+            ],
+        ]);
+
+    $summary = $component->instance()->multiSummary;
+    expect($summary['total_quantity'])->toBe(50)
+        ->and($summary['total_purchase_cost'])->toBe(800.0)
+        ->and($summary['total_sales_value'])->toBe(1200.0);
+
+    $component->call('saveMultiple')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('catalogue.index'));
+
+    expect(Batch::where('product_id', $existing->id)->where('batch_no', 'BRU-NEW-1')->value('quantity_on_hand'))->toBe(20);
+    expect(Product::where('product_code', 'CIP-500')->exists())->toBeTrue();
+});
+
+it('rejects zero or negative quantity and past expiry date in multi-product mode', function () {
+    $cat = Category::create(['name' => 'General']);
+    actAs(owner());
+
+    Livewire::test(Form::class)
+        ->set('multiRows', [
+            [
+                'existing_product_id' => '',
+                'brand'               => 'Invalid Med',
+                'product_code'        => '',
+                'generic_name'        => 'Invalid Generic',
+                'strength'            => '',
+                'dosage_form'         => '',
+                'classification'      => 'otc',
+                'category_id'         => $cat->id,
+                'unit'                => 'piece',
+                'quantity'            => 0,
+                'buying_price'        => '10.00',
+                'selling_price'       => '15.00',
+                'batch_no'            => '',
+                'expiry_date'         => now()->subDay()->toDateString(),
+            ],
+        ])
+        ->call('saveMultiple')
+        ->assertHasErrors(['multiRows.0.quantity', 'multiRows.0.expiry_date']);
+});

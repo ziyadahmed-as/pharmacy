@@ -4,6 +4,7 @@ namespace App\Livewire\Catalogue;
 
 use App\Actions\Catalogue\DuplicateProductException;
 use App\Actions\Catalogue\SaveProduct;
+use App\Actions\Catalogue\SetSellingPrice;
 use App\Models\Batch;
 use App\Models\Category;
 use App\Models\DosageForm;
@@ -11,8 +12,10 @@ use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Models\RouteOfAdministration;
 use App\Models\SaleLine;
+use App\Models\StockReceipt;
 use App\Models\TherapeuticClass;
 use App\Services\ProductImageService;
+use App\Services\StockMovementService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -239,6 +242,7 @@ class Form extends Component
         $this->sellingPriceEffective = now()->format('Y-m-d\TH:i');
 
         if (! $product || ! $product->exists) {
+            $this->registrationMode = 'multiple';
             $this->multiRows = [$this->emptyMultiRow(), $this->emptyMultiRow()];
 
             return;
@@ -788,7 +792,63 @@ class Form extends Component
         $this->multiRows = array_values($this->multiRows);
     }
 
-    public function saveMultiple(SaveProduct $action): void
+    #[Computed]
+    public function existingProducts()
+    {
+        return Product::where('is_active', true)
+            ->with('latestPrice')
+            ->orderBy('brand')
+            ->get(['id', 'brand', 'generic_name', 'product_code', 'strength', 'dosage_form', 'classification', 'category_id', 'unit']);
+    }
+
+    /** @return array{total_quantity: int, total_purchase_cost: float, total_sales_value: float} */
+    #[Computed]
+    public function multiSummary(): array
+    {
+        $totalQty = 0;
+        $totalPurchase = 0.0;
+        $totalSales = 0.0;
+
+        foreach ($this->multiRows as $row) {
+            $qty = max(0, (int) ($row['quantity'] ?? 0));
+            $buy = is_numeric($row['buying_price'] ?? null) ? max(0.0, (float) $row['buying_price']) : 0.0;
+            $sell = is_numeric($row['selling_price'] ?? null) ? max(0.0, (float) $row['selling_price']) : 0.0;
+
+            $totalQty += $qty;
+            $totalPurchase += $qty * $buy;
+            $totalSales += $qty * $sell;
+        }
+
+        return [
+            'total_quantity'      => $totalQty,
+            'total_purchase_cost' => $totalPurchase,
+            'total_sales_value'   => $totalSales,
+        ];
+    }
+
+    public function updatedMultiRows($value, string $key): void
+    {
+        $parts = explode('.', $key);
+        if (count($parts) === 2 && $parts[1] === 'existing_product_id') {
+            $idx = (int) $parts[0];
+            $prodId = ! empty($value) ? (int) $value : null;
+            if ($prodId && ($prod = Product::with('latestPrice')->find($prodId))) {
+                $this->multiRows[$idx]['brand'] = $prod->brand;
+                $this->multiRows[$idx]['product_code'] = $prod->product_code ?? '';
+                $this->multiRows[$idx]['generic_name'] = $prod->generic_name;
+                $this->multiRows[$idx]['strength'] = $prod->strength ?? '';
+                $this->multiRows[$idx]['dosage_form'] = $prod->dosage_form ?? '';
+                $this->multiRows[$idx]['classification'] = $prod->classification;
+                $this->multiRows[$idx]['category_id'] = $prod->category_id;
+                $this->multiRows[$idx]['unit'] = $prod->unit;
+                $this->multiRows[$idx]['selling_price'] = $prod->latestPrice
+                    ? number_format($prod->latestPrice->price / 100, 2, '.', '')
+                    : '';
+            }
+        }
+    }
+
+    public function saveMultiple(SaveProduct $action, SetSellingPrice $setPrice): void
     {
         $user = Auth::user();
         abort_unless($user && $user->hasPermission('catalogue.manage'), 403);
@@ -804,29 +864,38 @@ class Form extends Component
 
         $hasError = false;
         foreach ($this->multiRows as $i => $row) {
-            if (trim((string) ($row['generic_name'] ?? '')) === '') {
-                $this->addError("multiRows.{$i}.generic_name", __('catalogue.generic_name_required'));
-                $hasError = true;
-            }
-            if (empty($row['category_id'])) {
-                $this->addError("multiRows.{$i}.category_id", __('catalogue.category_required'));
-                $hasError = true;
-            }
-            if (trim((string) ($row['unit'] ?? '')) === '') {
-                $this->addError("multiRows.{$i}.unit", __('catalogue.base_unit_required'));
-                $hasError = true;
+            $isExisting = ! empty($row['existing_product_id']);
+            if (! $isExisting) {
+                if (trim((string) ($row['generic_name'] ?? '')) === '') {
+                    $this->addError("multiRows.{$i}.generic_name", __('catalogue.generic_name_required'));
+                    $hasError = true;
+                }
+                if (empty($row['category_id'])) {
+                    $this->addError("multiRows.{$i}.category_id", __('catalogue.category_required'));
+                    $hasError = true;
+                }
+                if (trim((string) ($row['unit'] ?? '')) === '') {
+                    $this->addError("multiRows.{$i}.unit", __('catalogue.base_unit_required'));
+                    $hasError = true;
+                }
             }
 
             $qty = (int) ($row['quantity'] ?? 0);
-            if ($qty > 0) {
-                if (trim((string) ($row['expiry_date'] ?? '')) === '') {
-                    $this->addError("multiRows.{$i}.expiry_date", __('catalogue.expiry_date_required'));
-                    $hasError = true;
-                }
-                if (trim((string) ($row['buying_price'] ?? '')) === '' || (float) $row['buying_price'] <= 0) {
-                    $this->addError("multiRows.{$i}.buying_price", __('catalogue.buying_price_required'));
-                    $hasError = true;
-                }
+            if ($qty <= 0) {
+                $this->addError("multiRows.{$i}.quantity", __('catalogue.quantity_must_be_positive'));
+                $hasError = true;
+            }
+            if (trim((string) ($row['buying_price'] ?? '')) === '' || (float) $row['buying_price'] <= 0) {
+                $this->addError("multiRows.{$i}.buying_price", __('catalogue.buying_price_required'));
+                $hasError = true;
+            }
+            if (trim((string) ($row['selling_price'] ?? '')) === '' || (float) $row['selling_price'] <= 0) {
+                $this->addError("multiRows.{$i}.selling_price", __('catalogue.price_must_be_positive'));
+                $hasError = true;
+            }
+            if (trim((string) ($row['expiry_date'] ?? '')) === '' || Carbon::parse($row['expiry_date'])->lte(now()->startOfDay())) {
+                $this->addError("multiRows.{$i}.expiry_date", __('catalogue.expiry_date_required'));
+                $hasError = true;
             }
         }
 
@@ -835,50 +904,74 @@ class Form extends Component
         }
 
         try {
-            $savedCount = DB::transaction(function () use ($action, $user) {
+            $savedCount = DB::transaction(function () use ($action, $setPrice, $user) {
                 $count = 0;
-                foreach ($this->multiRows as $i => $row) {
-                    $qty = (int) ($row['quantity'] ?? 0);
-                    $sellingStr = trim((string) ($row['selling_price'] ?? ''));
-                    $sellingSantim = ($sellingStr !== '' && (float) $sellingStr > 0)
-                        ? (int) round((float) $sellingStr * 100)
-                        : null;
-
-                    $buyingStr = trim((string) ($row['buying_price'] ?? ''));
-                    $buyingSantim = ($buyingStr !== '' && (float) $buyingStr > 0)
-                        ? (int) round((float) $buyingStr * 100)
-                        : null;
+                foreach ($this->multiRows as $row) {
+                    $qty = (int) $row['quantity'];
+                    $sellingSantim = (int) round((float) $row['selling_price'] * 100);
+                    $buyingSantim = (int) round((float) $row['buying_price'] * 100);
 
                     $batchNo = trim((string) ($row['batch_no'] ?? ''));
-                    if ($qty > 0 && $batchNo === '') {
+                    if ($batchNo === '') {
                         $batchNo = 'BAT-'.now()->format('Ymd').'-'.strtoupper(Str::random(4));
                     }
 
-                    $data = [
-                        'brand'                     => trim((string) ($row['brand'] ?? '')),
-                        'generic_name'              => trim((string) ($row['generic_name'] ?? '')),
-                        'classification'            => (string) ($row['classification'] ?? 'otc'),
-                        'category_id'               => (int) $row['category_id'],
-                        'unit'                      => trim((string) ($row['unit'] ?? 'piece')),
-                        'country_of_origin'         => 'Ethiopia',
-                        'selling_price_santim'      => $sellingSantim,
-                        'selling_price_reason'      => __('catalogue.initial_price_reason'),
-                        'selling_price_effective'   => now()->format('Y-m-d\TH:i'),
-                        'idempotency_key'           => (string) Str::uuid(),
-                    ];
+                    if (! empty($row['existing_product_id'])) {
+                        $product = Product::findOrFail((int) $row['existing_product_id']);
+                        $batch = Batch::firstOrCreate(
+                            ['product_id' => $product->id, 'batch_no' => $batchNo],
+                            [
+                                'expiry_date'        => $row['expiry_date'],
+                                'manufacturing_date' => ! empty($row['manufacturing_date']) ? $row['manufacturing_date'] : now()->toDateString(),
+                                'unit_cost'          => $buyingSantim,
+                                'supplier_name'      => trim((string) ($row['supplier_name'] ?? '')) ?: 'Opening Stock',
+                                'registered_by'      => $user->id,
+                                'registered_at'      => now(),
+                                'status'             => Batch::STATUS_SELLABLE,
+                            ]
+                        );
 
-                    if ($qty > 0) {
-                        $data['batch'] = [
-                            'batch_no'           => $batchNo,
-                            'expiry_date'        => $row['expiry_date'],
-                            'manufacturing_date' => ! empty($row['manufacturing_date']) ? $row['manufacturing_date'] : now()->toDateString(),
-                            'buying_price'       => $buyingSantim,
-                            'quantity'           => $qty,
-                            'supplier_name'      => trim((string) ($row['supplier_name'] ?? '')) ?: 'Opening Stock',
+                        StockMovementService::post(
+                            batch: $batch,
+                            signedQuantity: $qty,
+                            type: 'receipt',
+                            source: $batch,
+                            user: $user,
+                            status: 'sellable',
+                            description: "Multi-product registration batch {$batchNo}"
+                        );
+
+                        if ($user->hasPermission('price.set') && (! $product->latestPrice || (int) $product->latestPrice->price !== $sellingSantim)) {
+                            $setPrice->execute($product, $sellingSantim, now(), __('catalogue.price_updated_reason'), null, $user);
+                        }
+                    } else {
+                        $data = [
+                            'brand'                   => trim((string) ($row['brand'] ?? '')),
+                            'product_code'            => trim((string) ($row['product_code'] ?? '')) ?: null,
+                            'generic_name'            => trim((string) ($row['generic_name'] ?? '')),
+                            'strength'                => trim((string) ($row['strength'] ?? '')) ?: null,
+                            'dosage_form'             => trim((string) ($row['dosage_form'] ?? '')) ?: null,
+                            'classification'          => (string) ($row['classification'] ?? 'otc'),
+                            'category_id'             => (int) $row['category_id'],
+                            'unit'                    => trim((string) ($row['unit'] ?? 'piece')),
+                            'country_of_origin'       => 'Ethiopia',
+                            'selling_price_santim'    => $sellingSantim,
+                            'selling_price_reason'    => __('catalogue.initial_price_reason'),
+                            'selling_price_effective' => now()->format('Y-m-d\TH:i'),
+                            'idempotency_key'         => (string) Str::uuid(),
+                            'batch'                   => [
+                                'batch_no'           => $batchNo,
+                                'expiry_date'        => $row['expiry_date'],
+                                'manufacturing_date' => ! empty($row['manufacturing_date']) ? $row['manufacturing_date'] : now()->toDateString(),
+                                'buying_price'       => $buyingSantim,
+                                'quantity'           => $qty,
+                                'supplier_name'      => trim((string) ($row['supplier_name'] ?? '')) ?: 'Opening Stock',
+                            ],
                         ];
+
+                        $action->execute($data, null, $user);
                     }
 
-                    $action->execute($data, null, $user);
                     $count++;
                 }
 
@@ -891,7 +984,7 @@ class Form extends Component
             $this->duplicateProductId = $e->existingProduct->id;
             $this->duplicateMessage = $e->getMessage();
         } catch (ValidationException $e) {
-            foreach ($e->errors() as $field => $messages) {
+            foreach ($e->errors() as $messages) {
                 $this->addError('multiRows', $messages[0]);
             }
         }
@@ -901,18 +994,22 @@ class Form extends Component
     private function emptyMultiRow(): array
     {
         return [
-            'brand'              => '',
-            'generic_name'       => '',
-            'classification'     => 'otc',
-            'category_id'        => '',
-            'unit'               => 'piece',
-            'quantity'           => '',
-            'buying_price'       => '',
-            'selling_price'      => '',
-            'batch_no'           => '',
-            'expiry_date'        => '',
-            'manufacturing_date' => '',
-            'supplier_name'      => '',
+            'existing_product_id' => '',
+            'brand'               => '',
+            'product_code'        => '',
+            'generic_name'        => '',
+            'strength'            => '',
+            'dosage_form'         => '',
+            'classification'      => 'otc',
+            'category_id'         => '',
+            'unit'                => 'piece',
+            'quantity'            => '',
+            'buying_price'        => '',
+            'selling_price'       => '',
+            'batch_no'            => '',
+            'expiry_date'         => '',
+            'manufacturing_date'  => '',
+            'supplier_name'       => '',
         ];
     }
 }
