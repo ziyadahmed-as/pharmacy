@@ -178,3 +178,20 @@ it('rejects zero or negative quantity and past expiry date in multi-product mode
         ->call('saveMultiple')
         ->assertHasErrors(['multiRows.0.quantity', 'multiRows.0.expiry_date']);
 });
+
+it('displays one product form by default and supports adding and removing rows dynamically', function () {
+    actAs(pm());
+
+    $component = Livewire::test(Form::class);
+
+    expect($component->get('multiRows'))->toHaveCount(1)
+        ->and($component->instance()->multiSummary['total_products'])->toBe(1);
+
+    $component->call('addProductRow');
+    expect($component->get('multiRows'))->toHaveCount(2)
+        ->and($component->instance()->multiSummary['total_products'])->toBe(2);
+
+    $component->call('removeProductRow', 1);
+    expect($component->get('multiRows'))->toHaveCount(1)
+        ->and($component->instance()->multiSummary['total_products'])->toBe(1);
+});

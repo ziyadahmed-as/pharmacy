@@ -243,7 +243,7 @@ class Form extends Component
 
         if (! $product || ! $product->exists) {
             $this->registrationMode = 'multiple';
-            $this->multiRows = [$this->emptyMultiRow(), $this->emptyMultiRow()];
+            $this->multiRows = [$this->emptyMultiRow()];
 
             return;
         }
@@ -820,6 +820,7 @@ class Form extends Component
         }
 
         return [
+            'total_products'      => count($this->multiRows),
             'total_quantity'      => $totalQty,
             'total_purchase_cost' => $totalPurchase,
             'total_sales_value'   => $totalSales,
@@ -959,11 +960,11 @@ class Form extends Component
                             'selling_price_reason'    => __('catalogue.initial_price_reason'),
                             'selling_price_effective' => now()->format('Y-m-d\TH:i'),
                             'idempotency_key'         => (string) Str::uuid(),
-                            'batch'                   => [
+                            'first_batch'             => [
                                 'batch_no'           => $batchNo,
                                 'expiry_date'        => $row['expiry_date'],
                                 'manufacturing_date' => ! empty($row['manufacturing_date']) ? $row['manufacturing_date'] : now()->toDateString(),
-                                'buying_price'       => $buyingSantim,
+                                'unit_cost'          => $buyingSantim,
                                 'quantity'           => $qty,
                                 'supplier_name'      => trim((string) ($row['supplier_name'] ?? '')) ?: 'Opening Stock',
                             ],
@@ -994,6 +995,7 @@ class Form extends Component
     private function emptyMultiRow(): array
     {
         return [
+            '_uid'                => (string) Str::uuid(),
             'existing_product_id' => '',
             'brand'               => '',
             'product_code'        => '',

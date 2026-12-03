@@ -143,7 +143,7 @@
                             $rowCost  = $rowQty * $rowBuy;
                             $rowSales = $rowQty * $rowSell;
                         @endphp
-                        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4" wire:key="mr-{{ $idx }}">
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4" wire:key="mr-{{ $row['_uid'] ?? $idx }}">
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                                 <span class="text-xs font-bold uppercase tracking-wider text-teal-800">{{ __('catalogue.product_row_label') }} #{{ $idx + 1 }}</span>
                                 <div class="flex items-center gap-3">
@@ -252,6 +252,7 @@
                 @php $summary = $this->multiSummary; @endphp
                 <div class="rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
                     <div class="flex flex-wrap items-center gap-6">
+                        <span class="text-slate-600">{{ __('catalogue.total_products') }}: <strong class="text-sm text-slate-900">{{ number_format($summary['total_products']) }}</strong></span>
                         <span class="text-slate-600">{{ __('catalogue.total_quantity_label') }}: <strong class="text-sm text-slate-900">{{ number_format($summary['total_quantity']) }}</strong></span>
                         <span class="text-slate-600">{{ __('catalogue.total_purchase_cost') }}: <strong class="text-sm text-slate-900">{{ number_format($summary['total_purchase_cost'], 2) }} ETB</strong></span>
                         <span class="text-slate-600">{{ __('catalogue.total_expected_sales_label') }}: <strong class="text-sm text-teal-700">{{ number_format($summary['total_sales_value'], 2) }} ETB</strong></span>
