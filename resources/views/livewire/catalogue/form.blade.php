@@ -100,6 +100,130 @@
         $err = 'mt-1 text-xs text-rose-600 block';
     @endphp
 
+    @if (! $isEdit)
+        <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+            <button type="button" wire:click="$set('registrationMode', 'single')"
+                    class="rounded-lg px-4 py-2 text-xs font-semibold transition {{ $registrationMode === 'single' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                {{ __('catalogue.single_product_mode') }}
+            </button>
+            <button type="button" wire:click="$set('registrationMode', 'multiple')"
+                    class="rounded-lg px-4 py-2 text-xs font-semibold transition {{ $registrationMode === 'multiple' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                {{ __('catalogue.multiple_products_mode') }}
+            </button>
+        </div>
+    @endif
+
+    @if (! $isEdit && $registrationMode === 'multiple')
+        <form wire:submit.prevent="saveMultiple" class="space-y-5" novalidate>
+            <div class="{{ $sec }}">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div>
+                        <h3 class="{{ $ttl }}">{{ __('catalogue.multi_reg_title') }}</h3>
+                        <p class="text-xs text-slate-400 font-normal mt-0.5">{{ __('catalogue.multi_reg_subtitle') }}</p>
+                    </div>
+                    <button type="button" wire:click="addProductRow"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-100 border border-teal-200 transition self-start">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        {{ __('catalogue.add_product_row') }}
+                    </button>
+                </div>
+
+                @error('multiRows')
+                    <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">{{ $message }}</div>
+                @enderror
+
+                <div class="space-y-4">
+                    @foreach ($multiRows as $idx => $row)
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4" wire:key="mr-{{ $idx }}">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-teal-800">{{ __('catalogue.product_row_label') }} #{{ $idx + 1 }}</span>
+                                @if (count($multiRows) > 1)
+                                    <button type="button" wire:click="removeProductRow({{ $idx }})"
+                                            class="text-xs font-semibold text-rose-600 hover:text-rose-800 transition">
+                                        {{ __('common.remove') }}
+                                    </button>
+                                @endif
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.brand') }}</label>
+                                    <input type="text" wire:model="multiRows.{{ $idx }}.brand" class="{{ $inp }}" placeholder="e.g. Amoxil">
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.generic_name') }} <span class="text-rose-500">*</span></label>
+                                    <input type="text" wire:model="multiRows.{{ $idx }}.generic_name" class="{{ $inp }}" placeholder="e.g. Amoxicillin">
+                                    @error("multiRows.{$idx}.generic_name") <span class="{{ $err }}">{{ $message }}</span> @enderror
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.classification') }} <span class="text-rose-500">*</span></label>
+                                    <select wire:model="multiRows.{{ $idx }}.classification" class="{{ $sel }}">
+                                        <option value="otc">OTC</option>
+                                        <option value="rx">Rx</option>
+                                        <option value="controlled">{{ __('catalogue.controlled') }}</option>
+                                        <option value="non_drug">{{ __('catalogue.non_drug') }}</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.category') }} <span class="text-rose-500">*</span></label>
+                                    <select wire:model="multiRows.{{ $idx }}.category_id" class="{{ $sel }}">
+                                        <option value="">— {{ __('common.select') }} —</option>
+                                        @foreach ($categories as $cat)
+                                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error("multiRows.{$idx}.category_id") <span class="{{ $err }}">{{ $message }}</span> @enderror
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.base_unit') }} <span class="text-rose-500">*</span></label>
+                                    <input type="text" wire:model="multiRows.{{ $idx }}.unit" class="{{ $inp }}" placeholder="piece / box">
+                                    @error("multiRows.{$idx}.unit") <span class="{{ $err }}">{{ $message }}</span> @enderror
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-200/70">
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.quantity') }}</label>
+                                    <input type="number" min="0" wire:model="multiRows.{{ $idx }}.quantity" class="{{ $inp }}" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.buying_price') }} (ETB)</label>
+                                    <input type="number" step="0.01" min="0.01" wire:model="multiRows.{{ $idx }}.buying_price" class="{{ $inp }}" placeholder="0.00">
+                                    @error("multiRows.{$idx}.buying_price") <span class="{{ $err }}">{{ $message }}</span> @enderror
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.selling_price') }} (ETB)</label>
+                                    <input type="number" step="0.01" min="0.01" wire:model="multiRows.{{ $idx }}.selling_price" class="{{ $inp }}" placeholder="0.00">
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.batch_no') }}</label>
+                                    <input type="text" wire:model="multiRows.{{ $idx }}.batch_no" class="{{ $inp }} font-mono" placeholder="Auto if empty">
+                                </div>
+                                <div>
+                                    <label class="{{ $lbl }}">{{ __('catalogue.expiry_date') }}</label>
+                                    <input type="date" wire:model="multiRows.{{ $idx }}.expiry_date" class="{{ $inp }}">
+                                    @error("multiRows.{$idx}.expiry_date") <span class="{{ $err }}">{{ $message }}</span> @enderror
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                    <a href="{{ route('catalogue.index') }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                        {{ __('common.cancel') }}
+                    </a>
+                    <button type="submit"
+                            wire:loading.attr="disabled"
+                            class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition">
+                        {{ __('catalogue.register_all_products') }}
+                    </button>
+                </div>
+            </div>
+        </form>
+    @else
     <form wire:submit.prevent="save" class="space-y-6" novalidate>
 
         {{-- ================================================================ --}}
@@ -953,4 +1077,5 @@
         </div>
 
     </form>
+    @endif
 </div>

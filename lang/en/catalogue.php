@@ -763,4 +763,14 @@ return [
     'hide_batches'                    => 'Hide',
     'no_batches_for_product'          => 'No active or quarantined batches recorded for this product.',
     'batches_count_label'             => 'batch(es)',
+
+    // ── Multi-Product Registration ──────────────────────────────────────────
+    'single_product_mode'             => 'Single Product',
+    'multiple_products_mode'          => 'Multiple Products',
+    'multi_reg_title'                 => 'Multiple Product Registration',
+    'multi_reg_subtitle'              => 'Register multiple products at once with opening quantity, buying price, selling price, batch, and expiry date.',
+    'add_product_row'                 => 'Add Another Product',
+    'register_all_products'           => 'Register All Products',
+    'multi_reg_saved'                 => ':count product(s) registered successfully with stock and pricing.',
+    'product_row_label'               => 'Product',
 ];

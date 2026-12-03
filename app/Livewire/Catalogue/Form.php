@@ -220,6 +220,12 @@ class Form extends Component
 
     public ?string $duplicateMessage = null;
 
+    // Multi-product registration mode (create screen only)
+    public string $registrationMode = 'single'; // 'single' | 'multiple'
+
+    /** @var array<int, array<string, mixed>> */
+    public array $multiRows = [];
+
     // -------------------------------------------------------------------------
     // Lifecycle
     // -------------------------------------------------------------------------
@@ -233,6 +239,8 @@ class Form extends Component
         $this->sellingPriceEffective = now()->format('Y-m-d\TH:i');
 
         if (! $product || ! $product->exists) {
+            $this->multiRows = [$this->emptyMultiRow(), $this->emptyMultiRow()];
+
             return;
         }
 
@@ -760,5 +768,151 @@ class Form extends Component
     private function hasErrors(): bool
     {
         return $this->getErrorBag()->isNotEmpty();
+    }
+
+    // -------------------------------------------------------------------------
+    // Multi-Product Registration (Create screen only)
+    // -------------------------------------------------------------------------
+
+    public function addProductRow(): void
+    {
+        $this->multiRows[] = $this->emptyMultiRow();
+    }
+
+    public function removeProductRow(int $idx): void
+    {
+        if (count($this->multiRows) <= 1) {
+            return;
+        }
+        unset($this->multiRows[$idx]);
+        $this->multiRows = array_values($this->multiRows);
+    }
+
+    public function saveMultiple(SaveProduct $action): void
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->hasPermission('catalogue.manage'), 403);
+        $this->resetErrorBag();
+        $this->duplicateMessage = null;
+        $this->duplicateProductId = null;
+
+        if (empty($this->multiRows)) {
+            $this->addError('multiRows', __('catalogue.mandatory_fields_required'));
+
+            return;
+        }
+
+        $hasError = false;
+        foreach ($this->multiRows as $i => $row) {
+            if (trim((string) ($row['generic_name'] ?? '')) === '') {
+                $this->addError("multiRows.{$i}.generic_name", __('catalogue.generic_name_required'));
+                $hasError = true;
+            }
+            if (empty($row['category_id'])) {
+                $this->addError("multiRows.{$i}.category_id", __('catalogue.category_required'));
+                $hasError = true;
+            }
+            if (trim((string) ($row['unit'] ?? '')) === '') {
+                $this->addError("multiRows.{$i}.unit", __('catalogue.base_unit_required'));
+                $hasError = true;
+            }
+
+            $qty = (int) ($row['quantity'] ?? 0);
+            if ($qty > 0) {
+                if (trim((string) ($row['expiry_date'] ?? '')) === '') {
+                    $this->addError("multiRows.{$i}.expiry_date", __('catalogue.expiry_date_required'));
+                    $hasError = true;
+                }
+                if (trim((string) ($row['buying_price'] ?? '')) === '' || (float) $row['buying_price'] <= 0) {
+                    $this->addError("multiRows.{$i}.buying_price", __('catalogue.buying_price_required'));
+                    $hasError = true;
+                }
+            }
+        }
+
+        if ($hasError) {
+            return;
+        }
+
+        try {
+            $savedCount = DB::transaction(function () use ($action, $user) {
+                $count = 0;
+                foreach ($this->multiRows as $i => $row) {
+                    $qty = (int) ($row['quantity'] ?? 0);
+                    $sellingStr = trim((string) ($row['selling_price'] ?? ''));
+                    $sellingSantim = ($sellingStr !== '' && (float) $sellingStr > 0)
+                        ? (int) round((float) $sellingStr * 100)
+                        : null;
+
+                    $buyingStr = trim((string) ($row['buying_price'] ?? ''));
+                    $buyingSantim = ($buyingStr !== '' && (float) $buyingStr > 0)
+                        ? (int) round((float) $buyingStr * 100)
+                        : null;
+
+                    $batchNo = trim((string) ($row['batch_no'] ?? ''));
+                    if ($qty > 0 && $batchNo === '') {
+                        $batchNo = 'BAT-'.now()->format('Ymd').'-'.strtoupper(Str::random(4));
+                    }
+
+                    $data = [
+                        'brand'                     => trim((string) ($row['brand'] ?? '')),
+                        'generic_name'              => trim((string) ($row['generic_name'] ?? '')),
+                        'classification'            => (string) ($row['classification'] ?? 'otc'),
+                        'category_id'               => (int) $row['category_id'],
+                        'unit'                      => trim((string) ($row['unit'] ?? 'piece')),
+                        'country_of_origin'         => 'Ethiopia',
+                        'selling_price_santim'      => $sellingSantim,
+                        'selling_price_reason'      => __('catalogue.initial_price_reason'),
+                        'selling_price_effective'   => now()->format('Y-m-d\TH:i'),
+                        'idempotency_key'           => (string) Str::uuid(),
+                    ];
+
+                    if ($qty > 0) {
+                        $data['batch'] = [
+                            'batch_no'           => $batchNo,
+                            'expiry_date'        => $row['expiry_date'],
+                            'manufacturing_date' => ! empty($row['manufacturing_date']) ? $row['manufacturing_date'] : now()->toDateString(),
+                            'buying_price'       => $buyingSantim,
+                            'quantity'           => $qty,
+                            'supplier_name'      => trim((string) ($row['supplier_name'] ?? '')) ?: 'Opening Stock',
+                        ];
+                    }
+
+                    $action->execute($data, null, $user);
+                    $count++;
+                }
+
+                return $count;
+            });
+
+            session()->flash('message', __('catalogue.multi_reg_saved', ['count' => $savedCount]));
+            $this->redirect(route('catalogue.index'), navigate: true);
+        } catch (DuplicateProductException $e) {
+            $this->duplicateProductId = $e->existingProduct->id;
+            $this->duplicateMessage = $e->getMessage();
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError('multiRows', $messages[0]);
+            }
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function emptyMultiRow(): array
+    {
+        return [
+            'brand'              => '',
+            'generic_name'       => '',
+            'classification'     => 'otc',
+            'category_id'        => '',
+            'unit'               => 'piece',
+            'quantity'           => '',
+            'buying_price'       => '',
+            'selling_price'      => '',
+            'batch_no'           => '',
+            'expiry_date'        => '',
+            'manufacturing_date' => '',
+            'supplier_name'      => '',
+        ];
     }
 }

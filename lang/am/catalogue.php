@@ -641,4 +641,14 @@ return [
     'hide_batches'                    => 'ደብቅ',
     'no_batches_for_product'          => 'ለዚህ ምርት የተመዘገበ ንቁ ወይም የተገለለ ባች የለም።',
     'batches_count_label'             => 'ባች(ዎች)',
+
+    // ── Multi-Product Registration ──────────────────────────────────────────
+    'single_product_mode'             => 'ነጠላ ምርት',
+    'multiple_products_mode'          => 'ብዙ ምርቶች',
+    'multi_reg_title'                 => 'የብዙ ምርቶች ምዝገባ',
+    'multi_reg_subtitle'              => 'ብዙ ምርቶችን በአንድ ጊዜ ከመክፈቻ ብዛት፣ የመግዣ ዋጋ፣ የመሸጫ ዋጋ፣ ባች እና የማብቂያ ቀን ጋር ይመዝግቡ።',
+    'add_product_row'                 => 'ሌላ ምርት ጨምር',
+    'register_all_products'           => 'ሁሉንም ምርቶች መዝግብ',
+    'multi_reg_saved'                 => ':count ምርት(ቶች) ከክምችት እና ዋጋ ጋር በተሳካ ሁኔታ ተመዝግበዋል።',
+    'product_row_label'               => 'ምርት',
 ];
