@@ -153,7 +153,7 @@
                 <div class="pt-2" x-data="{ open: {{ $isGroupActive ? 'true' : 'false' }} }">
                     <button type="button"
                             @click="open = !open"
-                            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition cursor-pointer select-none {{ $isGroupActive ? 'text-teal-900 bg-teal-50/70 font-bold' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50' }}">
+                            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-semibold tracking-wide transition cursor-pointer select-none {{ $isGroupActive ? 'text-teal-900 bg-teal-50/70 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                         <div class="flex items-center gap-2 truncate">
                             @switch($group['key'])
                                 @case('sell')

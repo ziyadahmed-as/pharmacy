@@ -328,6 +328,11 @@
                                                 {{ __('catalogue.reactivate') }}
                                             </x-ui.button>
                                         @endif
+                                        @if (auth()->user()?->hasRole(\App\Enums\UserRole::Owner))
+                                            <x-ui.button type="button" wire:click="deleteProduct({{ $p->id }})" wire:confirm="{{ __('common.are_you_sure') }}" variant="danger" size="sm">
+                                                {{ __('common.delete') }}
+                                            </x-ui.button>
+                                        @endif
                                     @endif
                                 </div>
                             </td>
