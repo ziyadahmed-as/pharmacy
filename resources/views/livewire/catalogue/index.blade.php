@@ -296,34 +296,40 @@
                             {{-- Active Status --}}
                             <td class="px-4 py-3.5 whitespace-nowrap">
                                 @if ($p->is_active)
-                                    <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-emerald-100 text-emerald-800">{{ __('common.active') }}</span>
+                                    <x-ui.badge variant="success">{{ __('common.active') }}</x-ui.badge>
                                 @else
-                                    <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">{{ __('common.inactive') }}</span>
+                                    <x-ui.badge variant="neutral">{{ __('common.inactive') }}</x-ui.badge>
                                 @endif
                             </td>
 
                             {{-- Actions --}}
-                            <td class="px-4 py-3.5 text-right space-x-2 text-xs font-medium whitespace-nowrap">
-                                @if (! empty($meta['batches']))
-                                    <button type="button" wire:click="toggleBatches({{ $p->id }})" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-200 transition">
-                                        <span>{{ $isExpanded ? __('catalogue.hide_batches') : __('catalogue.view_batches') }} ({{ count($meta['batches']) }})</span>
-                                    </button>
-                                @endif
-                                <a href="{{ route('catalogue.show', $p) }}" class="text-slate-600 hover:text-slate-900 transition">{{ __('common.view') }}</a>
-                                @if ($canManage || $canEditBasic)
-                                    <a href="{{ route('catalogue.edit', $p) }}" class="text-teal-700 hover:text-teal-900 font-semibold transition">{{ __('common.edit') }}</a>
-                                @endif
-                                @if ($canManage)
-                                    @if ($p->is_active)
-                                        <button type="button" wire:click="deactivate({{ $p->id }})" wire:confirm="{{ __('catalogue.confirm_deactivate') }}" class="text-rose-600 hover:text-rose-800 transition">
-                                            {{ __('catalogue.deactivate') }}
-                                        </button>
-                                    @else
-                                        <button type="button" wire:click="reactivate({{ $p->id }})" class="text-emerald-600 hover:text-emerald-800 transition">
-                                            {{ __('catalogue.reactivate') }}
-                                        </button>
+                            <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    @if (! empty($meta['batches']))
+                                        <x-ui.button type="button" wire:click="toggleBatches({{ $p->id }})" variant="utility" size="sm">
+                                            {{ $isExpanded ? __('catalogue.hide_batches') : __('catalogue.view_batches') }} ({{ count($meta['batches']) }})
+                                        </x-ui.button>
                                     @endif
-                                @endif
+                                    <x-ui.button :href="route('catalogue.show', $p)" variant="view" size="sm">
+                                        {{ __('common.view') }}
+                                    </x-ui.button>
+                                    @if ($canManage || $canEditBasic)
+                                        <x-ui.button :href="route('catalogue.edit', $p)" variant="edit" size="sm">
+                                            {{ __('common.edit') }}
+                                        </x-ui.button>
+                                    @endif
+                                    @if ($canManage)
+                                        @if ($p->is_active)
+                                            <x-ui.button type="button" wire:click="deactivate({{ $p->id }})" wire:confirm="{{ __('catalogue.confirm_deactivate') }}" variant="danger" size="sm">
+                                                {{ __('catalogue.deactivate') }}
+                                            </x-ui.button>
+                                        @else
+                                            <x-ui.button type="button" wire:click="reactivate({{ $p->id }})" variant="success" size="sm">
+                                                {{ __('catalogue.reactivate') }}
+                                            </x-ui.button>
+                                        @endif
+                                    @endif
+                                </div>
                             </td>
                         </tr>
 

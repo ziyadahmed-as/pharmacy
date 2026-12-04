@@ -8,28 +8,25 @@
         :backLabel="__('common.back_to_list')"
     />
 
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <div class="flex items-center gap-3">
                 <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $staff->name }}</h1>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
-                    @if($staff->status === 'active') bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20
-                    @elseif($staff->status === 'on_leave') bg-amber-50 text-amber-700 ring-1 ring-amber-600/20
-                    @else bg-slate-100 text-slate-600 ring-1 ring-slate-500/20 @endif">
+                <x-ui.badge :variant="$staff->status === 'active' ? 'success' : ($staff->status === 'on_leave' ? 'warning' : 'neutral')">
                     {{ __('staff.status.'.$staff->status) }}
-                </span>
+                </x-ui.badge>
             </div>
             <p class="mt-1 text-sm text-slate-500">{{ $staff->title ?: '—' }}</p>
         </div>
         @if ($canManage && $staff->status !== 'ended')
-            <div class="flex items-center gap-2.5">
-                <a href="{{ route('staff.edit', $staff) }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition">
-                    <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            <div class="flex items-center gap-2">
+                <x-ui.button :href="route('staff.edit', $staff)" variant="edit" size="sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     {{ __('common.edit') }}
-                </a>
-                <button type="button" wire:click="$set('confirmEnd', true)" class="rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 transition">
+                </x-ui.button>
+                <x-ui.button type="button" wire:click="$set('confirmEnd', true)" variant="danger" size="sm">
                     {{ __('staff.end_employment') }}
-                </button>
+                </x-ui.button>
             </div>
         @endif
     </div>
@@ -40,22 +37,22 @@
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="end_date" class="block text-xs font-semibold uppercase tracking-wider text-rose-900">{{ __('staff.end_date') }}</label>
-                    <input id="end_date" type="date" wire:model="end_date" class="mt-1 w-full rounded-xl border border-rose-300 py-2 px-3 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-400/20 transition">
+                    <input id="end_date" type="date" wire:model="end_date" class="mt-1 w-full rounded-xl border border-rose-300 bg-white py-2 px-3 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-400/20 transition">
                 </div>
                 <div>
                     <label for="end_reason" class="block text-xs font-semibold uppercase tracking-wider text-rose-900">{{ __('common.reason') }}</label>
-                    <input id="end_reason" type="text" wire:model="end_reason" class="mt-1 w-full rounded-xl border border-rose-300 py-2 px-3 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-400/20 transition">
+                    <input id="end_reason" type="text" wire:model="end_reason" class="mt-1 w-full rounded-xl border border-rose-300 bg-white py-2 px-3 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-400/20 transition">
                 </div>
             </div>
             <div class="mt-4 flex gap-2.5">
-                <button type="button" wire:click="endEmployment" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-rose-700 transition">{{ __('common.confirm') }}</button>
-                <button type="button" wire:click="$set('confirmEnd', false)" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">{{ __('common.cancel') }}</button>
+                <x-ui.button type="button" wire:click="endEmployment" variant="danger" size="sm">{{ __('common.confirm') }}</x-ui.button>
+                <x-ui.button type="button" wire:click="$set('confirmEnd', false)" variant="secondary" size="sm">{{ __('common.cancel') }}</x-ui.button>
             </div>
         </div>
     @endif
 
     <div class="grid gap-6 md:grid-cols-2">
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <section class="card p-6 space-y-4">
             <h2 class="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">{{ __('staff.personal') }}</h2>
             <dl class="space-y-3 text-xs">
                 @if ($staff->photo_path)

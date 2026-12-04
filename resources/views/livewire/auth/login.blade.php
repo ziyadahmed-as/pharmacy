@@ -8,7 +8,7 @@
     </div>
 
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="rounded-2xl bg-white/95 backdrop-blur-md px-6 py-8 shadow-2xl ring-1 ring-slate-900/10 sm:px-10">
+        <div class="rounded-2xl bg-white/95 backdrop-blur-md border-t-4 border-teal-600 px-6 py-8 shadow-2xl ring-1 ring-slate-900/10 sm:px-10">
             @if ($errors->has('username'))
                 <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
                     <div class="flex items-center gap-2 font-semibold">

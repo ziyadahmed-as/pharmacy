@@ -1,14 +1,12 @@
 <div class="space-y-6 pb-12" wire:poll.60s="render">
     {{-- Top Command Bar: Header & Actions --}}
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+    <div class="card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
             <div class="flex items-center gap-3">
-                <h1 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">{{ __('dashboard.owner.title') }}</h1>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">
-                    {{ __('dashboard.owner.live_command_centre') }}
-                </span>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('dashboard.owner.title') }}</h1>
+                <x-ui.badge variant="info">{{ __('dashboard.owner.live_command_centre') }}</x-ui.badge>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2">
+            <p class="text-xs text-slate-500 mt-1 flex items-center gap-2">
                 <span>{{ __('dashboard.owner.subtitle') }}</span>
                 <span>·</span>
                 <span>{{ $data['period_label'] }}</span>
@@ -17,29 +15,22 @@
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+        <div class="flex flex-wrap items-center gap-2">
             {{-- Refresh Button --}}
-            <button
-                type="button"
-                wire:click="refreshDashboard"
-                wire:loading.attr="disabled"
-                class="inline-flex items-center px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-300 transition">
-                <svg class="h-3.5 w-3.5 mr-1.5 text-teal-600" wire:loading.class="animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <x-ui.button type="button" wire:click="refreshDashboard" loading="refreshDashboard" variant="utility" size="sm">
+                <svg class="h-3.5 w-3.5 text-teal-600" wire:loading.class="animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                 </svg>
                 {{ __('dashboard.owner.btn_refresh') }}
-            </button>
+            </x-ui.button>
 
             {{-- Print Summary --}}
-            <button
-                type="button"
-                onclick="window.print()"
-                class="inline-flex items-center px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-300 transition">
-                <svg class="h-3.5 w-3.5 mr-1.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <x-ui.button type="button" onclick="window.print()" variant="utility" size="sm">
+                <svg class="h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                 </svg>
                 {{ __('dashboard.owner.btn_print_summary') }}
-            </button>
+            </x-ui.button>
 
             {{-- Dispatch SMS / Email Daily Summary --}}
             <button

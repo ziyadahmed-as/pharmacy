@@ -172,12 +172,11 @@ class Receive extends Component
                 $unitCostSantim = (int) round((float) $line['unit_cost'] * 100);
             }
 
+            unset($line['location_id']);
+
             $actionLines[] = array_merge($line, [
                 'unit_cost'  => $unitCostSantim,
                 'product_id' => $line['product_id'] !== '' ? (int) $line['product_id'] : null,
-                'location_id' => isset($line['location_id']) && $line['location_id'] !== ''
-                    ? (int) $line['location_id']
-                    : null,
             ]);
         }
 

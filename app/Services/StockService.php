@@ -245,7 +245,6 @@ final class StockService
             $movement = StockMovement::create([
                 'batch_id'      => $batch->id,
                 'product_id'    => $batch->product_id,
-                'location_id'   => $resolvedLocationId,
                 'type'          => $type,
                 'quantity'      => $signedQuantity,
                 'balance_after' => $newQty,

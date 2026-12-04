@@ -4,22 +4,91 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ __('sales.receipt') }} - {{ $sale->receipt_no }}</title>
+    @php
+        $format = in_array(request()->query('format', 'pos'), ['pos', '58mm', 'a4'], true)
+            ? request()->query('format', 'pos')
+            : 'pos';
+    @endphp
     <style>
         @page {
-            size: 80mm auto;
-            margin: 0;
+            @if ($format === 'a4')
+                size: A4 portrait;
+                margin: 14mm;
+            @elseif ($format === '58mm')
+                size: 58mm auto;
+                margin: 0;
+            @else
+                size: 80mm auto;
+                margin: 0;
+            @endif
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { margin: 0 !important; box-shadow: none !important; }
         }
         body {
             font-family: 'Noto Sans Ethiopic', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            font-size: 11px;
-            line-height: 1.35;
+            @if ($format === 'a4')
+                font-size: 13px;
+                line-height: 1.5;
+                width: 100%;
+                max-width: 210mm;
+                margin: 16px auto;
+                padding: 24px 28px;
+                border: 1px solid #e2e8f0;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+            @elseif ($format === '58mm')
+                font-size: 10px;
+                line-height: 1.3;
+                width: 58mm;
+                max-width: 58mm;
+                margin: 0 auto;
+                padding: 6px 4px;
+            @else
+                font-size: 11px;
+                line-height: 1.35;
+                width: 80mm;
+                max-width: 80mm;
+                margin: 0 auto;
+                padding: 8px 6px;
+            @endif
             color: #000;
             background: #fff;
-            margin: 0;
-            padding: 8px 6px;
-            width: 80mm;
-            max-width: 80mm;
             box-sizing: border-box;
+        }
+        .no-print {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-family: system-ui, sans-serif;
+        }
+        .no-print a, .no-print button {
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+        }
+        .no-print a.active {
+            background: #0d9488;
+            color: #fff;
+            border-color: #0d9488;
+        }
+        .no-print button.print-btn {
+            background: #0f172a;
+            color: #fff;
+            border-color: #0f172a;
         }
         .header {
             text-align: center;
@@ -129,6 +198,12 @@
     </style>
 </head>
 <body>
+    <div class="no-print">
+        <a href="{{ request()->fullUrlWithQuery(['format' => 'pos']) }}" class="{{ $format === 'pos' ? 'active' : '' }}">80mm POS</a>
+        <a href="{{ request()->fullUrlWithQuery(['format' => '58mm']) }}" class="{{ $format === '58mm' ? 'active' : '' }}">58mm POS</a>
+        <a href="{{ request()->fullUrlWithQuery(['format' => 'a4']) }}" class="{{ $format === 'a4' ? 'active' : '' }}">A4</a>
+        <button type="button" class="print-btn" onclick="window.print()">{{ __('common.print') }}</button>
+    </div>
     <div class="no-print">
         <button class="print-btn" onclick="window.print()">{{ __('sales.print_receipt') }}</button>
         <a href="{{ route('pos.sale') }}" style="margin-left: 8px; font-size: 11px; color: #0f766e; text-decoration: underline;">{{ __('sales.return_to_pos') }}</a>

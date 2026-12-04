@@ -1,26 +1,21 @@
 <div class="space-y-6">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="card p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">
                 {{ __('backup.dashboard_title') }}
             </h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400">
+            <p class="mt-1 text-sm text-slate-500">
                 {{ __('backup.dashboard_subtitle') }}
             </p>
         </div>
         <div>
-            <button
-                type="button"
-                wire:click="runBackupNow"
-                wire:loading.attr="disabled"
-                class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-50"
-            >
+            <x-ui.button type="button" wire:click="runBackupNow" loading="runBackupNow" variant="success">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                 </svg>
                 <span wire:loading.remove>{{ __('backup.run_now') }}</span>
                 <span wire:loading>{{ __('backup.running') }}...</span>
-            </button>
+            </x-ui.button>
         </div>
     </div>
 
