@@ -21,6 +21,99 @@
         </div>
     </div>
 
+    {{-- Modern Analytics KPI Sparkline Row (Admin, Manager, Owner, Pharmacist) --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {{-- KPI 1: Shift / Today Sales --}}
+        <div class="card p-5 flex flex-col justify-between overflow-hidden relative">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.stat_shift_sales_total') }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">
+                        {{ number_format(($activeShiftStats['sales_total'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
+                    </p>
+                    <span class="mt-2 inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        {{ $activeShiftStats['sales_count'] ?? 0 }} {{ __('dashboard.stat_shift_sales_count') }}
+                    </span>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+            <svg class="mt-4 h-10 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
+                <defs><linearGradient id="kpiGrad1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.22"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
+                <path d="M0 34 Q 40 28, 80 24 T 160 14 T 200 6 L 200 40 L 0 40 Z" fill="url(#kpiGrad1)"/>
+                <path d="M0 34 Q 40 28, 80 24 T 160 14 T 200 6" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        {{-- KPI 2: Pending Approvals --}}
+        <div class="card p-5 flex flex-col justify-between overflow-hidden relative">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('nav.approvals') }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">{{ $pendingApprovals ?? 0 }}</p>
+                    <span class="mt-2 inline-flex items-center rounded-md {{ ($pendingApprovals ?? 0) > 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600' }} px-2 py-0.5 text-[11px] font-semibold">
+                        {{ ($pendingApprovals ?? 0) > 0 ? __('common.pending_status') : __('common.clear') }}
+                    </span>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+            <svg class="mt-4 h-10 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
+                <defs><linearGradient id="kpiGrad2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/><stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/></linearGradient></defs>
+                <path d="M0 32 Q 30 20, 60 28 T 130 16 T 200 12 L 200 40 L 0 40 Z" fill="url(#kpiGrad2)"/>
+                <path d="M0 32 Q 30 20, 60 28 T 130 16 T 200 12" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        {{-- KPI 3: Active Shift Status --}}
+        <div class="card p-5 flex flex-col justify-between overflow-hidden relative">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('shifts.shift_open') }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 truncate">
+                        {{ $activeShift ? $activeShift->till->name : __('common.none') }}
+                    </p>
+                    <span class="mt-2 inline-flex items-center rounded-md {{ $activeShift ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }} px-2 py-0.5 text-[11px] font-semibold">
+                        {{ $activeShift ? __('common.active') : __('shifts.no_open_shift') }}
+                    </span>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                </div>
+            </div>
+            <svg class="mt-4 h-10 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
+                <defs><linearGradient id="kpiGrad3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981" stop-opacity="0.22"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></linearGradient></defs>
+                <path d="M0 36 Q 25 18, 50 30 T 110 18 T 160 12 T 200 10 L 200 40 L 0 40 Z" fill="url(#kpiGrad3)"/>
+                <path d="M0 36 Q 25 18, 50 30 T 110 18 T 160 12 T 200 10" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        {{-- KPI 4: Sales Target --}}
+        <div class="card p-5 flex flex-col justify-between overflow-hidden relative">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('sales.targets.pharmacy_monthly_target') }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">
+                        {{ $salesTargetProgress['percentage'] ?? 0 }}%
+                    </p>
+                    <span class="mt-2 inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                        {{ $salesTargetProgress['period_label'] ?? now()->format('M Y') }}
+                    </span>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+            <svg class="mt-4 h-10 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
+                <defs><linearGradient id="kpiGrad4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b" stop-opacity="0.22"/><stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/></linearGradient></defs>
+                <path d="M0 32 Q 50 26, 100 20 T 200 8 L 200 40 L 0 40 Z" fill="url(#kpiGrad4)"/>
+                <path d="M0 32 Q 50 26, 100 20 T 200 8" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+    </div>
+
     {{-- 2-Column Analytics Section (TailAdmin Style) --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" x-data="{ range: '30d' }">
         {{-- Left (2/3): Sales & Stock Movement Trend --}}
