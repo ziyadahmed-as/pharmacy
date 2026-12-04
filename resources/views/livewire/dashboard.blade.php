@@ -114,6 +114,54 @@
         </div>
     </div>
 
+    {{-- 2-Column Analytics Section (TailAdmin Style) --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" x-data="{ range: '30d' }">
+        {{-- Left (2/3): Sales & Stock Movement Trend --}}
+        <div class="card p-5 lg:col-span-2 flex flex-col justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.owner.sales_trend_title') ?? 'Sales & Stock Trend' }}</h2>
+                    <p class="text-xs text-slate-500">{{ $salesTargetProgress['period_label'] ?? now()->format('M Y') }}</p>
+                </div>
+                <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+                    <button type="button" @click="range = '7d'" :class="range === '7d' ? 'bg-brand-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="rounded-md px-2.5 py-1 transition">7d</button>
+                    <button type="button" @click="range = '30d'" :class="range === '30d' ? 'bg-brand-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="rounded-md px-2.5 py-1 transition">30d</button>
+                    <button type="button" @click="range = '90d'" :class="range === '90d' ? 'bg-brand-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'" class="rounded-md px-2.5 py-1 transition">90d</button>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-4 text-xs text-slate-600 mb-2">
+                <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-brand-500"></span>{{ __('dashboard.stat_shift_sales_total') }}</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>{{ __('nav.approvals') }}</span>
+            </div>
+            <svg class="w-full h-48" viewBox="0 0 600 160" preserveAspectRatio="none">
+                <line x1="0" y1="30" x2="600" y2="30" stroke="#f1f5f9" stroke-width="1"/>
+                <line x1="0" y1="70" x2="600" y2="70" stroke="#f1f5f9" stroke-width="1"/>
+                <line x1="0" y1="110" x2="600" y2="110" stroke="#f1f5f9" stroke-width="1"/>
+                <line x1="0" y1="145" x2="600" y2="145" stroke="#e2e8f0" stroke-width="1"/>
+                <path d="M 10 110 Q 120 95, 240 82 T 460 58 T 590 36" fill="none" stroke="#465fff" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M 10 138 Q 150 135, 300 137 T 590 134" fill="none" stroke="#f43f5e" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        {{-- Right (1/3): Inventory & Expiry Health Breakdown --}}
+        <div class="card p-5 flex flex-col justify-between">
+            <h2 class="text-sm font-semibold text-slate-900 mb-3">{{ __('catalogue.title') }}</h2>
+            <div class="flex items-center justify-center my-2">
+                <svg class="h-40 w-40" viewBox="0 0 42 42">
+                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" stroke-width="6"/>
+                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#465fff" stroke-width="6" stroke-dasharray="60 40" stroke-dashoffset="25"/>
+                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#10b981" stroke-width="6" stroke-dasharray="25 75" stroke-dashoffset="-35"/>
+                    <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#f59e0b" stroke-width="6" stroke-dasharray="15 85" stroke-dashoffset="-60"/>
+                </svg>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs pt-2 border-t border-slate-100">
+                <div><span class="inline-block h-2 w-2 rounded-full bg-brand-500 mr-1"></span>{{ __('common.active') }}</div>
+                <div><span class="inline-block h-2 w-2 rounded-full bg-emerald-500 mr-1"></span>{{ __('common.ok') }}</div>
+                <div><span class="inline-block h-2 w-2 rounded-full bg-amber-500 mr-1"></span>{{ __('common.pending') }}</div>
+            </div>
+        </div>
+    </div>
+
 
     {{-- Pending Approvals Banner --}}
     @if ($pendingApprovals > 0)
