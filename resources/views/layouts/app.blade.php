@@ -55,6 +55,16 @@
         .badge-danger { background-color: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
         .badge-info { background-color: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
         .badge-neutral { background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+        /* Standardized TailAdmin Form Inputs */
+        input[type="text"]:focus, input[type="number"]:focus, input[type="email"]:focus, input[type="password"]:focus, input[type="date"]:focus, input[type="datetime-local"]:focus, input[type="search"]:focus, select:focus, textarea:focus {
+            border-color: #465fff !important;
+            box-shadow: 0 0 0 3px rgba(70, 95, 255, 0.12) !important;
+            outline: none !important;
+        }
+        .form-label { display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #344054; margin-bottom: 0.375rem; }
+        .form-input, .form-select, .form-textarea { width: 100%; border-radius: 0.625rem; border: 1px solid #d0d5dd; background-color: #ffffff; padding: 0.5rem 0.75rem; font-size: 0.875rem; color: #101828; transition: border-color 150ms, box-shadow 150ms; }
+        .form-input:disabled, .form-select:disabled { background-color: #f9fafb; color: #667085; cursor: not-allowed; }
+        .form-error { margin-top: 0.25rem; font-size: 0.75rem; font-weight: 500; color: #d92d20; }
     </style>
     @livewireStyles
 </head>
