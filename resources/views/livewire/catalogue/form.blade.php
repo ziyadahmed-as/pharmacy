@@ -21,20 +21,19 @@
 >
 
     {{-- ── Page header ─────────────────────────────────────────────────────── --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">
                 {{ $isEdit ? __('catalogue.edit_product') : __('catalogue.new_medicine') }}
             </h1>
             <p class="mt-1 text-sm text-slate-500">{{ __('catalogue.medicine_form_subtitle') }}</p>
         </div>
-        <a href="{{ route('catalogue.index') }}"
-           class="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+        <x-ui.button :href="route('catalogue.index')" variant="secondary" size="sm" class="self-start">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
             </svg>
             {{ __('common.back_to_list') }}
-        </a>
+        </x-ui.button>
     </div>
 
     {{-- ── Success flash ───────────────────────────────────────────────────── --}}
