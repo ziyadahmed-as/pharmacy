@@ -114,6 +114,84 @@
         </div>
     </div>
 
+    {{-- 4 Unified Shift-Based KPI Cards --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {{-- KPI 1: Total on Shift --}}
+        <a href="{{ $activeShift ? route('pos.sale') : route('shifts.open') }}" class="card p-5 flex flex-col justify-between hover:border-brand-300 transition">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.stat_shift_sales_total') }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">
+                        {{ number_format(($activeShiftStats['sales_total'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
+                    </p>
+                    <span class="mt-2 inline-flex items-center rounded-md {{ $activeShift ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }} px-2 py-0.5 text-[11px] font-semibold">
+                        {{ $activeShiftStats['sales_count'] ?? 0 }} {{ __('dashboard.stat_shift_sales_count') }}
+                    </span>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+        </a>
+
+        {{-- KPI 2: Approvals --}}
+        <a href="{{ route('approvals.index') }}" class="card p-5 flex flex-col justify-between hover:border-brand-300 transition">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('nav.approvals') }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">{{ $pendingApprovals ?? 0 }}</p>
+                    <span class="mt-2 inline-flex items-center rounded-md {{ ($pendingApprovals ?? 0) > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }} px-2 py-0.5 text-[11px] font-semibold">
+                        {{ ($pendingApprovals ?? 0) > 0 ? __('common.pending_status') : __('common.clear') }}
+                    </span>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+        </a>
+
+        {{-- KPI 3: Shift Open --}}
+        <a href="{{ $activeShift ? route('shifts.close') : route('shifts.open') }}" class="card p-5 flex flex-col justify-between hover:border-brand-300 transition">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('shifts.shift_open') }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 truncate">
+                        {{ $activeShift ? $activeShift->till->name : __('common.none') }}
+                    </p>
+                    <span class="mt-2 inline-flex items-center rounded-md {{ $activeShift ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }} px-2 py-0.5 text-[11px] font-semibold">
+                        {{ $activeShift ? $activeShift->opened_at->format('H:i') : __('shifts.no_open_shift') }}
+                    </span>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                </div>
+            </div>
+        </a>
+
+        {{-- KPI 4: Pharmacy Sales Target --}}
+        <div class="card p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('sales.targets.pharmacy_monthly_target') }}</p>
+                    @if ($salesTargetProgress)
+                        <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">{{ $salesTargetProgress['percentage'] }}%</p>
+                        <span class="mt-2 inline-flex items-center rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
+                            {{ $salesTargetProgress['period_label'] }}
+                        </span>
+                    @else
+                        <p class="mt-1.5 text-lg font-bold tracking-tight text-slate-500">{{ __('common.none') }}</p>
+                        <span class="mt-2 inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                            {{ now()->format('M Y') }}
+                        </span>
+                    @endif
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- 2-Column Analytics Section (TailAdmin Style) --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" x-data="{ range: '30d' }">
         {{-- Left (2/3): Sales & Stock Movement Trend --}}
