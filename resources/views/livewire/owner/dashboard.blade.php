@@ -43,9 +43,80 @@
                 {{ __('dashboard.owner.send_daily_summary_btn') }}
             </button>
 
-            <a href="{{ route('reports.index') }}" class="inline-flex items-center px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-sm transition">
+            <x-ui.button :href="route('reports.index')" variant="primary" size="sm">
                 {{ __('dashboard.owner.all_reports') }} &rarr;
-            </a>
+            </x-ui.button>
+        </div>
+    </div>
+
+    {{-- Owner Executive 4-KPI Sparkline Row (TailAdmin Style) --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="card p-5 flex flex-col justify-between overflow-hidden">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.owner.kpi_revenue') ?? 'Revenue' }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">
+                        {{ number_format(($data['revenue_total'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
+                    </p>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+            <svg class="mt-4 h-9 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
+                <path d="M0 34 Q 40 28, 80 24 T 160 14 T 200 6" fill="none" stroke="#465fff" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        <div class="card p-5 flex flex-col justify-between overflow-hidden">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.owner.kpi_gross_profit') ?? 'Gross Profit' }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-emerald-700 font-mono">
+                        {{ number_format(($data['gross_profit'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
+                    </p>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                </div>
+            </div>
+            <svg class="mt-4 h-9 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
+                <path d="M0 36 Q 35 20, 75 26 T 145 14 T 200 8" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        <div class="card p-5 flex flex-col justify-between overflow-hidden">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.owner.kpi_stock_value') ?? 'Stock Value' }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">
+                        {{ number_format(($data['stock_value'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
+                    </p>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                </div>
+            </div>
+            <svg class="mt-4 h-9 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
+                <path d="M0 30 Q 45 24, 90 22 T 150 16 T 200 10" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        <div class="card p-5 flex flex-col justify-between overflow-hidden">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.owner.kpi_expenses') ?? 'Expenses' }}</p>
+                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-amber-700 font-mono">
+                        {{ number_format(($data['expenses_total'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
+                    </p>
+                </div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+            <svg class="mt-4 h-9 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
+                <path d="M0 32 Q 50 28, 100 22 T 200 12" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+            </svg>
         </div>
     </div>
 
