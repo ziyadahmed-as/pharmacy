@@ -53,7 +53,7 @@
                     <p class="text-xs font-medium text-slate-500">{{ __('nav.approvals') }}</p>
                     <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">{{ $pendingApprovals ?? 0 }}</p>
                     <span class="mt-2 inline-flex items-center rounded-md {{ ($pendingApprovals ?? 0) > 0 ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600' }} px-2 py-0.5 text-[11px] font-semibold">
-                        {{ ($pendingApprovals ?? 0) > 0 ? __('common.pending') : __('common.ok') }}
+                        {{ ($pendingApprovals ?? 0) > 0 ? __('common.pending_status') : __('common.clear') }}
                     </span>
                 </div>
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
@@ -120,7 +120,7 @@
         <div class="card p-5 lg:col-span-2 flex flex-col justify-between">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
-                    <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.owner.sales_trend_title') ?? 'Sales & Stock Trend' }}</h2>
+                    <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.stat_shift_sales_total') }}</h2>
                     <p class="text-xs text-slate-500">{{ $salesTargetProgress['period_label'] ?? now()->format('M Y') }}</p>
                 </div>
                 <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
@@ -156,8 +156,8 @@
             </div>
             <div class="grid grid-cols-3 gap-2 text-center text-xs pt-2 border-t border-slate-100">
                 <div><span class="inline-block h-2 w-2 rounded-full bg-brand-500 mr-1"></span>{{ __('common.active') }}</div>
-                <div><span class="inline-block h-2 w-2 rounded-full bg-emerald-500 mr-1"></span>{{ __('common.ok') }}</div>
-                <div><span class="inline-block h-2 w-2 rounded-full bg-amber-500 mr-1"></span>{{ __('common.pending') }}</div>
+                <div><span class="inline-block h-2 w-2 rounded-full bg-emerald-500 mr-1"></span>{{ __('common.completed') }}</div>
+                <div><span class="inline-block h-2 w-2 rounded-full bg-amber-500 mr-1"></span>{{ __('common.pending_status') }}</div>
             </div>
         </div>
     </div>
