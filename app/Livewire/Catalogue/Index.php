@@ -92,7 +92,7 @@ class Index extends Component
     public function deleteProduct(int $productId): void
     {
         $user = Auth::user();
-        abort_unless($user && $user->hasRole(\App\Enums\UserRole::Owner), 403);
+        abort_unless($user && $user->hasRole(\App\Enums\Role::Owner), 403);
 
         $product = Product::findOrFail($productId);
         if ($product->batches()->exists() || \App\Models\SaleLine::where('product_id', $product->id)->exists()) {
