@@ -45,8 +45,19 @@
         </dl>
 
         <div>
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('approvals.payload') }}</h2>
-            <pre class="mt-2 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs font-mono text-slate-700">{{ json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">{{ __('approvals.payload') }}</h2>
+            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <table class="min-w-full divide-y divide-slate-100 text-xs">
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach ($payload as $k => $v)
+                            <tr>
+                                <td class="w-48 bg-slate-50 px-4 py-2.5 font-semibold text-slate-600">{{ str($k)->replace('_', ' ')->title() }}</td>
+                                <td class="px-4 py-2.5 font-mono text-slate-800">{{ is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : ($v ?? '—') }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
