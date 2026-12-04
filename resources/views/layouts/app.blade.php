@@ -70,6 +70,12 @@
         table tbody tr { transition: background-color 150ms ease; }
         table tbody tr:hover { background-color: #f9fafb; }
         table tbody td { border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+        /* Sidebar Hover Shadow & Elevation */
+        aside nav a, aside nav button { transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1); }
+        aside nav a:hover, aside nav button:hover {
+            box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.08), 0 1px 3px -1px rgba(15, 23, 42, 0.04);
+            transform: translateX(2px);
+        }
     </style>
     @livewireStyles
 </head>
