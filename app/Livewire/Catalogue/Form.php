@@ -53,21 +53,12 @@ class Form extends Component
     // =========================================================================
 
     public string $brand = '';
-
     public string $generic_name = '';
-
-    public string $product_code = '';
-
+    public string $registration_number = '';   // EFDA / national registration number shown as "Product Code"
     public string $product_type = 'medicine';
-
     public string $product_description = '';
-
-    public string $barcode = '';
-
     public string $manufacturer = '';
-
     public ?int $manufacturer_id = null;
-
     public string $country_of_origin = 'Ethiopia';
 
     // =========================================================================
@@ -75,20 +66,11 @@ class Form extends Component
     // =========================================================================
 
     public string $strength = '';
-
     public string $strength_unit = '';
-
     public string $dosage_form = '';
-
     public ?int $dosage_form_id = null;
-
     public ?int $route_of_administration_id = null;
-
     public ?int $therapeutic_class_id = null;
-
-    public string $atc_code = '';
-
-    public string $registration_number = '';
 
     /**
      * Dynamic active-ingredient rows.
@@ -150,19 +132,11 @@ class Form extends Component
     public string $sellingPriceEffective = '';
 
     // =========================================================================
-    // SECTION 7: Inventory Configuration
+    // SECTION 7: Inventory Configuration (tracking toggles only — no stock levels)
     // =========================================================================
 
-    public int $min_level = 0;
-
-    public int $reorder_level = 0;
-
-    public int $max_level = 0;
-
     public bool $inventory_tracking_enabled = true;
-
     public bool $batch_tracking_enabled = true;
-
     public bool $expiry_tracking_enabled = true;
 
     // =========================================================================
@@ -252,10 +226,9 @@ class Form extends Component
         $this->productId = $product->id;
         $this->brand = $product->brand;
         $this->generic_name = $product->generic_name;
-        $this->product_code = $product->product_code ?? '';
+        $this->registration_number = $product->registration_number ?? '';
         $this->product_type = $product->product_type ?? 'medicine';
         $this->product_description = $product->product_description ?? '';
-        $this->barcode = $product->barcode ?? '';
         $this->manufacturer = $product->manufacturer ?? '';
         $this->manufacturer_id = $product->manufacturer_id;
         $this->country_of_origin = $product->country_of_origin ?? 'Ethiopia';
@@ -267,8 +240,6 @@ class Form extends Component
         $this->dosage_form_id = $product->dosage_form_id;
         $this->route_of_administration_id = $product->route_of_administration_id;
         $this->therapeutic_class_id = $product->therapeutic_class_id;
-        $this->atc_code = $product->atc_code ?? '';
-        $this->registration_number = $product->registration_number ?? '';
 
         $this->activeIngredients = $product->activeIngredients
             ->map(fn ($ai) => [
@@ -306,9 +277,6 @@ class Form extends Component
         }
 
         // --- Section 7: Inventory Config ---
-        $this->min_level = (int) $product->min_level;
-        $this->reorder_level = (int) $product->reorder_level;
-        $this->max_level = (int) $product->max_level;
         $this->inventory_tracking_enabled = (bool) ($product->inventory_tracking_enabled ?? true);
         $this->batch_tracking_enabled = (bool) ($product->batch_tracking_enabled ?? true);
         $this->expiry_tracking_enabled = (bool) ($product->expiry_tracking_enabled ?? true);
@@ -494,14 +462,6 @@ class Form extends Component
         $this->duplicateProductId = null;
         $this->duplicateMessage = null;
 
-        // Cross-constraint: stock levels
-        if ($this->min_level > $this->reorder_level && $this->reorder_level > 0) {
-            $this->addError('reorder_level', __('catalogue.level_min_gt_reorder'));
-        }
-        if ($this->reorder_level > $this->max_level && $this->max_level > 0) {
-            $this->addError('max_level', __('catalogue.level_reorder_gt_max'));
-        }
-
         // Required fields
         if (empty(trim($this->unit))) {
             $this->addError('unit', __('catalogue.base_unit_required'));
@@ -601,10 +561,8 @@ class Form extends Component
             // Section 1
             'brand' => $this->brand,
             'generic_name' => $this->generic_name,
-            'product_code' => $this->product_code ?: null,
             'product_type' => $this->product_type ?: 'medicine',
             'product_description' => $this->product_description ?: null,
-            'barcode' => $this->barcode ?: null,
             'manufacturer' => $this->manufacturer ?: null,
             'manufacturer_id' => $this->manufacturer_id ?: null,
             'country_of_origin' => $this->country_of_origin ?: null,
@@ -615,7 +573,6 @@ class Form extends Component
             'dosage_form_id' => $this->dosage_form_id ?: null,
             'route_of_administration_id' => $this->route_of_administration_id ?: null,
             'therapeutic_class_id' => $this->therapeutic_class_id ?: null,
-            'atc_code' => $this->atc_code ?: null,
             'registration_number' => $this->registration_number ?: null,
             'active_ingredients' => $validIngredients,
             // Section 3
@@ -637,10 +594,7 @@ class Form extends Component
             'selling_price_santim' => $this->sellingPriceInSantim(),
             'selling_price_reason' => $this->sellingPriceReason,
             'selling_price_effective' => $this->sellingPriceEffective ?: now()->toIso8601String(),
-            // Section 7
-            'min_level' => $this->min_level,
-            'reorder_level' => $this->reorder_level,
-            'max_level' => $this->max_level,
+            // Section 7 — tracking toggles only
             'inventory_tracking_enabled' => $this->inventory_tracking_enabled,
             'batch_tracking_enabled' => $this->batch_tracking_enabled,
             'expiry_tracking_enabled' => $this->expiry_tracking_enabled,

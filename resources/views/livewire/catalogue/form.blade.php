@@ -306,41 +306,63 @@
                     @error('brand') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- Product Code (auto-generated, read-only) --}}
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.product_code') }}</label>
-                    @if ($productId && $product_code)
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="inline-flex items-center rounded-lg bg-teal-50 border border-teal-200 px-3 py-1.5 font-mono text-sm text-teal-700 tracking-wide select-all">
-                                {{ $product_code }}
-                            </span>
-                            {{-- QR Code for scanning --}}
-                            <span class="text-xs text-slate-400">{{ __('catalogue.product_code_scan_hint') }}</span>
-                        </div>
-                    @else
-                        <p class="mt-1 text-sm text-slate-400 italic">{{ __('catalogue.product_code_will_auto_generate') }}</p>
-                    @endif
-                    <p class="mt-0.5 text-[10px] text-slate-400">{{ __('catalogue.product_code_auto_note') }}</p>
+                {{-- Registration Number (EFDA / National Code) — replaces auto-generated product_code --}}
+                <div class="md:col-span-2">
+                    <label class="{{ $lbl }}">
+                        {{ __('catalogue.registration_number') }}
+                        <span class="ml-1 text-[10px] text-slate-400 font-normal">({{ __('catalogue.registration_number_hint') }})</span>
+                    </label>
+                    <input type="text" wire:model="registration_number" autocomplete="off"
+                           class="{{ $inp }} font-mono"
+                           placeholder="{{ __('catalogue.registration_number_placeholder') }}">
+                    <p class="mt-0.5 text-[10px] text-slate-400">{{ __('catalogue.registration_number_note') }}</p>
+                    @error('registration_number') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- Product Type --}}
-                <div>
+                {{-- Product Type — Card Picker --}}
+                <div class="md:col-span-2">
                     <label class="{{ $lbl }}">{{ __('catalogue.product_type') }}</label>
-                    <select wire:model.live="product_type" class="{{ $sel }}">
-                        <option value="medicine">{{ __('catalogue.type_medicine') }}</option>
-                        <option value="medical_device">{{ __('catalogue.type_medical_device') }}</option>
-                        <option value="cosmetic">{{ __('catalogue.type_cosmetic') }}</option>
-                        <option value="supplement">{{ __('catalogue.type_supplement') }}</option>
-                        <option value="other">{{ __('catalogue.type_other') }}</option>
-                    </select>
-                </div>
-
-                {{-- Barcode --}}
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.barcode') }}</label>
-                    <input type="text" wire:model.blur="barcode" autocomplete="off" class="{{ $inp }} font-mono"
-                           placeholder="{{ __('catalogue.barcode_placeholder') }}">
-                    @error('barcode') <span class="{{ $err }}">{{ $message }}</span> @enderror
+                    <div class="mt-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"
+                         x-data="{ selected: @entangle('product_type') }">
+                        @php
+                        $productTypes = [
+                            ['value' => 'medicine',       'label' => __('catalogue.type_medicine'),       'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>',   'color' => 'teal'],
+                            ['value' => 'medical_device', 'label' => __('catalogue.type_medical_device'), 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>',                   'color' => 'blue'],
+                            ['value' => 'supplement',     'label' => __('catalogue.type_supplement'),     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>',                              'color' => 'amber'],
+                            ['value' => 'cosmetic',       'label' => __('catalogue.type_cosmetic'),       'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>',                                                             'color' => 'pink'],
+                            ['value' => 'other',          'label' => __('catalogue.type_other'),          'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"/>',                                              'color' => 'slate'],
+                        ];
+                        @endphp
+                        @foreach ($productTypes as $pt)
+                        @php
+                        $activeCls = match($pt['color']) {
+                            'teal'  => 'border-teal-400 bg-teal-50 ring-2 ring-teal-400/40',
+                            'blue'  => 'border-blue-400 bg-blue-50 ring-2 ring-blue-400/40',
+                            'amber' => 'border-amber-400 bg-amber-50 ring-2 ring-amber-400/40',
+                            'pink'  => 'border-pink-400 bg-pink-50 ring-2 ring-pink-400/40',
+                            default => 'border-slate-400 bg-slate-100 ring-2 ring-slate-400/40',
+                        };
+                        $iconCls = match($pt['color']) {
+                            'teal'  => 'text-teal-600',
+                            'blue'  => 'text-blue-600',
+                            'amber' => 'text-amber-600',
+                            'pink'  => 'text-pink-600',
+                            default => 'text-slate-600',
+                        };
+                        @endphp
+                        <button type="button"
+                                wire:click="$set('product_type', '{{ $pt['value'] }}')"
+                                :class="selected === '{{ $pt['value'] }}' ? '{{ $activeCls }}' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'"
+                                class="relative flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-offset-1">
+                            <svg class="h-6 w-6 {{ $iconCls }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                {!! $pt['icon'] !!}
+                            </svg>
+                            <span class="text-[11px] font-semibold text-slate-700 leading-tight">{{ $pt['label'] }}</span>
+                            <span x-show="selected === '{{ $pt['value'] }}'"
+                                  class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-current opacity-80 {{ $iconCls }}"></span>
+                        </button>
+                        @endforeach
+                    </div>
                 </div>
 
 
@@ -548,18 +570,7 @@
                     </select>
                 </div>
 
-                {{-- ATC Code --}}
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.atc_code') }}</label>
-                    <input type="text" wire:model="atc_code" placeholder="e.g. J01CA04" class="{{ $inp }} font-mono">
-                    <p class="mt-0.5 text-[10px] text-slate-400">{{ __('catalogue.atc_code_note') }}</p>
-                </div>
-
-                {{-- Registration Number --}}
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.registration_number') }}</label>
-                    <input type="text" wire:model="registration_number" placeholder="{{ __('catalogue.registration_number_placeholder') }}" class="{{ $inp }} font-mono">
-                </div>
+                {{-- Registration Number is now in Section 1 — no duplicate here --}}
             </div>
         </div>
 
@@ -661,15 +672,62 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                {{-- Classification --}}
-                <div>
+                {{-- Classification — Card Picker --}}
+                <div class="md:col-span-2">
                     <label class="{{ $lbl }}">{{ __('catalogue.classification') }} <span class="text-rose-500">*</span></label>
-                    <select wire:model.live="classification" class="{{ $sel }}">
-                        <option value="rx">{{ __('catalogue.classification_rx') }}</option>
-                        <option value="otc">{{ __('catalogue.classification_otc') }}</option>
-                        <option value="controlled">{{ __('catalogue.classification_controlled') }}</option>
-                        <option value="non_drug">{{ __('catalogue.classification_non_drug') }}</option>
-                    </select>
+                    <div class="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-3"
+                         x-data="{ selected: @entangle('classification') }">
+                        @php
+                        $classOptions = [
+                            [
+                                'value' => 'otc',
+                                'label' => 'OTC',
+                                'sub'   => __('catalogue.classification_otc'),
+                                'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>',
+                                'active_cls' => 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-400/40',
+                                'icon_cls'   => 'text-emerald-600',
+                            ],
+                            [
+                                'value' => 'rx',
+                                'label' => 'Rx',
+                                'sub'   => __('catalogue.classification_rx'),
+                                'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>',
+                                'active_cls' => 'border-blue-400 bg-blue-50 ring-2 ring-blue-400/40',
+                                'icon_cls'   => 'text-blue-600',
+                            ],
+                            [
+                                'value' => 'controlled',
+                                'label' => __('catalogue.controlled'),
+                                'sub'   => __('catalogue.classification_controlled'),
+                                'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>',
+                                'active_cls' => 'border-rose-400 bg-rose-50 ring-2 ring-rose-400/40',
+                                'icon_cls'   => 'text-rose-600',
+                            ],
+                            [
+                                'value' => 'non_drug',
+                                'label' => __('catalogue.non_drug'),
+                                'sub'   => __('catalogue.classification_non_drug'),
+                                'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>',
+                                'active_cls' => 'border-slate-400 bg-slate-100 ring-2 ring-slate-400/40',
+                                'icon_cls'   => 'text-slate-600',
+                            ],
+                        ];
+                        @endphp
+                        @foreach ($classOptions as $co)
+                        <button type="button"
+                                wire:click="$set('classification', '{{ $co['value'] }}')"
+                                :class="selected === '{{ $co['value'] }}' ? '{{ $co['active_cls'] }}' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'"
+                                class="relative flex flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-offset-1">
+                            <svg class="h-6 w-6 {{ $co['icon_cls'] }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                {!! $co['icon'] !!}
+                            </svg>
+                            <span class="text-sm font-bold text-slate-900">{{ $co['label'] }}</span>
+                            <span class="text-[10px] text-slate-500 leading-tight">{{ $co['sub'] }}</span>
+                            <span x-show="selected === '{{ $co['value'] }}'"
+                                  class="absolute top-2 right-2 h-2.5 w-2.5 rounded-full {{ $co['icon_cls'] }} opacity-80"></span>
+                        </button>
+                        @endforeach
+                    </div>
                     @error('classification') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
@@ -836,7 +894,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION 7 — Inventory Configuration                              --}}
+        {{-- SECTION 7 — Inventory Configuration (tracking toggles)          --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="{{ $hdr }}">
@@ -849,40 +907,8 @@
                 </div>
             </div>
 
-            {{-- Stock level thresholds --}}
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.min_level') }}</label>
-                    <input type="number" wire:model.blur="min_level" min="0" class="{{ $inp }}">
-                    @error('min_level') <span class="{{ $err }}">{{ $message }}</span> @enderror
-                </div>
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.reorder_level') }}</label>
-                    <input type="number" wire:model.blur="reorder_level" min="0" class="{{ $inp }}">
-                    @error('reorder_level') <span class="{{ $err }}">{{ $message }}</span> @enderror
-                </div>
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.max_level') }}</label>
-                    <input type="number" wire:model.blur="max_level" min="0" class="{{ $inp }}">
-                    @error('max_level') <span class="{{ $err }}">{{ $message }}</span> @enderror
-                </div>
-            </div>
-
-            {{-- Level cross-validation hints --}}
-            @if ($min_level > 0 && $reorder_level > 0 && $min_level > $reorder_level)
-                <p class="text-xs text-rose-600 font-medium flex items-center gap-1">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01"/></svg>
-                    {{ __('catalogue.level_min_gt_reorder') }}
-                </p>
-            @elseif ($reorder_level > 0 && $max_level > 0 && $reorder_level > $max_level)
-                <p class="text-xs text-rose-600 font-medium flex items-center gap-1">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01"/></svg>
-                    {{ __('catalogue.level_reorder_gt_max') }}
-                </p>
-            @endif
-
             {{-- Tracking toggles --}}
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <label class="flex items-start gap-3 p-3 rounded-xl border {{ $inventory_tracking_enabled ? 'border-teal-200 bg-teal-50/60' : 'border-slate-200 bg-slate-50' }} cursor-pointer transition">
                     <input type="checkbox" wire:model.live="inventory_tracking_enabled"
                            class="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
@@ -1122,7 +1148,6 @@
                 </div>
             </div>
         </div>
-
     </form>
     @endif
 </div>

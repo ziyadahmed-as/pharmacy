@@ -33,7 +33,7 @@ class Index extends Component
     public string $status = 'all'; // all, active, inactive
 
     #[Url]
-    public string $expiryFilter = 'all'; // all, expiring_30, expiring_60, expiring_90, expired, low_stock, out_of_stock
+    public string $expiryFilter = 'all'; // all, expiring_30, expiring_60, expiring_90, expired, out_of_stock
 
     #[Url]
     public string $sortBy = 'nearest_expiry'; // nearest_expiry, brand_asc, lowest_stock, highest_stock
@@ -144,8 +144,8 @@ class Index extends Component
             $query->where(function ($q) use ($term) {
                 $q->where('brand', 'like', "%{$term}%")
                     ->orWhere('generic_name', 'like', "%{$term}%")
-                    ->orWhere('barcode', 'like', "%{$term}%")
-                    ->orWhere('product_code', 'like', "%{$term}%");
+                    ->orWhere('product_code', 'like', "%{$term}%")
+                    ->orWhere('registration_number', 'like', "%{$term}%");
             });
         }
 
@@ -192,15 +192,6 @@ class Index extends Component
                                     ->orWhere('batches.quarantine_qty', '>', 0);
                             });
                     });
-                    break;
-
-                case 'low_stock':
-                    $query->where('products.is_active', true)
-                        ->where('products.reorder_level', '>', 0)
-                        ->whereRaw(
-                            'COALESCE((SELECT SUM(b.quantity_on_hand) FROM batches AS b WHERE b.product_id = products.id AND b.status = ? AND b.expiry_date > ? AND b.quantity_on_hand > 0), 0) <= products.reorder_level',
-                            [Batch::STATUS_SELLABLE, $today]
-                        );
                     break;
 
                 case 'out_of_stock':

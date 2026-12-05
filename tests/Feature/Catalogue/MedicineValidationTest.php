@@ -27,7 +27,6 @@
  * deliberately omitted to avoid redundancy.
  */
 
-use App\Actions\Catalogue\DuplicateProductException;
 use App\Actions\Catalogue\SaveProduct;
 use App\Models\AuditLog;
 use App\Models\Category;
@@ -126,66 +125,7 @@ test('all five valid product_types are accepted', function () {
 });
 
 // ===========================================================================
-// 3 — Barcode validation
-// ===========================================================================
-
-test('barcode shorter than 4 characters is rejected', function () {
-    expect(
-        fn () => (new SaveProduct)->execute(medBase(['barcode' => 'AB']), null, pm())
-    )->toThrow(ValidationException::class);
-});
-
-test('barcode longer than 100 characters is rejected', function () {
-    expect(
-        fn () => (new SaveProduct)->execute(medBase(['barcode' => str_repeat('1', 101)]), null, pm())
-    )->toThrow(ValidationException::class);
-});
-
-test('barcode with non-ASCII characters is rejected', function () {
-    expect(
-        fn () => (new SaveProduct)->execute(medBase(['barcode' => "BARCODE\x01\x02"]), null, pm())
-    )->toThrow(ValidationException::class);
-});
-
-test('valid 13-digit EAN barcode is accepted', function () {
-    $product = (new SaveProduct)->execute(
-        medBase(['barcode' => '5901234123457', 'generic_name' => 'Barcode Drug ' . uniqid()]),
-        null, pm()
-    );
-    expect($product->barcode)->toBe('5901234123457');
-});
-
-test('duplicate barcode raises DuplicateProductException', function () {
-    (new SaveProduct)->execute(
-        medBase(['barcode' => '0000000000001', 'generic_name' => 'First Product']),
-        null, pm()
-    );
-
-    expect(
-        fn () => (new SaveProduct)->execute(
-            medBase(['barcode' => '0000000000001', 'generic_name' => 'Second Product']),
-            null, pm()
-        )
-    )->toThrow(DuplicateProductException::class);
-});
-
-test('editing a product does not flag its own barcode as duplicate', function () {
-    $product = (new SaveProduct)->execute(
-        medBase(['barcode' => '0000000000002', 'generic_name' => 'Edit Barcode Drug']),
-        null, pm()
-    );
-
-    // Re-saving with the same barcode must not throw
-    $updated = (new SaveProduct)->execute(
-        medBase(['barcode' => '0000000000002', 'generic_name' => 'Edit Barcode Drug', 'brand' => 'Updated Brand']),
-        $product, pm()
-    );
-
-    expect($updated->id)->toBe($product->id);
-});
-
-// ===========================================================================
-// 4 — Product code uniqueness
+// 3 — Product code (internal, auto-generated)
 // ===========================================================================
 
 test('two new products always get distinct auto-generated product_codes', function () {
@@ -388,61 +328,8 @@ test('valid unit conversion row is saved correctly', function () {
 });
 
 // ===========================================================================
-// 7 — Stock level validation
+// 7 — Stock levels removed — no level validation tests
 // ===========================================================================
-
-test('negative min_level is rejected', function () {
-    expect(
-        fn () => (new SaveProduct)->execute(medBase(['generic_name' => 'Neg Min ' . uniqid(), 'min_level' => -1]), null, pm())
-    )->toThrow(ValidationException::class);
-});
-
-test('negative reorder_level is rejected', function () {
-    expect(
-        fn () => (new SaveProduct)->execute(medBase(['generic_name' => 'Neg Reorder ' . uniqid(), 'reorder_level' => -5]), null, pm())
-    )->toThrow(ValidationException::class);
-});
-
-test('negative max_level is rejected', function () {
-    expect(
-        fn () => (new SaveProduct)->execute(medBase(['generic_name' => 'Neg Max ' . uniqid(), 'max_level' => -10]), null, pm())
-    )->toThrow(ValidationException::class);
-});
-
-test('min_level exceeding reorder_level is rejected', function () {
-    expect(
-        fn () => (new SaveProduct)->execute(medBase([
-            'generic_name'  => 'Level Cross ' . uniqid(),
-            'min_level'     => 50,
-            'reorder_level' => 20,
-            'max_level'     => 100,
-        ]), null, pm())
-    )->toThrow(ValidationException::class);
-});
-
-test('reorder_level exceeding max_level is rejected', function () {
-    expect(
-        fn () => (new SaveProduct)->execute(medBase([
-            'generic_name'  => 'Reorder Cross ' . uniqid(),
-            'min_level'     => 10,
-            'reorder_level' => 150,
-            'max_level'     => 100,
-        ]), null, pm())
-    )->toThrow(ValidationException::class);
-});
-
-test('valid stock levels (min <= reorder <= max) are accepted', function () {
-    $product = (new SaveProduct)->execute(medBase([
-        'generic_name'  => 'Valid Levels ' . uniqid(),
-        'min_level'     => 10,
-        'reorder_level' => 50,
-        'max_level'     => 200,
-    ]), null, pm());
-
-    expect($product->min_level)->toBe(10)
-        ->and($product->reorder_level)->toBe(50)
-        ->and($product->max_level)->toBe(200);
-});
 
 // ===========================================================================
 // 8 — Price authorization
@@ -697,14 +584,12 @@ test('complete medicine registration with all optional fields is accepted', func
         'product_code'       => '',           // auto-generate
         'product_type'       => 'medicine',
         'product_description'=> 'Broad-spectrum penicillin antibiotic.',
-        'barcode'            => '59' . rand(10000000000, 99999999999),
         'manufacturer'       => 'GSK',
         'country_of_origin'  => 'UK',
         // Pharma specs
         'strength'           => '500mg',
         'strength_unit'      => 'mg',
         'dosage_form'        => 'Capsule',
-        'atc_code'           => 'J01CA04',
         'registration_number'=> 'ETH/REG/001',
         'active_ingredients' => [
             ['ingredient_name' => 'Amoxicillin', 'amount' => 500, 'strength_unit' => 'mg'],
@@ -729,10 +614,7 @@ test('complete medicine registration with all optional fields is accepted', func
         'selling_price_santim'    => 8500,
         'selling_price_reason'    => 'Initial registration price',
         'selling_price_effective' => now()->toIso8601String(),
-        // Inventory
-        'min_level'          => 10,
-        'reorder_level'      => 50,
-        'max_level'          => 300,
+        // Inventory toggles only
         'inventory_tracking_enabled' => true,
         'batch_tracking_enabled'     => true,
         'expiry_tracking_enabled'    => true,

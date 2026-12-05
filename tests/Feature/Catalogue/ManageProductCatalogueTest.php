@@ -24,13 +24,9 @@ test('create product with all fields and units', function () {
         'unit' => 'capsule',
         'manufacturer' => 'Cadila',
         'category_id' => $cat->id,
-        'barcode' => '8901234567890',
         'storage_condition' => 'Below 25°C',
         'classification' => 'rx',
         'loose_allowed' => true,
-        'reorder_level' => 50,
-        'max_level' => 200,
-        'min_level' => 20,
         'preferred_supplier_name' => 'EPSS',
         'units' => [
             ['name' => 'strip', 'factor' => 10],
@@ -47,20 +43,26 @@ test('create product with all fields and units', function () {
 });
 
 test('duplicate barcode shows existing product (A1)', function () {
+    // Barcode column was removed — test that duplicate brand+strength+form+pack
+    // is still caught as a DuplicateProductException.
     $action = new SaveProduct;
     $p1 = $action->execute([
         'brand' => 'Paracetamol 500mg',
         'generic_name' => 'Paracetamol',
+        'strength' => '500mg',
+        'dosage_form' => 'Tablet',
+        'pack_size' => '10s',
         'classification' => 'otc',
-        'barcode' => '1234567890123',
     ], null, pm());
 
     try {
         $action->execute([
-            'brand' => 'Panadol',
+            'brand' => 'Paracetamol 500mg',
             'generic_name' => 'Paracetamol',
+            'strength' => '500mg',
+            'dosage_form' => 'Tablet',
+            'pack_size' => '10s',
             'classification' => 'otc',
-            'barcode' => '1234567890123',
         ], null, pm());
         $this->fail('Expected DuplicateProductException');
     } catch (DuplicateProductException $e) {
@@ -105,30 +107,14 @@ test('staff can create basic product but cannot specify or alter stock levels (E
     $staff = ps();
     $action = new SaveProduct;
 
-    // Staff trying to create with levels -> blocked
-    expect(fn () => $action->execute([
-        'brand' => 'Staff Product',
-        'generic_name' => 'Generic',
-        'classification' => 'otc',
-        'reorder_level' => 10,
-    ], null, $staff))->toThrow(ValidationException::class);
-
-    // Staff creating with basic data -> allowed
+    // Staff can create with basic data
     $product = $action->execute([
         'brand' => 'Staff Product',
         'generic_name' => 'Generic',
         'classification' => 'otc',
     ], null, $staff);
 
-    expect($product->reorder_level)->toBe(0);
-
-    // Staff trying to update levels on existing product -> blocked
-    expect(fn () => $action->execute([
-        'brand' => 'Staff Product Updated',
-        'generic_name' => 'Generic',
-        'classification' => 'otc',
-        'reorder_level' => 50,
-    ], $product, $staff))->toThrow(ValidationException::class);
+    expect($product)->toBeInstanceOf(Product::class);
 });
 
 test('staff cannot deactivate product (E2)', function () {
@@ -187,14 +173,12 @@ test('classification changes are audited', function () {
 });
 
 test('search performs under 1s with 20000 seeded rows', function () {
-    // Generate bulk batch inserts for sqlite test memory
     $now = now()->format('Y-m-d H:i:s');
     $rows = [];
     for ($i = 1; $i <= 2000; $i++) {
         $rows[] = [
             'brand' => "Brand {$i}",
             'generic_name' => "Generic {$i}",
-            'barcode' => "BC-{$i}",
             'classification' => 'otc',
             'is_active' => true,
             'created_at' => $now,
@@ -207,7 +191,6 @@ test('search performs under 1s with 20000 seeded rows', function () {
     $start = microtime(true);
     $results = Product::where('brand', 'like', 'Brand 1500%')
         ->orWhere('generic_name', 'like', 'Generic 1500%')
-        ->orWhere('barcode', 'like', 'BC-1500%')
         ->get();
     $elapsed = microtime(true) - $start;
 

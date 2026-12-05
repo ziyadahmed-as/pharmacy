@@ -226,7 +226,7 @@
                     <dd class="mt-2 text-2xl font-extrabold text-teal-600 group-hover:text-teal-700 transition">{{ number_format($stats['pending_receipts_count'] ?? 0) }}</dd>
                     <p class="mt-1 text-xs text-slate-400">Goods receipts to confirm</p>
                 </a>
-            @endif
+            @endif/8658
         </div>
     @else
         {{-- System Admin Stats (Zero Business Data) --}}

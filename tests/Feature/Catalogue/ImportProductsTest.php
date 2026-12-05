@@ -24,22 +24,14 @@ function createTempCsv(array $lines): string
 test('file with duplicates and missing fields shows a report and saves nothing until confirmed (AC-27)', function () {
     $pmUser = pm();
 
-    // Create an existing product to trigger duplicate DB barcode
-    Product::create([
-        'brand' => 'Existing Product',
-        'generic_name' => 'Existing Generic',
-        'classification' => 'otc',
-        'barcode' => 'DB_BARCODE_001',
-    ]);
-
     $csv = createTempCsv([
-        ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Barcode', 'Classification', 'Storage Condition', 'Loose Allowed', 'Min Level', 'Reorder Level', 'Max Level', 'Preferred Supplier', 'Selling Price'],
-        ['Valid Drug A', 'Generic A', '500mg', 'Tablet', '10s', 'tablet', 'Pharma A', 'Antibiotics', 'BC_001', 'rx', 'Normal', '0', '10', '20', '100', 'EPSS', '50.00'],
-        ['', 'Missing Brand Drug', '250mg', 'Capsule', '20s', 'capsule', 'Pharma B', '', 'BC_002', 'rx', 'Normal', '0', '5', '10', '50', 'EPSS', '20.00'], // Missing brand (E1)
-        ['Duplicate File BC', 'Generic C', '100mg', 'Tablet', '30s', 'tablet', 'Pharma C', '', 'BC_001', 'otc', 'Normal', '0', '5', '10', '50', '', '15.00'], // Duplicate file barcode
-        ['Duplicate DB BC', 'Generic D', '100mg', 'Tablet', '30s', 'tablet', 'Pharma D', '', 'DB_BARCODE_001', 'otc', 'Normal', '0', '5', '10', '50', '', '15.00'], // Duplicate DB barcode
-        ['Invalid Class', 'Generic E', '10mg', 'Syrup', '100ml', 'bottle', '', '', 'BC_005', 'invalid_enum', '', '0', '0', '0', '0', '', '10.00'], // Invalid classification
-        ['Invalid Price', 'Generic F', '10mg', 'Syrup', '100ml', 'bottle', '', '', 'BC_006', 'otc', '', '0', '0', '0', '0', '', '-10.00'], // Negative price
+        ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Classification', 'Storage Condition', 'Loose Allowed', 'Preferred Supplier', 'Selling Price'],
+        ['Valid Drug A', 'Generic A', '500mg', 'Tablet', '10s', 'tablet', 'Pharma A', 'Antibiotics', 'rx', 'Normal', '0', 'EPSS', '50.00'],
+        ['', 'Missing Brand Drug', '250mg', 'Capsule', '20s', 'capsule', 'Pharma B', '', 'rx', 'Normal', '0', 'EPSS', '20.00'], // Missing brand (E1)
+        ['Duplicate Attr A', 'Generic A', '500mg', 'Tablet', '10s', 'tablet', 'Pharma C', '', 'otc', 'Normal', '0', '', '15.00'], // Duplicate attributes in file
+        ['Duplicate Attr B', 'Generic A', '500mg', 'Tablet', '10s', 'tablet', 'Pharma D', '', 'otc', 'Normal', '0', '', '15.00'], // Duplicate attributes in file
+        ['Invalid Class', 'Generic E', '10mg', 'Syrup', '100ml', 'bottle', '', '', 'invalid_enum', '', '0', '', '10.00'], // Invalid classification
+        ['Invalid Price', 'Generic F', '10mg', 'Syrup', '100ml', 'bottle', '', '', 'otc', '', '0', '', '-10.00'], // Negative price
     ]);
 
     $previewAction = new PreviewImport;
@@ -61,10 +53,10 @@ test('confirm import with A1 imports valid rows only and saves prices', function
     $pmUser = pm();
 
     $csv = createTempCsv([
-        ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Barcode', 'Classification', 'Storage Condition', 'Loose Allowed', 'Min Level', 'Reorder Level', 'Max Level', 'Preferred Supplier', 'Selling Price'],
-        ['Imported Drug 1', 'Generic 1', '500mg', 'Tablet', '10s', 'tablet', 'Cadila', 'Pain Relief', 'NEW_BC_101', 'otc', '', '1', '10', '25', '100', 'EPSS', '30.00'],
-        ['', 'Missing Brand 2', '', '', '', 'tablet', '', '', 'NEW_BC_102', 'rx', '', '0', '0', '0', '0', '', '10.00'], // Invalid
-        ['Imported Drug 2', 'Generic 2', '250mg', 'Capsule', '20s', 'capsule', 'Bayer', 'Antibiotics', 'NEW_BC_103', 'rx', '', '0', '5', '15', '60', 'EPSS', '45.50'],
+        ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Classification', 'Storage Condition', 'Loose Allowed', 'Preferred Supplier', 'Selling Price'],
+        ['Imported Drug 1', 'Generic 1', '500mg', 'Tablet', '10s', 'tablet', 'Cadila', 'Pain Relief', 'otc', '', '1', 'EPSS', '30.00'],
+        ['', 'Missing Brand 2', '', '', '', 'tablet', '', '', 'rx', '', '0', '', '10.00'], // Invalid
+        ['Imported Drug 2', 'Generic 2', '250mg', 'Capsule', '20s', 'capsule', 'Bayer', 'Antibiotics', 'rx', '', '0', 'EPSS', '45.50'],
     ]);
 
     $previewAction = new PreviewImport;
@@ -81,10 +73,10 @@ test('confirm import with A1 imports valid rows only and saves prices', function
     $p1 = Product::where('brand', 'Imported Drug 1')->first();
     expect($p1)->not->toBeNull()
         ->and($p1->category->name)->toBe('Pain Relief')
-        ->and(PriceResolver::at($p1)->price)->toBe(3000); // 30.00 ETB in minor units
+        ->and(PriceResolver::at($p1)->price)->toBe(3000);
 
     // Verify invalid row was not saved
-    expect(Product::where('barcode', 'NEW_BC_102')->exists())->toBeFalse();
+    expect(Product::where('generic_name', 'Missing Brand 2')->exists())->toBeFalse();
 
     // Verify AuditLog
     $audit = AuditLog::where('action', 'catalogue.import.confirmed')->latest('id')->first();
@@ -98,8 +90,8 @@ test('cancel import with A2 saves nothing', function () {
     $pmUser = pm();
 
     $csv = createTempCsv([
-        ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Barcode', 'Classification', 'Storage Condition', 'Loose Allowed', 'Min Level', 'Reorder Level', 'Max Level', 'Preferred Supplier', 'Selling Price'],
-        ['Cancelled Med', 'Cancelled Generic', '', '', '', 'piece', '', '', 'CANCEL_BC_1', 'otc', '', '0', '0', '0', '0', '', '12.00'],
+        ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Classification', 'Storage Condition', 'Loose Allowed', 'Preferred Supplier', 'Selling Price'],
+        ['Cancelled Med', 'Cancelled Generic', '', '', '', 'piece', '', '', 'otc', '', '0', '', '12.00'],
     ]);
 
     $previewAction = new PreviewImport;
@@ -137,8 +129,8 @@ test('only PM and Owner may import products', function () {
     $previewAction = new PreviewImport;
 
     $csv = createTempCsv([
-        ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Barcode', 'Classification', 'Storage Condition', 'Loose Allowed', 'Min Level', 'Reorder Level', 'Max Level', 'Preferred Supplier', 'Selling Price'],
-        ['Staff Med', 'Staff Generic', '', '', '', 'piece', '', '', 'STAFF_BC', 'otc', '', '0', '0', '0', '0', '', ''],
+        ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Classification', 'Storage Condition', 'Loose Allowed', 'Preferred Supplier', 'Selling Price'],
+        ['Staff Med', 'Staff Generic', '', '', '', 'piece', '', '', 'otc', '', '0', '', ''],
     ]);
 
     expect(fn () => $previewAction->execute($csv, 'staff.csv', null, $staff))
@@ -152,10 +144,10 @@ test('20000 row file validates without timeout', function () {
 
     $path = tempnam(sys_get_temp_dir(), 'large_').'.csv';
     $fp = fopen($path, 'w');
-    fputcsv($fp, ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Barcode', 'Classification', 'Storage Condition', 'Loose Allowed', 'Min Level', 'Reorder Level', 'Max Level', 'Preferred Supplier', 'Selling Price']);
+    fputcsv($fp, ['Brand', 'Generic Name', 'Strength', 'Dosage Form', 'Pack Size', 'Unit', 'Manufacturer', 'Category', 'Classification', 'Storage Condition', 'Loose Allowed', 'Preferred Supplier', 'Selling Price']);
 
     for ($i = 1; $i <= 5000; $i++) {
-        fputcsv($fp, ["Brand {$i}", "Generic {$i}", '500mg', 'Tablet', '100s', 'tablet', 'Mfg', 'Cat', "BC_{$i}", 'otc', '', '0', '10', '20', '100', 'EPSS', '25.00']);
+        fputcsv($fp, ["Brand {$i}", "Generic {$i}", '500mg', 'Tablet', '100s', 'tablet', 'Mfg', 'Cat', 'otc', '', '0', 'EPSS', '25.00']);
     }
     fclose($fp);
 

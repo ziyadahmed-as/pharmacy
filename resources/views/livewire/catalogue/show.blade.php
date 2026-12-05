@@ -194,6 +194,12 @@
                         <dd class="mt-0.5 font-mono text-slate-800">{{ $product->product_code }}</dd>
                     </div>
                 @endif
+                @if ($product->registration_number)
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('catalogue.registration_number') }}</dt>
+                        <dd class="mt-0.5 font-mono text-slate-800">{{ $product->registration_number }}</dd>
+                    </div>
+                @endif
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('catalogue.category') }}</dt>
                     <dd class="mt-0.5 font-medium text-slate-800">
@@ -202,10 +208,6 @@
                         @endif
                         {{ $product->category?->name ?? '—' }}
                     </dd>
-                </div>
-                <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('catalogue.barcode') }}</dt>
-                    <dd class="mt-0.5 font-mono text-slate-800">{{ $product->barcode ?? '—' }}</dd>
                 </div>
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('catalogue.manufacturer') }}</dt>
@@ -224,25 +226,6 @@
                     <dd class="mt-0.5 font-medium text-slate-800">{{ $product->loose_allowed ? __('common.yes') : __('common.no') }}</dd>
                 </div>
             </dl>
-
-            <!-- Stock Levels -->
-            <div class="border-t border-slate-100 pt-4">
-                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">{{ __('catalogue.stock_levels') }}</h4>
-                <div class="grid grid-cols-3 gap-3 text-center">
-                    <div class="rounded-xl border border-slate-100 bg-slate-50/75 p-3">
-                        <span class="text-xs text-slate-500 font-medium">{{ __('catalogue.min_level') }}</span>
-                        <div class="text-xl font-bold text-slate-900 mt-0.5">{{ number_format($product->min_level) }}</div>
-                    </div>
-                    <div class="rounded-xl border border-amber-100 bg-amber-50/60 p-3">
-                        <span class="text-xs text-amber-700 font-medium">{{ __('catalogue.reorder_level') }}</span>
-                        <div class="text-xl font-bold text-amber-900 mt-0.5">{{ number_format($product->reorder_level) }}</div>
-                    </div>
-                    <div class="rounded-xl border border-slate-100 bg-slate-50/75 p-3">
-                        <span class="text-xs text-slate-500 font-medium">{{ __('catalogue.max_level') }}</span>
-                        <div class="text-xl font-bold text-slate-900 mt-0.5">{{ number_format($product->max_level) }}</div>
-                    </div>
-                </div>
-            </div>
 
             <!-- Alternative Units -->
             @if ($product->units->isNotEmpty())

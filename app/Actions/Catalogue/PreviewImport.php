@@ -50,7 +50,7 @@ class PreviewImport
             ]);
         }
 
-        // Default standard mapping
+        // Default standard mapping (barcode + stock levels removed)
         $standardMap = $mapping ?? [
             'brand' => 0,
             'generic_name' => 1,
@@ -60,15 +60,11 @@ class PreviewImport
             'unit' => 5,
             'manufacturer' => 6,
             'category' => 7,
-            'barcode' => 8,
-            'classification' => 9,
-            'storage_condition' => 10,
-            'loose_allowed' => 11,
-            'min_level' => 12,
-            'reorder_level' => 13,
-            'max_level' => 14,
-            'preferred_supplier_name' => 15,
-            'price' => 16,
+            'classification' => 8,
+            'storage_condition' => 9,
+            'loose_allowed' => 10,
+            'preferred_supplier_name' => 11,
+            'price' => 12,
         ];
 
         return DB::transaction(function () use ($filePath, $fileName, $standardMap, $actor, $rowsGenerator) {
@@ -80,7 +76,6 @@ class PreviewImport
                 'user_id' => $actor->id,
             ]);
 
-            $seenBarcodes = [];
             $seenAttributes = [];
             $total = 0;
             $valid = 0;
@@ -88,9 +83,6 @@ class PreviewImport
 
             $headerSkipped = false;
             $rowBuffer = [];
-
-            // Pre-load existing barcodes and attributes for duplicate check against DB
-            $existingDbBarcodes = Product::whereNotNull('barcode')->pluck('id', 'barcode')->toArray();
 
             foreach ($rowsGenerator as $rowNum => $row) {
                 // Skip header if first row has header names
@@ -116,7 +108,6 @@ class PreviewImport
                 $pack = $get('pack_size');
                 $unit = $get('unit') ?: 'piece';
                 $categoryName = $get('category');
-                $barcode = $get('barcode');
                 $classification = strtolower($get('classification')) ?: 'otc';
                 $priceStr = $get('price');
 
@@ -137,17 +128,6 @@ class PreviewImport
                 if ($priceStr !== '') {
                     if (! is_numeric($priceStr) || (float) $priceStr <= 0) {
                         $rowErrors[] = __('catalogue.import_err_invalid_price', ['value' => $priceStr]);
-                    }
-                }
-
-                // Barcode duplicate in database or in file
-                if ($barcode !== '') {
-                    if (isset($existingDbBarcodes[$barcode])) {
-                        $rowErrors[] = __('catalogue.import_err_duplicate_db_barcode', ['barcode' => $barcode]);
-                    } elseif (isset($seenBarcodes[$barcode])) {
-                        $rowErrors[] = __('catalogue.import_err_duplicate_file_barcode', ['barcode' => $barcode, 'row' => $seenBarcodes[$barcode]]);
-                    } else {
-                        $seenBarcodes[$barcode] = $rowNum;
                     }
                 }
 
@@ -175,13 +155,9 @@ class PreviewImport
                     'unit' => $unit,
                     'manufacturer' => $get('manufacturer'),
                     'category' => $categoryName,
-                    'barcode' => $barcode,
                     'classification' => $classification,
                     'storage_condition' => $get('storage_condition'),
                     'loose_allowed' => in_array(strtolower($get('loose_allowed')), ['1', 'true', 'yes'], true),
-                    'min_level' => (int) $get('min_level'),
-                    'reorder_level' => (int) $get('reorder_level'),
-                    'max_level' => (int) $get('max_level'),
                     'preferred_supplier_name' => $get('preferred_supplier_name'),
                     'price' => $priceStr !== '' ? (float) $priceStr : null,
                 ];

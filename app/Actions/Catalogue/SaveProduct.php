@@ -111,67 +111,10 @@ class SaveProduct
             $data['unit'] = 'piece';
         }
 
-        // ── 6. Barcode format: when supplied, 4–100 printable ASCII chars ───
-        if (! empty($data['barcode'])) {
-            $barcode = trim($data['barcode']);
-            if (mb_strlen($barcode) < 4 || mb_strlen($barcode) > 100) {
-                throw ValidationException::withMessages([
-                    'barcode' => __('catalogue.barcode_invalid_length'),
-                ]);
-            }
-            if (! preg_match('/^[\x20-\x7E]+$/', $barcode)) {
-                throw ValidationException::withMessages([
-                    'barcode' => __('catalogue.barcode_invalid_characters'),
-                ]);
-            }
-            $data['barcode'] = $barcode;
-        }
-
-        // ── 7. FK existence checks (only when value is explicitly provided) ─
+        // ── 6. FK existence checks (only when value is explicitly provided) ─
         $this->validateForeignKeys($data, $product);
 
-        // ── 8. Stock-level non-negative + cross-validation ───────────────────
-        $minLevel = (int) ($data['min_level'] ?? 0);
-        $reorderLevel = (int) ($data['reorder_level'] ?? 0);
-        $maxLevel = (int) ($data['max_level'] ?? 0);
-
-        if ($minLevel < 0 || $reorderLevel < 0 || $maxLevel < 0) {
-            throw ValidationException::withMessages([
-                'min_level' => __('catalogue.stock_levels_non_negative'),
-            ]);
-        }
-
-        // Staff cannot change levels (E2)
-        if ($isStaffOnly && $product) {
-            if (isset($data['reorder_level']) && (int) $data['reorder_level'] !== (int) $product->reorder_level) {
-                throw ValidationException::withMessages(['reorder_level' => __('catalogue.staff_cannot_change_levels')]);
-            }
-            if (isset($data['max_level']) && (int) $data['max_level'] !== (int) $product->max_level) {
-                throw ValidationException::withMessages(['max_level' => __('catalogue.staff_cannot_change_levels')]);
-            }
-            if (isset($data['min_level']) && (int) $data['min_level'] !== (int) $product->min_level) {
-                throw ValidationException::withMessages(['min_level' => __('catalogue.staff_cannot_change_levels')]);
-            }
-        }
-
-        if ($isStaffOnly && ! $product) {
-            if (! empty($data['reorder_level']) || ! empty($data['max_level']) || ! empty($data['min_level'])) {
-                throw ValidationException::withMessages(['reorder_level' => __('catalogue.staff_cannot_change_levels')]);
-            }
-        }
-
-        if ($maxLevel > 0 && $reorderLevel > $maxLevel) {
-            throw ValidationException::withMessages([
-                'max_level' => __('catalogue.level_reorder_gt_max'),
-            ]);
-        }
-        if ($reorderLevel > 0 && $minLevel > $reorderLevel) {
-            throw ValidationException::withMessages([
-                'reorder_level' => __('catalogue.level_min_gt_reorder'),
-            ]);
-        }
-
-        // ── 9. Alternative packaging unit rows ───────────────────────────────
+        // ── 7. Alternative packaging unit rows ───────────────────────────────
         if (isset($data['units']) && is_array($data['units'])) {
             foreach ($data['units'] as $i => $u) {
                 $name = trim($u['name'] ?? '');
@@ -189,8 +132,7 @@ class SaveProduct
             }
         }
 
-        // ── 10. Active ingredient rows ────────────────────────────────────────
-        if (isset($data['active_ingredients']) && is_array($data['active_ingredients'])) {
+        // ── 10. Active ingredient rows ────────────────────────────────────────        if (isset($data['active_ingredients']) && is_array($data['active_ingredients'])) {
             $seenNames = [];
             foreach ($data['active_ingredients'] as $i => $ing) {
                 $ingName = trim($ing['ingredient_name'] ?? '');
@@ -228,22 +170,7 @@ class SaveProduct
             }
         }
 
-        // ── 11. Duplicate barcode check ───────────────────────────────────────
-        if (! empty($data['barcode'])) {
-            $duplicateQuery = Product::where('barcode', $data['barcode']);
-            if ($product) {
-                $duplicateQuery->where('id', '!=', $product->id);
-            }
-            $existing = $duplicateQuery->first();
-            if ($existing) {
-                throw DuplicateProductException::withProduct(
-                    $existing,
-                    __('catalogue.duplicate_barcode_detected', ['barcode' => $data['barcode']])
-                );
-            }
-        }
-
-        // ── 12. Duplicate by attributes: brand + strength + form + pack ───────
+        // ── 11. Duplicate by attributes: brand + strength + form + pack ───────
         $brand = trim($data['brand'] ?? '');
         $strength = trim($data['strength'] ?? '');
         $form = trim($data['dosage_form'] ?? '');
@@ -260,25 +187,13 @@ class SaveProduct
             throw DuplicateProductException::withProduct($existingAttr, __('catalogue.duplicate_attributes_detected'));
         }
 
-        // ── 13. Product code — auto-generated by default (PRD-YYYY-NNNNN) ────
-        if (empty(trim($data['product_code'] ?? ''))) {
-            $data['product_code'] = $product?->product_code ?: self::generateProductCode();
-        } else {
-            $codeQuery = Product::where('product_code', trim($data['product_code']));
-            if ($product) {
-                $codeQuery->where('id', '!=', $product->id);
-            }
-            if ($codeQuery->exists()) {
-                throw ValidationException::withMessages([
-                    'product_code' => __('catalogue.product_code_already_taken'),
-                ]);
-            }
-        }
-
         $isNew = $product === null;
         $oldClassification = $product?->classification;
 
-        return DB::transaction(function () use ($data, $product, $actor, $isNew, $oldClassification) {
+        // Auto-generate internal product_code (kept for POS scanning / internal use)
+        $autoCode = $product?->product_code ?: self::generateProductCode();
+
+        return DB::transaction(function () use ($data, $product, $actor, $isNew, $oldClassification, $autoCode) {
             // ----------------------------------------------------------------
             // 1. Save product
             // ----------------------------------------------------------------
@@ -290,27 +205,22 @@ class SaveProduct
             $target->strength = $data['strength'] ?? null;
             $target->dosage_form = $data['dosage_form'] ?? null;
             $target->pack_size = $data['pack_size'] ?? null;
-            $target->product_code = $data['product_code'];
+            $target->product_code = $autoCode;
             $target->unit = $data['unit'] ?? 'piece';
             $target->manufacturer = $data['manufacturer'] ?? null;
             $target->category_id = $data['category_id'] ?? null;
-            $target->barcode = ! empty($data['barcode']) ? $data['barcode'] : null;
             $target->storage_condition = $data['storage_condition'] ?? null;
             $target->is_cold_chain = (bool) ($data['is_cold_chain'] ?? false);
             $target->classification = $data['classification'];
             $target->loose_allowed = (bool) ($data['loose_allowed'] ?? false);
-            $target->reorder_level = (int) ($data['reorder_level'] ?? 0);
-            $target->max_level = (int) ($data['max_level'] ?? 0);
-            $target->min_level = (int) ($data['min_level'] ?? 0);
             $target->min_shelf_life_days = isset($data['min_shelf_life_days']) ? (int) $data['min_shelf_life_days'] : null;
             $target->preferred_supplier_name = $data['preferred_supplier_name'] ?? null;
 
-            // --- New pharmaceutical fields (all optional; null = not set) ---
+            // --- New pharmaceutical fields ---
             $target->product_type = $data['product_type'] ?? $target->product_type ?? 'medicine';
             $target->product_description = $data['product_description'] ?? $target->product_description ?? null;
             $target->country_of_origin = $data['country_of_origin'] ?? $target->country_of_origin ?? 'Ethiopia';
             $target->strength_unit = $data['strength_unit'] ?? $target->strength_unit ?? null;
-            $target->atc_code = $data['atc_code'] ?? $target->atc_code ?? null;
             $target->registration_number = $data['registration_number'] ?? $target->registration_number ?? null;
             $target->special_storage_instructions = $data['special_storage_instructions'] ?? $target->special_storage_instructions ?? null;
             $target->prescription_required = (bool) ($data['prescription_required'] ?? $target->prescription_required ?? false);

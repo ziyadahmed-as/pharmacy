@@ -98,13 +98,9 @@ class ConfirmImport
                     'unit' => $data['unit'] ?: 'piece',
                     'manufacturer' => $data['manufacturer'],
                     'category_id' => $categoryId,
-                    'barcode' => $data['barcode'],
                     'classification' => $data['classification'] ?: 'otc',
                     'storage_condition' => $data['storage_condition'],
                     'loose_allowed' => $data['loose_allowed'] ?? false,
-                    'reorder_level' => $data['reorder_level'] ?? 0,
-                    'max_level' => $data['max_level'] ?? 0,
-                    'min_level' => $data['min_level'] ?? 0,
                     'preferred_supplier_name' => $data['preferred_supplier_name'],
                 ];
 

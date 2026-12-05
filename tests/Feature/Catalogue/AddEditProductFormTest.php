@@ -49,9 +49,6 @@ function apProductData(array $overrides = []): array
         'classification' => 'otc',
         'unit'           => 'piece',
         'category_id'    => apCat()->id,
-        'reorder_level'  => 20,
-        'max_level'      => 100,
-        'min_level'      => 5,
     ], $overrides);
 }
 
@@ -213,33 +210,7 @@ test('editing a product with its own barcode does not raise a duplicate', functi
 });
 
 // ===========================================================================
-// SECTION 4 — Stock level cross-validation
-// ===========================================================================
-
-test('min_level greater than reorder_level is rejected', function () {
-    expect(fn () => (new SaveProduct)->execute(
-        apProductData(['min_level' => 50, 'reorder_level' => 30, 'max_level' => 100]),
-        null, pm()
-    ))->toThrow(ValidationException::class);
-});
-
-test('reorder_level greater than max_level is rejected', function () {
-    expect(fn () => (new SaveProduct)->execute(
-        apProductData(['min_level' => 5, 'reorder_level' => 150, 'max_level' => 100]),
-        null, pm()
-    ))->toThrow(ValidationException::class);
-});
-
-test('valid min <= reorder <= max passes', function () {
-    $saved = (new SaveProduct)->execute(
-        apProductData(['min_level' => 5, 'reorder_level' => 20, 'max_level' => 100]),
-        null, pm()
-    );
-    expect($saved)->toBeInstanceOf(Product::class);
-});
-
-// ===========================================================================
-// SECTION 5 — Auto-generated product_code
+// SECTION 4 — Duplicate detection
 // ===========================================================================
 
 test('product_code is auto-generated when not provided', function () {
@@ -610,7 +581,6 @@ test('add product form renders all 8 sections for PM', function () {
         ->test(\App\Livewire\Catalogue\Form::class)
         ->assertSee(__('catalogue.product_identification'))
         ->assertSee(__('catalogue.pricing_section_title'))
-        ->assertSee(__('catalogue.stock_levels'))
         ->assertSee(__('catalogue.alternative_units'))
         ->assertSee(__('catalogue.image'))
         ->assertSee(__('catalogue.receive_stock_cta_title'));

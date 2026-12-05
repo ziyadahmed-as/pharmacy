@@ -87,7 +87,6 @@
                     <option value="expiring_60">{{ __('catalogue.filter_expiring_60') }}</option>
                     <option value="expiring_90">{{ __('catalogue.filter_expiring_90') }}</option>
                     <option value="expired">{{ __('catalogue.filter_expired') }}</option>
-                    <option value="low_stock">{{ __('catalogue.card_low_stock') }}</option>
                     <option value="out_of_stock">{{ __('catalogue.filter_out_of_stock') }}</option>
                 </select>
             </div>
@@ -159,7 +158,6 @@
                             ];
                             $leftQty = (int) $meta['sellable_qty'];
                             $next = $meta['next_batch'];
-                            $isLow = $p->reorder_level > 0 && $leftQty > 0 && $leftQty <= $p->reorder_level;
                             $isExpanded = $expandedProductId === $p->id;
                         @endphp
                         <tr wire:key="prod-{{ $p->id }}" class="hover:bg-slate-50/70 transition {{ ! $p->is_active ? 'bg-slate-50/40 opacity-75' : '' }}">
@@ -183,8 +181,8 @@
                                 <div class="text-xs text-slate-600 font-normal mt-0.5">{{ $p->generic_name }}</div>
                                 <div class="text-[11px] text-slate-400 font-normal mt-0.5">
                                     {{ $p->strength }} {{ $p->dosage_form }} @if($p->pack_size) ({{ $p->pack_size }}) @endif
-                                    @if ($p->barcode)
-                                        <span class="ml-1 font-mono text-slate-400">&bull; {{ $p->barcode }}</span>
+                                    @if($p->registration_number)
+                                        <span class="ml-1 font-mono">{{ $p->registration_number }}</span>
                                     @endif
                                 </div>
                             </td>
@@ -203,14 +201,12 @@
 
                             {{-- Left Quantity (Sellable, Quarantine, Expired) --}}
                             <td class="px-4 py-3.5 text-right whitespace-nowrap">
-                                <div class="font-bold font-mono text-sm {{ $leftQty === 0 ? 'text-rose-600' : ($isLow ? 'text-amber-700' : 'text-slate-900') }}">
+                                <div class="font-bold font-mono text-sm {{ $leftQty === 0 ? 'text-rose-600' : 'text-slate-900' }}">
                                     {{ number_format($leftQty) }}
                                     <span class="text-[11px] font-normal text-slate-400">{{ $p->unit }}</span>
                                 </div>
                                 @if ($leftQty === 0)
                                     <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700">{{ __('catalogue.out_of_stock') }}</span>
-                                @elseif ($isLow)
-                                    <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">{{ __('catalogue.card_low_stock') }}</span>
                                 @endif
                                 @if ($meta['quarantine_qty'] > 0)
                                     <div class="text-[10px] font-medium text-amber-700 mt-0.5">

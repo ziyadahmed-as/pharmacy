@@ -26,14 +26,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string      $unit
  * @property string|null $manufacturer
  * @property int|null    $category_id
- * @property string|null $barcode
  * @property string|null $storage_condition
  * @property bool        $is_cold_chain
  * @property string      $classification
  * @property bool        $loose_allowed
- * @property int         $reorder_level
- * @property int         $max_level
- * @property int         $min_level
  * @property int|null    $min_shelf_life_days
  * @property string|null $preferred_supplier_name
  * @property bool        $is_active
@@ -50,8 +46,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $strength_unit       e.g. mg, mcg, IU
  * @property int|null    $route_of_administration_id  FK → routes_of_administration
  * @property int|null    $therapeutic_class_id        FK → therapeutic_classes
- * @property string|null $atc_code            WHO ATC code
- * @property string|null $registration_number
+ * @property string|null $registration_number  EFDA / national registration number
  * @property bool        $prescription_required
  * @property string|null $special_storage_instructions
  * @property bool        $inventory_tracking_enabled
@@ -90,14 +85,10 @@ class Product extends Model
         'unit',
         'manufacturer',
         'category_id',
-        'barcode',
         'storage_condition',
         'is_cold_chain',
         'classification',
         'loose_allowed',
-        'reorder_level',
-        'max_level',
-        'min_level',
         'min_shelf_life_days',
         'preferred_supplier_name',
         'is_active',
@@ -112,8 +103,7 @@ class Product extends Model
         'dosage_form_id',
         'strength_unit',
         'route_of_administration_id',
-        'therapeutic_class_id',
-        'atc_code',
+        'therapeutic_class_id',    // FK to therapeutic_classes (retained)
         'registration_number',
         'prescription_required',
         'special_storage_instructions',
@@ -128,9 +118,6 @@ class Product extends Model
             'is_cold_chain'               => 'boolean',
             'loose_allowed'               => 'boolean',
             'is_active'                   => 'boolean',
-            'reorder_level'               => 'integer',
-            'max_level'                   => 'integer',
-            'min_level'                   => 'integer',
             'min_shelf_life_days'         => 'integer',
             'selling_price'               => 'integer',   // stored in minor units (santim)
             // New casts
