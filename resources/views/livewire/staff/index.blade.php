@@ -54,7 +54,12 @@
                             $soon = $lic && ! $expired && $lic->expires_at->toDateString() <= $limit;
                         @endphp
                         <tr wire:key="staff-{{ $member->id }}" class="hover:bg-slate-50/70 transition">
-                            <td class="px-5 py-3.5 font-semibold text-slate-900">{{ $member->name }}</td>
+                            <td class="px-5 py-3.5">
+                                <div class="font-semibold text-slate-900">{{ $member->name }}</div>
+                                @if ($member->user?->username)
+                                    <div class="text-xs font-mono text-slate-400">{{ '@' . $member->user->username }}</div>
+                                @endif
+                            </td>
                             <td class="px-5 py-3.5 text-slate-600 text-xs">{{ $member->title ?: '—' }}</td>
                             <td class="px-5 py-3.5">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold

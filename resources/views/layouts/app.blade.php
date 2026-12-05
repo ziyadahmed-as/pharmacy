@@ -9,7 +9,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.documentElement.classList.add('dark');
+        }
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: { sans: ['Outfit', 'Inter', 'Noto Sans Ethiopic', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
@@ -76,6 +80,19 @@
             box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.08), 0 1px 3px -1px rgba(15, 23, 42, 0.04);
             transform: translateX(2px);
         }
+        /* Global Night / Dark Mode Overrides */
+        html.dark, html.dark body { background-color: #0f172a !important; color: #e2e8f0 !important; }
+        html.dark aside, html.dark header { background-color: #1e293b !important; border-color: #334155 !important; }
+        html.dark .card, html.dark .bg-white { background-color: #1e293b !important; border-color: #334155 !important; }
+        html.dark .bg-slate-50, html.dark .bg-gray-50 { background-color: #0f172a !important; }
+        html.dark .text-slate-900, html.dark .text-slate-800 { color: #f1f5f9 !important; }
+        html.dark .text-slate-700, html.dark .text-slate-600 { color: #cbd5e1 !important; }
+        html.dark .text-slate-500, html.dark .text-slate-400 { color: #94a3b8 !important; }
+        html.dark .border-slate-200, html.dark .border-slate-100, html.dark .border-gray-200 { border-color: #334155 !important; }
+        html.dark table thead th { background-color: #0f172a !important; color: #94a3b8 !important; border-color: #334155 !important; }
+        html.dark table tbody tr:hover { background-color: #334155/40 !important; }
+        html.dark table tbody td { border-color: #334155 !important; }
+        html.dark input, html.dark select, html.dark textarea { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important; }
     </style>
     @livewireStyles
 </head>
@@ -294,6 +311,16 @@
                 @endif
 
                 <x-language-switcher />
+
+                {{-- Night Mode Toggle --}}
+                <button type="button"
+                        x-data="{ dark: document.documentElement.classList.contains('dark') }"
+                        @click="dark = !dark; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('darkMode', dark)"
+                        class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                        aria-label="Toggle Night Mode">
+                    <svg x-show="!dark" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                    <svg x-show="dark" x-cloak class="h-5 w-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                </button>
 
                 {{-- Notification Bell --}}
                 <a href="{{ route('notifications') }}"

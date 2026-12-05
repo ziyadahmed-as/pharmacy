@@ -202,14 +202,16 @@
         <a href="{{ request()->fullUrlWithQuery(['format' => 'pos']) }}" class="{{ $format === 'pos' ? 'active' : '' }}">80mm POS</a>
         <a href="{{ request()->fullUrlWithQuery(['format' => '58mm']) }}" class="{{ $format === '58mm' ? 'active' : '' }}">58mm POS</a>
         <a href="{{ request()->fullUrlWithQuery(['format' => 'a4']) }}" class="{{ $format === 'a4' ? 'active' : '' }}">A4</a>
-        <button type="button" class="print-btn" onclick="window.print()">{{ __('common.print') }}</button>
-    </div>
-    <div class="no-print">
-        <button class="print-btn" onclick="window.print()">{{ __('sales.print_receipt') }}</button>
-        <a href="{{ route('pos.sale') }}" style="margin-left: 8px; font-size: 11px; color: #0f766e; text-decoration: underline;">{{ __('sales.return_to_pos') }}</a>
+        <button type="button" class="print-btn" onclick="window.print()">{{ __('sales.print_receipt') }}</button>
+        <a href="{{ route('pos.sale') }}">{{ __('sales.return_to_pos') }}</a>
     </div>
 
     <div class="header">
+        @if (setting('profile.logo_path'))
+            <img src="{{ asset('storage/' . ltrim(setting('profile.logo_path'), '/')) }}" alt="{{ setting('profile.name') }}" style="max-height: 44px; margin: 0 auto 4px; display: block; object-fit: contain;">
+        @else
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid #000; font-weight: 800; font-size: 13px; margin: 0 auto 4px;">Rx</div>
+        @endif
         <div class="pharmacy-name">{{ setting('profile.name') ?: config('app.name', 'Pharmacy Management System') }}</div>
         @if (setting('profile.address'))
             <div class="subtitle">{{ setting('profile.address') }}</div>

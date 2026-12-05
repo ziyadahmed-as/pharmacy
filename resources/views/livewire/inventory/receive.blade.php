@@ -176,18 +176,6 @@
                             @error("lines.{$index}.product_id") <span class="{{ $err }}">{{ $message }}</span> @enderror
                             @error("lines.{$index}") <span class="{{ $err }}">{{ $message }}</span> @enderror
                         </div>
-
-                        {{-- Location --}}
-                        <div>
-                            <label class="{{ $lbl }}">{{ __('catalogue.location') }}</label>
-                            <select wire:model="lines.{{ $index }}.location_id"
-                                    class="{{ $inpSm }} bg-white">
-                                <option value="">— {{ __('catalogue.location_default') }} —</option>
-                                @foreach ($locations as $loc)
-                                    <option value="{{ $loc->id }}">{{ $loc->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
                     </div>
 
                     {{-- Row 2: Batch identification --}}
