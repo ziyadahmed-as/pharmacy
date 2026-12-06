@@ -176,13 +176,23 @@ class CompleteSale
                         ]));
                     }
 
-                    // Price resolution
-                    $priceRecord = PriceResolver::at($product, $unit);
-                    if (! $priceRecord) {
-                        throw new InvalidArgumentException(__('sales.no_price_configured', ['product' => $product->brand]));
-                    }
+                    // Price resolution — prefer per-batch selling_price when set,
+                    // fall back to product_prices for the standard case.
+                    $batchSellingPrice = ! empty($item['batch_id'])
+                        ? (\App\Models\Batch::find((int) $item['batch_id'])?->selling_price)
+                        : null;
 
-                    $unitPriceSantim = (int) $priceRecord->price;
+                    if ($batchSellingPrice === null) {
+                        // Standard path: resolve from product_prices table
+                        $priceRecord = PriceResolver::at($product, $unit);
+                        if (! $priceRecord) {
+                            throw new InvalidArgumentException(__('sales.no_price_configured', ['product' => $product->brand]));
+                        }
+                        $unitPriceSantim = (int) $priceRecord->price;
+                    } else {
+                        // Per-batch override price
+                        $unitPriceSantim = (int) $batchSellingPrice;
+                    }
                     $lineSubtotal = $quantityInUnit * $unitPriceSantim;
                     $saleTotalSantim += $lineSubtotal;
 
@@ -286,17 +296,20 @@ class CompleteSale
                 // 8. Create Sale Lines and post stock movements
                 foreach ($plannedLines as $lineData) {
                     SaleLine::create([
-                        'sale_id' => $sale->id,
-                        'product_id' => $lineData['product_id'],
-                        'unit_id' => $lineData['unit_id'],
-                        'batch_id' => $lineData['batch_id'],
-                        'quantity' => $lineData['quantity'],
-                        'unit_price' => $lineData['unit_price'],
+                        'sale_id'            => $sale->id,
+                        'product_id'         => $lineData['product_id'],
+                        'unit_id'            => $lineData['unit_id'],
+                        'batch_id'           => $lineData['batch_id'],
+                        // Denormalised fields — populated now so reports never need a JOIN to batches.
+                        'batch_no'           => $lineData['batch']->batch_no,
+                        'batch_expiry_date'  => $lineData['batch']->expiry_date,
+                        'quantity'           => $lineData['quantity'],
+                        'unit_price'         => $lineData['unit_price'],
                         // Snapshot the batch buying price at the moment of sale (BR-06: OW/PM only in reports).
-                        'unit_cost' => $lineData['batch']->unit_cost,
-                        'subtotal' => $lineData['subtotal'],
-                        'is_fefo_override' => $lineData['is_fefo_override'],
-                        'override_reason' => $lineData['override_reason'],
+                        'unit_cost'          => $lineData['batch']->unit_cost,
+                        'subtotal'           => $lineData['subtotal'],
+                        'is_fefo_override'   => $lineData['is_fefo_override'],
+                        'override_reason'    => $lineData['override_reason'],
                     ]);
 
                     // Post stock movement deduction (BR-04)

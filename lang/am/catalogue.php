@@ -534,8 +534,10 @@ return [
     'select_therapeutic_class'        => 'ቴራፒዩቲካዊ ምድብ ምረጥ',
     'atc_code'                        => 'ATC ኮድ',
     'atc_code_note'                   => 'የዓለም ጤና ድርጅት ATC ምደባ ኮድ።',
-    'registration_number'             => 'የምዝገባ ቁጥር',
-    'registration_number_placeholder' => 'ቁጥጥር / ፈቃድ ቁጥር',
+    'registration_number'             => 'የEFDA ምዝገባ ቁጥር',
+    'registration_number_placeholder' => 'ለምሳሌ፦ EFDA-REG-00001 ወይም ባዶ ይተው',
+    'registration_number_hint'        => 'EFDA / ብሔራዊ ፋርማሲዩቲካዊ ምዝገባ ኮድ',
+    'registration_number_note'        => 'ኦፊሴላዊ EFDA ምዝገባ ቁጥር ካለ ያስገቡ። ያልተመዘገቡ ምርቶች ባዶ ይተው።',
 
     'classification_rx'               => 'Rx — በቀመር ብቻ',
     'classification_otc'              => 'OTC — ያለ ቀመር',

@@ -66,7 +66,7 @@ class InventoryBatchTrackingReport extends BaseReportDefinition
     public function query(array $filters, User $user): array
     {
         $query = Batch::query()
-            ->with(['product', 'stocks', 'movements'])
+            ->with(['product', 'movements'])
             ->orderByDesc('created_at');
 
         if (! empty($filters['search'])) {
@@ -77,15 +77,17 @@ class InventoryBatchTrackingReport extends BaseReportDefinition
             });
         }
 
-        $batches = $query->limit(200)->get();
+        $batches = $query->limit(500)->get();
 
         $rows = [];
         $totBalance = 0;
 
         foreach ($batches as $batch) {
+            // Use SSOT column on batches (quantity_on_hand) rather than summing batch_stocks.
+            // batch_stocks is kept for per-location drill-down but is not the authoritative qty.
             $received = (int) $batch->movements->where('type', 'receipt')->sum('quantity');
-            $sold = abs((int) $batch->movements->where('type', 'sale')->sum('quantity'));
-            $balance = (int) $batch->stocks->sum('quantity');
+            $sold     = abs((int) $batch->movements->where('type', 'sale')->sum('quantity'));
+            $balance  = (int) $batch->quantity_on_hand;   // SSOT
 
             $totBalance += $balance;
 

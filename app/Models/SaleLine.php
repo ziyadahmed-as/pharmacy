@@ -33,6 +33,8 @@ class SaleLine extends Model
         'product_id',
         'unit_id',
         'batch_id',
+        'batch_no',           // Denormalised at time of sale
+        'batch_expiry_date',  // Denormalised at time of sale
         'quantity',
         'unit_price',
         'unit_cost',
@@ -44,11 +46,12 @@ class SaleLine extends Model
     protected function casts(): array
     {
         return [
-            'quantity' => 'integer',
-            'unit_price' => 'integer',
-            'unit_cost' => 'integer',
-            'subtotal' => 'integer',
-            'is_fefo_override' => 'boolean',
+            'quantity'          => 'integer',
+            'unit_price'        => 'integer',
+            'unit_cost'         => 'integer',
+            'subtotal'          => 'integer',
+            'is_fefo_override'  => 'boolean',
+            'batch_expiry_date' => 'date',
         ];
     }
 

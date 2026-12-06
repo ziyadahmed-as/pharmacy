@@ -251,9 +251,8 @@ class ExpiryStockWidgetQuery
             'p.dosage_form',
             'p.unit',
             'p.classification',
-            'p.barcode',
+            'p.registration_number',
             'p.thumbnail_path',
-            'p.reorder_level',
             'cat.name as category_name',
             DB::raw('b.quantity_on_hand as qty_remaining'),       // SSOT
             DB::raw('b.quarantine_qty   as qty_quarantine'),       // SSOT
@@ -283,7 +282,7 @@ class ExpiryStockWidgetQuery
                 $q->where('p.brand', 'like', "%{$term}%")
                   ->orWhere('p.generic_name', 'like', "%{$term}%")
                   ->orWhere('b.batch_no', 'like', "%{$term}%")
-                  ->orWhere('p.barcode', $term);
+                  ->orWhere('p.registration_number', 'like', "%{$term}%");
             });
         }
 

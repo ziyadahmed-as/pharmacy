@@ -68,6 +68,12 @@ class Run extends Component
     #[Url]
     public string $status = '';
 
+    #[Url]
+    public string $batchId = '';     // batch_id filter for batch-level reports
+
+    #[Url]
+    public string $batchNo = '';     // batch_no search for FEFO allocation report
+
     public int $pageSize = 25;
 
     public int $page = 1;
@@ -200,16 +206,18 @@ class Run extends Component
             ],
             [
                 'filters' => [
-                    'start_date' => $this->startDate,
-                    'end_date' => $this->endDate,
-                    'mode' => $this->mode,
-                    'group_by' => $this->groupBy,
-                    'search' => $this->search,
+                    'start_date'  => $this->startDate,
+                    'end_date'    => $this->endDate,
+                    'mode'        => $this->mode,
+                    'group_by'    => $this->groupBy,
+                    'search'      => $this->search,
                     'category_id' => $this->categoryId,
-                    'user_id' => $this->userId,
-                    'till_id' => $this->tillId,
-                    'product_id' => $this->productId,
-                    'status' => $this->status,
+                    'user_id'     => $this->userId,
+                    'till_id'     => $this->tillId,
+                    'product_id'  => $this->productId,
+                    'status'      => $this->status,
+                    'batch_id'    => $this->batchId,
+                    'batch_no'    => $this->batchNo,
                 ],
             ]
         );
@@ -232,16 +240,18 @@ class Run extends Component
 
         if ($preset && is_array($preset->filters)) {
             $f = $preset->filters;
-            $this->startDate = $f['start_date'] ?? $this->startDate;
-            $this->endDate = $f['end_date'] ?? $this->endDate;
-            $this->mode = $f['mode'] ?? $this->mode;
-            $this->groupBy = $f['group_by'] ?? $this->groupBy;
-            $this->search = $f['search'] ?? '';
+            $this->startDate  = $f['start_date']  ?? $this->startDate;
+            $this->endDate    = $f['end_date']    ?? $this->endDate;
+            $this->mode       = $f['mode']        ?? $this->mode;
+            $this->groupBy    = $f['group_by']    ?? $this->groupBy;
+            $this->search     = $f['search']      ?? '';
             $this->categoryId = $f['category_id'] ?? '';
-            $this->userId = $f['user_id'] ?? '';
-            $this->tillId = $f['till_id'] ?? '';
-            $this->productId = $f['product_id'] ?? '';
-            $this->status = $f['status'] ?? '';
+            $this->userId     = $f['user_id']     ?? '';
+            $this->tillId     = $f['till_id']     ?? '';
+            $this->productId  = $f['product_id']  ?? '';
+            $this->status     = $f['status']      ?? '';
+            $this->batchId    = $f['batch_id']    ?? '';
+            $this->batchNo    = $f['batch_no']    ?? '';
             $this->page = 1;
             $this->feedbackMessage = "Loaded preset '{$name}'.";
         }
@@ -251,15 +261,17 @@ class Run extends Component
     {
         $userId = Auth::id();
         $filters = [
-            'start_date' => $this->startDate,
-            'end_date' => $this->endDate,
-            'group_by' => $this->groupBy,
-            'search' => $this->search,
+            'start_date'  => $this->startDate,
+            'end_date'    => $this->endDate,
+            'group_by'    => $this->groupBy,
+            'search'      => $this->search,
             'category_id' => $this->categoryId,
-            'user_id' => $this->userId,
-            'till_id' => $this->tillId,
-            'product_id' => $this->productId,
-            'status' => $this->status,
+            'user_id'     => $this->userId,
+            'till_id'     => $this->tillId,
+            'product_id'  => $this->productId,
+            'status'      => $this->status,
+            'batch_id'    => $this->batchId,
+            'batch_no'    => $this->batchNo,
         ];
 
         $export = ReportQueuedExport::create([
@@ -288,15 +300,17 @@ class Run extends Component
         }
 
         $filters = [
-            'start_date' => $this->startDate,
-            'end_date' => $this->endDate,
-            'group_by' => $this->groupBy,
-            'search' => $this->search,
+            'start_date'  => $this->startDate,
+            'end_date'    => $this->endDate,
+            'group_by'    => $this->groupBy,
+            'search'      => $this->search,
             'category_id' => $this->categoryId,
-            'user_id' => $this->userId,
-            'till_id' => $this->tillId,
-            'product_id' => $this->productId,
-            'status' => $this->status,
+            'user_id'     => $this->userId,
+            'till_id'     => $this->tillId,
+            'product_id'  => $this->productId,
+            'status'      => $this->status,
+            'batch_id'    => $this->batchId,
+            'batch_no'    => $this->batchNo,
         ];
 
         ReportSchedule::create([
@@ -334,15 +348,17 @@ class Run extends Component
         abort_unless($definition && $definition->canView($user), 403);
 
         $filters = [
-            'start_date' => $this->startDate,
-            'end_date' => $this->endDate,
-            'group_by' => $this->groupBy,
-            'search' => $this->search,
+            'start_date'  => $this->startDate,
+            'end_date'    => $this->endDate,
+            'group_by'    => $this->groupBy,
+            'search'      => $this->search,
             'category_id' => $this->categoryId,
-            'user_id' => $this->userId,
-            'till_id' => $this->tillId,
-            'product_id' => $this->productId,
-            'status' => $this->status,
+            'user_id'     => $this->userId,
+            'till_id'     => $this->tillId,
+            'product_id'  => $this->productId,
+            'status'      => $this->status,
+            'batch_id'    => $this->batchId,
+            'batch_no'    => $this->batchNo,
         ];
 
         $startTime = microtime(true);

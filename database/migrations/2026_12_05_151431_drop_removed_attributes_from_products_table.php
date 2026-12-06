@@ -8,6 +8,28 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // ── 1. Drop indexes and foreign keys that reference the columns being removed ──
+        // Without dropping these first, SQLite (and MySQL) refuse the column drop.
+        $dropIndex = function (string $indexName): void {
+            try {
+                Schema::table('products', function (Blueprint $table) use ($indexName): void {
+                    $table->dropIndex($indexName);
+                });
+            } catch (\Throwable) {
+                // Index may not exist on this schema — ignore.
+            }
+        };
+
+        // Composite search index includes barcode
+        $dropIndex('idx_products_search');
+        // Unique constraint on the dropped barcode column
+        $dropIndex('products_barcode_unique');
+        // Index on the dropped atc_code column
+        $dropIndex('idx_products_atc_code');
+        // NOTE: therapeutic_class_id (FK) and idx_products_therapeutic_class_id are
+        // intentionally RETAINED — only the legacy text column 'therapeutic_class' is dropped.
+
+        // ── 2. Drop the removed attribute columns (if still present) ─────────
         $columns = array_values(array_filter(
             ['barcode', 'therapeutic_class', 'atc_code', 'min_level', 'reorder_level', 'max_level'],
             fn (string $col): bool => Schema::hasColumn('products', $col)
@@ -18,6 +40,11 @@ return new class extends Migration
                 $table->dropColumn($columns);
             });
         }
+
+        // ── 3. Recreate the search index without the barcode column ─────────
+        Schema::table('products', function (Blueprint $table): void {
+            $table->index(['generic_name', 'brand', 'is_active'], 'idx_products_search');
+        });
     }
 
     public function down(): void

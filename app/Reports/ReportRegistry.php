@@ -31,10 +31,12 @@ use App\Reports\Definitions\Inventory\ProductMovementReport;
 use App\Reports\Definitions\Inventory\StocktakeVarianceReport;
 use App\Reports\Definitions\Inventory\StockValuationReport;
 use App\Reports\Definitions\Sales\CustomerPurchaseHistoryReport;
+use App\Reports\Definitions\Sales\SalesByBatchReport;
 use App\Reports\Definitions\Sales\SalesByCategoryReport;
 use App\Reports\Definitions\Sales\SalesByPaymentMethodReport;
 use App\Reports\Definitions\Sales\SalesByProductReport;
 use App\Reports\Definitions\Sales\SalesByStaffReport;
+use App\Reports\Definitions\Sales\SalesFEFOAllocationReport;
 use App\Reports\Definitions\Sales\SalesReturnsRefundsReport;
 use App\Reports\Definitions\Sales\SalesSummaryReport;
 
@@ -58,6 +60,8 @@ class ReportRegistry
         // Sales
         $this->register(new SalesSummaryReport);
         $this->register(new SalesByProductReport);
+        $this->register(new SalesByBatchReport);
+        $this->register(new SalesFEFOAllocationReport);
         $this->register(new SalesByCategoryReport);
         $this->register(new SalesByStaffReport);
         $this->register(new SalesByPaymentMethodReport);

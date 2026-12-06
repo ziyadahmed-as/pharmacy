@@ -539,8 +539,10 @@ return [
     'select_therapeutic_class'        => 'Select therapeutic class',
     'atc_code'                        => 'ATC Code',
     'atc_code_note'                   => 'WHO Anatomical Therapeutic Chemical classification code.',
-    'registration_number'             => 'Registration Number',
-    'registration_number_placeholder' => 'Regulatory registration / licence number',
+    'registration_number'             => 'EFDA Registration Number',
+    'registration_number_placeholder' => 'e.g. EFDA-REG-00001 or leave blank',
+    'registration_number_hint'        => 'EFDA / National Pharmaceutical Registration Code',
+    'registration_number_note'        => 'Enter the official EFDA registration number if available. Leave blank for unregistered or imported products.',
 
     // Classification
     'classification_rx'               => 'Rx — Prescription Only',
@@ -646,8 +648,10 @@ return [
     'select_therapeutic_class'        => 'Select therapeutic class',
     'atc_code'                        => 'ATC Code',
     'atc_code_note'                   => 'WHO Anatomical Therapeutic Chemical classification code.',
-    'registration_number'             => 'Registration Number',
-    'registration_number_placeholder' => 'Regulatory registration / licence number',
+    'registration_number'             => 'EFDA Registration Number',
+    'registration_number_placeholder' => 'e.g. EFDA-REG-00001 or leave blank',
+    'registration_number_hint'        => 'EFDA / National Pharmaceutical Registration Code',
+    'registration_number_note'        => 'Enter the official EFDA registration number if available. Leave blank for unregistered or imported products.',
 
     // Classification
     'classification_rx'               => 'Rx — Prescription Only',

@@ -46,6 +46,7 @@ class Batch extends Model
         'manufacturing_date',
         'expiry_date',
         'unit_cost',
+        'selling_price',    // Optional per-batch selling price override (santim). NULL = use product_prices.
         'supplier_name',
         'delivery_note_no',
         'registered_by',
@@ -61,6 +62,7 @@ class Batch extends Model
             'manufacturing_date' => 'date',
             'expiry_date'        => 'date',
             'unit_cost'          => 'integer',
+            'selling_price'      => 'integer',
             'registered_at'      => 'datetime',
             'quantity_on_hand'   => 'integer',
             'quarantine_qty'     => 'integer',

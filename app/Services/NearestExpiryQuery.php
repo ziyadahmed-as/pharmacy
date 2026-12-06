@@ -84,7 +84,7 @@ class NearestExpiryQuery
             $query->where(function (Builder $q) use ($term) {
                 $q->where('products.brand', 'like', "%{$term}%")
                     ->orWhere('products.generic_name', 'like', "%{$term}%")
-                    ->orWhere('products.barcode', $term);
+                    ->orWhere('products.registration_number', 'like', "%{$term}%");
             });
         }
 

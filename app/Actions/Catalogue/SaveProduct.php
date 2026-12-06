@@ -132,7 +132,8 @@ class SaveProduct
             }
         }
 
-        // ── 10. Active ingredient rows ────────────────────────────────────────        if (isset($data['active_ingredients']) && is_array($data['active_ingredients'])) {
+        // ── 10. Active ingredient rows ────────────────────────────────────────
+        if (isset($data['active_ingredients']) && is_array($data['active_ingredients'])) {
             $seenNames = [];
             foreach ($data['active_ingredients'] as $i => $ing) {
                 $ingName = trim($ing['ingredient_name'] ?? '');

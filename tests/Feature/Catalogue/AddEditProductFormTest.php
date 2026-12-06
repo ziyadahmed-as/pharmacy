@@ -8,8 +8,7 @@
  *  - Every required field (brand, generic_name, classification, unit, category)
  *  - Expiry date before manufacture date rejected
  *  - Manufacturing date in the future rejected
- *  - Duplicate barcode / duplicate attributes detected
- *  - Stock level cross-validation (min <= reorder <= max)
+ *  - Duplicate attributes detected
  *  - Atomic save + double-click idempotency
  *  - First batch creates stock and a RECEIPT ledger row
  *  - Expired first batch goes to quarantine
@@ -173,15 +172,6 @@ test('category is required', function () {
 // SECTION 3 — Duplicate detection
 // ===========================================================================
 
-test('duplicate barcode is detected and raises DuplicateProductException', function () {
-    $existing = Product::create(apProductData(['barcode' => 'DUP-BAR-001']));
-
-    expect(fn () => (new SaveProduct)->execute(
-        apProductData(['barcode' => 'DUP-BAR-001']),
-        null, pm()
-    ))->toThrow(\App\Actions\Catalogue\DuplicateProductException::class);
-});
-
 test('duplicate brand+strength+form+pack raises DuplicateProductException', function () {
     Product::create(apProductData([
         'brand' => 'DupDrug', 'strength' => '500mg',
@@ -197,12 +187,19 @@ test('duplicate brand+strength+form+pack raises DuplicateProductException', func
     ))->toThrow(\App\Actions\Catalogue\DuplicateProductException::class);
 });
 
-test('editing a product with its own barcode does not raise a duplicate', function () {
-    $p = Product::create(apProductData(['barcode' => 'SELF-BAR-001']));
+test('editing a product with its own attributes does not raise a duplicate', function () {
+    $p = Product::create(apProductData([
+        'brand' => 'SelfDrug', 'strength' => '50mg',
+        'dosage_form' => 'Cap', 'pack_size' => '20s',
+    ]));
 
-    // Should succeed — same product, same barcode.
+    // Re-saving with same identifying attributes on the same product must not throw.
     $saved = (new SaveProduct)->execute(
-        apProductData(['barcode' => 'SELF-BAR-001', 'brand' => $p->brand . ' updated']),
+        apProductData([
+            'brand' => 'SelfDrug', 'strength' => '50mg',
+            'dosage_form' => 'Cap', 'pack_size' => '20s',
+            'manufacturer' => 'Updated Mfg',
+        ]),
         $p, pm()
     );
 
@@ -210,7 +207,7 @@ test('editing a product with its own barcode does not raise a duplicate', functi
 });
 
 // ===========================================================================
-// SECTION 4 — Duplicate detection
+// SECTION 4 — Internal product_code (auto-generated, not shown in UI)
 // ===========================================================================
 
 test('product_code is auto-generated when not provided', function () {

@@ -87,7 +87,7 @@ class SalesByProductReport extends BaseReportDefinition
                     $q->where('user_id', $user->id);
                 }
             })
-            ->with(['product.category', 'batch']);
+            ->with(['product.category']);   // No longer eager-loading batch for cost — use unit_cost snapshot
 
         if (! empty($filters['category_id'])) {
             $query->whereHas('product', fn ($q) => $q->where('category_id', $filters['category_id']));
@@ -98,7 +98,7 @@ class SalesByProductReport extends BaseReportDefinition
             $query->whereHas('product', function ($q) use ($term) {
                 $q->where('brand', 'like', $term)
                     ->orWhere('generic_name', 'like', $term)
-                    ->orWhere('barcode', 'like', $term);
+                    ->orWhere('registration_number', 'like', $term);
             });
         }
 
@@ -122,7 +122,10 @@ class SalesByProductReport extends BaseReportDefinition
             $grouped[$productId]['revenue'] += $line->subtotal;
 
             if ($canCost) {
-                $unitCost = $line->batch?->unit_cost ?? 0;
+                // Use the unit_cost snapshot stored on sale_lines at time of sale.
+                // This is more accurate than joining back to batch->unit_cost which
+                // could have changed, and avoids an N+1 query to the batches table.
+                $unitCost = (int) ($line->unit_cost ?? 0);
                 $grouped[$productId]['cost'] += ($line->quantity * $unitCost);
             }
         }
