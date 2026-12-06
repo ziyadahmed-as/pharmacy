@@ -319,5 +319,13 @@ flowchart TD
 | **Returns & Voids** | `Returns\Process`, `Sales\Show` | `ProcessReturn`, `RequestVoid` | `sale_returns`, `sale_return_lines`, `sale_voids`, `quarantine_records` | `DocumentSequence` (`RFD`), `stock_movements` (`return`/`sale_void`) |
 | **Shifts & Day Close** | `Shifts\Open`, `Shifts\Close`, `Closing\Day` | `OpenShift`, `CloseShift`, `RecordCashMovement`, `LockDay` | `shifts`, `shift_cash_movements`, `daily_closings` | `shift.closed`, `DailyClosing` (`STATUS_LOCKED`) |
 | **Finance & Credit** | `Expenses\Index`, `Credits\Show` | `RecordExpense`, `RecordCreditPayment`, `SetCreditLimit` | `expenses`, `credit_accounts`, `credit_payments` | `DocumentSequence` (`CPR`), `credit.payment.recorded` |
-| **Staff & Payroll** | `Staff\Attendance\*`, `Finance\Payroll\Index` | `ClockIn`, `ClockOut`, `SubmitLeaveRequest`, `PreparePayroll`, `SubmitPayrollApproval`, `RecordPayrollPayment` | `attendances`, `leave_requests`, `leave_balances`, `payroll_runs`, `payroll_lines`, `expenses` | `staff.attendance.*`, `payroll.approved`, `salaries` expense |
+| **Staff & Licences** | `Staff\Index`, `Staff\Show` | `SaveStaff`, `SaveLicence`, `UploadStaffDocument` | `staff`, `staff_licences`, `staff_documents` | `staff.licence.*`, `staff.document.*` |
 | **Backup & Restore** | `Backup\Dashboard` | `BackupService::createBackup()`, `RequestRestore` | `backup_runs`, `restore_requests`, `approval_requests` | AES-256-CBC archive + `backup.restore.requested` |
+
+---
+
+### 9. UI/UX, Product Master & Stock Updates
+
+- **TailAdmin Design System & Night Mode**: Unified `.card`, `.btn-*`, `.badge-*`, Title Case table headers and form labels, collapsible desktop sidebar, and persistent Dark/Night Mode toggle (`resources/views/layouts/app.blade.php` + `resources/views/components/ui/*`).
+- **Product Management (`/catalogue`)**: Standardized single-product creation/editing with EFDA Registration Code (`config/efda_codes.php`), Product Type, Classification, Primary/Secondary Route of Administration (`config/routes_of_administration.php`), Storage Condition, Buying/Selling Prices, Owner-only deletion of unused products, and `image_path` / `thumbnail_path` upload via `public/storage`.
+- **Stock & POS Integration (`/inventory/*`, `/pos`)**: Batch-level unit cost editing on Stock on Hand, synchronized `batch_stocks` KPIs and FEFO allocation, `Sales by Shift` and `Daily/Weekly/Monthly Revenue` cards on the dashboard, and multi-format receipt printing (`80mm POS`, `58mm POS`, `A4`) with pharmacy logo (`resources/views/sales/receipt.blade.php`).

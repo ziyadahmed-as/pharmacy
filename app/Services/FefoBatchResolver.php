@@ -164,7 +164,7 @@ class FefoBatchResolver
         $remainingNeeded = $requestedQuantity;
 
         foreach ($eligibleBatches as $batch) {
-            $batchSellable = (int) $batch->quantity_on_hand;   // SSOT
+            $batchSellable = (int) ($batch->quantity_on_hand ?? $batch->stocks()->where('status', 'sellable')->sum('quantity'));
             if ($batchSellable <= 0) {
                 continue;
             }

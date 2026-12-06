@@ -13,10 +13,10 @@
     </script>
     @livewireStyles
 </head>
-<body class="h-full font-sans antialiased">
-    <div class="relative min-h-full overflow-hidden bg-gradient-to-br from-teal-600 via-teal-700 to-teal-900">
-        {{-- Background pattern --}}
-        <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 32px 32px;"></div>
+<body class="h-full font-sans antialiased bg-white text-slate-800">
+    <div class="relative min-h-full overflow-hidden bg-white">
+        {{-- Subtle Background pattern --}}
+        <div class="absolute inset-0 opacity-40" style="background-image: radial-gradient(circle at 1px 1px, #e2e8f0 1px, transparent 0); background-size: 32px 32px;"></div>
 
         {{-- Language switcher --}}
         <div class="absolute right-4 top-4 z-10">
@@ -27,7 +27,7 @@
             {{ $slot }}
 
             {{-- Footer --}}
-            <p class="mt-8 text-center text-xs text-teal-200/70">
+            <p class="mt-8 text-center text-xs text-slate-400">
                 &copy; {{ date('Y') }} {{ __('common.app_name') }}
             </p>
         </div>

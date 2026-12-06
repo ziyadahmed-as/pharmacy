@@ -294,23 +294,22 @@ class CompleteSale
                 ]);
 
                 // 8. Create Sale Lines and post stock movements
+                $saleLineCols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('sale_lines'));
                 foreach ($plannedLines as $lineData) {
-                    SaleLine::create([
+                    SaleLine::create(array_intersect_key([
                         'sale_id'            => $sale->id,
                         'product_id'         => $lineData['product_id'],
                         'unit_id'            => $lineData['unit_id'],
                         'batch_id'           => $lineData['batch_id'],
-                        // Denormalised fields — populated now so reports never need a JOIN to batches.
                         'batch_no'           => $lineData['batch']->batch_no,
                         'batch_expiry_date'  => $lineData['batch']->expiry_date,
                         'quantity'           => $lineData['quantity'],
                         'unit_price'         => $lineData['unit_price'],
-                        // Snapshot the batch buying price at the moment of sale (BR-06: OW/PM only in reports).
                         'unit_cost'          => $lineData['batch']->unit_cost,
                         'subtotal'           => $lineData['subtotal'],
                         'is_fefo_override'   => $lineData['is_fefo_override'],
                         'override_reason'    => $lineData['override_reason'],
-                    ]);
+                    ], $saleLineCols));
 
                     // Post stock movement deduction (BR-04)
                     StockMovementService::post(
@@ -329,17 +328,19 @@ class CompleteSale
                 }
 
                 // 9. Record Payments
+                $hasPmTable = \Illuminate\Support\Facades\Schema::hasTable('payment_methods');
+                $paymentCols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('payments'));
                 foreach ($payments as $paymentData) {
                     $methodCode = $paymentData['method'];
-                    $pmModel = PaymentMethod::where('code', $methodCode)->first();
+                    $pmModel = $hasPmTable ? PaymentMethod::where('code', $methodCode)->first() : null;
 
-                    Payment::create([
+                    Payment::create(array_intersect_key([
                         'sale_id' => $sale->id,
                         'payment_method_id' => $pmModel?->id,
                         'method' => $methodCode,
                         'amount' => (int) $paymentData['amount'],
                         'reference' => ! empty($paymentData['reference']) ? trim($paymentData['reference']) : null,
-                    ]);
+                    ], $paymentCols));
                 }
 
                 // 9b. Charge credit account if applicable (UC-26)

@@ -307,7 +307,7 @@ class Sale extends Component
 
         $this->searchResults = $products->map(function (Product $product) {
             $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
-            $totalStock = $eligibleBatches->sum(fn ($b) => (int) $b->quantity_on_hand);   // SSOT
+            $totalStock = $eligibleBatches->sum(fn ($b) => (int) ($b->quantity_on_hand ?? $b->stocks()->where('status', 'sellable')->sum('quantity')));
             $earliest = $eligibleBatches->first();
             $basePrice = PriceResolver::at($product, null);
 
@@ -402,7 +402,7 @@ class Sale extends Component
                 'id' => $b->id,
                 'batch_no' => $b->batch_no,
                 'expiry' => $b->expiry_date?->format('Y-m-d') ?? '-',
-                'stock' => (int) $b->quantity_on_hand,   // SSOT
+                'stock' => (int) ($b->quantity_on_hand ?? $b->stocks()->where('status', 'sellable')->sum('quantity')),
             ];
         })->all();
 

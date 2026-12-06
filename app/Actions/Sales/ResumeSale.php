@@ -113,7 +113,7 @@ class ResumeSale
 
             // 3. Stock, Expiry & Quarantine Re-validation (A1, E1)
             $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
-            $totalAvailableStock = (int) $eligibleBatches->sum(fn ($b) => (int) $b->quantity_on_hand);  // SSOT
+            $totalAvailableStock = (int) $eligibleBatches->sum(fn ($b) => (int) ($b->quantity_on_hand ?? $b->stocks()->where('status', 'sellable')->sum('quantity')));
 
             if ($totalAvailableStock <= 0) {
                 $line['sold_out'] = true;

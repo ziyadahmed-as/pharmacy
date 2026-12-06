@@ -98,9 +98,9 @@ class SellabilityGuard
             );
         }
 
-        // 4. Quarantined stock or insufficient sellable stock — read from SSOT
-        $sellableQty   = (int) $batch->quantity_on_hand;
-        $quarantineQty = (int) $batch->quarantine_qty;
+        // 4. Quarantined stock or insufficient sellable stock — read from SSOT or batch_stocks
+        $sellableQty   = (int) ($batch->quantity_on_hand ?? $batch->stocks()->where('status', 'sellable')->sum('quantity'));
+        $quarantineQty = (int) ($batch->quarantine_qty ?? $batch->stocks()->where('status', 'quarantine')->sum('quantity'));
 
         if ($sellableQty < $quantity) {
             $reason = ($quarantineQty > 0 && $sellableQty <= 0) ? 'quarantined_stock' : 'insufficient_sellable_stock';

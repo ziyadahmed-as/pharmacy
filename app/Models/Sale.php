@@ -98,7 +98,9 @@ class Sale extends Model
 
     public function reprintCount(): int
     {
-        $logCount = $this->receiptPrintLogs()->where('is_reprint', true)->count();
+        $logCount = \Illuminate\Support\Facades\Schema::hasTable('receipt_print_logs')
+            ? $this->receiptPrintLogs()->where('is_reprint', true)->count()
+            : 0;
 
         return max($logCount, (int) $this->reprint_count);
     }

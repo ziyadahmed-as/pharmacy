@@ -246,6 +246,12 @@ class ExpiryStockWidgetQuery
             ? "CAST((julianday(b.expiry_date) - julianday('now')) AS INTEGER)"
             : "DATEDIFF(b.expiry_date, CURDATE())";
 
+        // Check which SSOT columns actually exist on the batches table
+        static $hasQoh       = null;
+        static $hasQuar      = null;
+        if ($hasQoh  === null) $hasQoh  = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand');
+        if ($hasQuar === null) $hasQuar = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quarantine_qty');
+
         // Build SELECT list — cost columns only for OW/PM (BR-06)
         $select = [
             'b.id as batch_id',
@@ -266,13 +272,27 @@ class ExpiryStockWidgetQuery
             'p.registration_number',
             'p.thumbnail_path',
             'cat.name as category_name',
-            DB::raw('b.quantity_on_hand as qty_remaining'),       // SSOT
-            DB::raw('b.quarantine_qty   as qty_quarantine'),       // SSOT
         ];
+
+        // SSOT quantity columns — fall back to batch_stocks aggregate when columns are missing
+        if ($hasQoh) {
+            $select[] = DB::raw('b.quantity_on_hand as qty_remaining');
+        } else {
+            $select[] = DB::raw('COALESCE((SELECT SUM(bs_r.quantity) FROM batch_stocks bs_r WHERE bs_r.batch_id = b.id AND bs_r.status = \'sellable\'), 0) as qty_remaining');
+        }
+        if ($hasQuar) {
+            $select[] = DB::raw('b.quarantine_qty as qty_quarantine');
+        } else {
+            $select[] = DB::raw('COALESCE((SELECT SUM(bs_q.quantity) FROM batch_stocks bs_q WHERE bs_q.batch_id = b.id AND bs_q.status = \'quarantine\'), 0) as qty_quarantine');
+        }
 
         if ($canViewCost) {
             $select[] = 'b.unit_cost';
-            $select[] = DB::raw('b.quantity_on_hand * COALESCE(b.unit_cost, 0) as stock_value_at_cost');   // SSOT
+            if ($hasQoh) {
+                $select[] = DB::raw('b.quantity_on_hand * COALESCE(b.unit_cost, 0) as stock_value_at_cost');
+            } else {
+                $select[] = DB::raw('COALESCE((SELECT SUM(bs_v.quantity) FROM batch_stocks bs_v WHERE bs_v.batch_id = b.id AND bs_v.status = \'sellable\'), 0) * COALESCE(b.unit_cost, 0) as stock_value_at_cost');
+            }
         } else {
             $select[] = DB::raw('NULL as unit_cost');
             $select[] = DB::raw('NULL as stock_value_at_cost');

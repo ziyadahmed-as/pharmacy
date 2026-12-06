@@ -627,7 +627,7 @@ class Form extends Component
             $product = $this->productId ? Product::findOrFail($this->productId) : null;
             $saved = $action->execute($data, $product, $user);
 
-            if ($this->imageFile && $user->hasPermission('catalogue.manage')) {
+            if ($this->imageFile && $user->hasPermission('catalogue.manage') && \Illuminate\Support\Facades\Schema::hasColumn('products', 'image_path')) {
                 $imageService = app(ProductImageService::class);
                 if ($saved->image_path) {
                     $imageService->delete($saved->image_path, $saved->thumbnail_path ?? null);

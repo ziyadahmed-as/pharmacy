@@ -49,7 +49,9 @@ class Dashboard extends Component
                 ->whereIn('type', ['critical_stock', 'expired'])->count() : 0;
             $stats['quarantine_quantity'] = (Schema::hasTable('batches') && Schema::hasColumn('batches', 'quarantine_qty'))
                 ? (int) \App\Models\Batch::sum('quarantine_qty')
-                : 0;
+                : (Schema::hasTable('batch_stocks')
+                    ? (int) \App\Models\BatchStock::where('status', 'quarantine')->sum('quantity')
+                    : 0);
             $stats['pending_receipts_count'] = Schema::hasTable('stock_receipts') ? StockReceipt::where('status', 'pending_confirmation')->count() : 0;
 
             // 2. Active Cash Shift for current user

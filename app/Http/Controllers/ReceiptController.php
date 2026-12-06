@@ -20,8 +20,10 @@ class ReceiptController extends Controller
 
         $user = $request->user();
 
+        $hasPrintLogTable = \Illuminate\Support\Facades\Schema::hasTable('receipt_print_logs');
+
         // Check if there are existing print logs or reprint_count > 0
-        $existingPrintsCount = $sale->receiptPrintLogs()->count();
+        $existingPrintsCount = $hasPrintLogTable ? $sale->receiptPrintLogs()->count() : 0;
         $isReprintRequested = $request->boolean('reprint') || $request->filled('reprint_reason');
         $isReprint = $sale->reprintCount() > 0 || $existingPrintsCount > 0 || $isReprintRequested;
 
@@ -32,13 +34,15 @@ class ReceiptController extends Controller
             }
 
             // 1. Create ReceiptPrintLog
-            ReceiptPrintLog::create([
-                'sale_id' => $sale->id,
-                'user_id' => $user?->id ?? $sale->user_id,
-                'printed_at' => now(),
-                'is_reprint' => true,
-                'reason' => $reason,
-            ]);
+            if ($hasPrintLogTable) {
+                ReceiptPrintLog::create([
+                    'sale_id' => $sale->id,
+                    'user_id' => $user?->id ?? $sale->user_id,
+                    'printed_at' => now(),
+                    'is_reprint' => true,
+                    'reason' => $reason,
+                ]);
+            }
 
             // 2. Increment reprint_count on sale
             $sale->increment('reprint_count');
@@ -58,7 +62,7 @@ class ReceiptController extends Controller
             );
         } else {
             // First print log if none exists yet
-            if ($existingPrintsCount === 0 && $sale->reprint_count === 0) {
+            if ($hasPrintLogTable && $existingPrintsCount === 0 && $sale->reprint_count === 0) {
                 ReceiptPrintLog::create([
                     'sale_id' => $sale->id,
                     'user_id' => $user?->id ?? $sale->user_id,
