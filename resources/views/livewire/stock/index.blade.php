@@ -256,13 +256,26 @@
                                                             </td>
                                                             @if ($canViewCost)
                                                                 <td class="px-4 py-2 text-right font-mono text-slate-600">
-                                                                    {{ $batch->unit_cost !== null ? number_format($batch->unit_cost / 100, 2) . ' ETB' : '-' }}
+                                                                    @if ($editingBatchId === $batch->id)
+                                                                        <div class="inline-flex items-center gap-1">
+                                                                            <input type="number" step="0.01" min="0" wire:model="editingUnitCost" class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs text-right">
+                                                                            <button type="button" wire:click="saveBatchCost" class="rounded-md bg-teal-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-teal-700">{{ __('common.save') }}</button>
+                                                                            <button type="button" wire:click="cancelEditCost" class="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50">{{ __('common.cancel') }}</button>
+                                                                        </div>
+                                                                    @else
+                                                                        {{ $batch->unit_cost !== null ? number_format($batch->unit_cost / 100, 2) . ' ETB' : '-' }}
+                                                                    @endif
                                                                 </td>
                                                                 <td class="px-4 py-2 text-right font-mono font-semibold text-slate-900">
                                                                     {{ $batch->unit_cost !== null ? number_format(($stock->quantity * $batch->unit_cost) / 100, 2) . ' ETB' : '-' }}
                                                                 </td>
                                                             @endif
-                                                            <td class="px-4 py-2 text-center">
+                                                            <td class="px-4 py-2 text-center space-x-2 whitespace-nowrap">
+                                                                @if ($canViewCost && $editingBatchId !== $batch->id)
+                                                                    <button type="button" wire:click="startEditCost({{ $batch->id }}, {{ $batch->unit_cost ?? 'null' }})" class="text-sky-700 hover:text-sky-900 font-semibold transition">
+                                                                        {{ __('common.edit') }}
+                                                                    </button>
+                                                                @endif
                                                                 <a href="{{ route('inventory.ledger', ['batch_id' => $batch->id]) }}" class="text-teal-700 hover:text-teal-900 font-semibold transition">
                                                                     {{ __('catalogue.ledger') }}
                                                                 </a>

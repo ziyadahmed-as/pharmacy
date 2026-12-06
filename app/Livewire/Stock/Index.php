@@ -74,6 +74,38 @@ class Index extends Component
         ]);
     }
 
+    public ?int $editingBatchId = null;
+    public string $editingUnitCost = '';
+
+    public function startEditCost(int $batchId, ?int $currentCostSantim = null): void
+    {
+        abort_unless(Auth::user()?->hasPermission('cost.view'), 403);
+        $this->editingBatchId = $batchId;
+        $this->editingUnitCost = $currentCostSantim !== null ? number_format($currentCostSantim / 100, 2, '.', '') : '';
+    }
+
+    public function cancelEditCost(): void
+    {
+        $this->editingBatchId = null;
+        $this->editingUnitCost = '';
+    }
+
+    public function saveBatchCost(): void
+    {
+        abort_unless(Auth::user()?->hasPermission('cost.view'), 403);
+        $this->validate([
+            'editingUnitCost' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $batch = \App\Models\Batch::findOrFail($this->editingBatchId);
+        $batch->update([
+            'unit_cost' => (int) round((float) $this->editingUnitCost * 100),
+        ]);
+
+        $this->cancelEditCost();
+        session()->flash('message', __('catalogue.price_updated_success') ?? 'Batch unit cost updated.');
+    }
+
     public function render()
     {
         $this->authorizeView();

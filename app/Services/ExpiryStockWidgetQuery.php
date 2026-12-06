@@ -126,50 +126,53 @@ class ExpiryStockWidgetQuery
         $today       = now()->toDateString();
         $windows     = $this->nearExpiryWindows();
 
+        $hasStatus     = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'status');
+        $hasQtyOnHand  = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand');
+        $hasQuarantine = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quarantine_qty');
+
         // Sellable batch counts by expiry window — read from SSOT columns on batches
         $expiring30 = (int) DB::table('batches as b')
-            ->where('b.status', 'SELLABLE')
-            ->where('b.quantity_on_hand', '>', 0)
+            ->when($hasStatus, fn ($q) => $q->where('b.status', 'SELLABLE'))
+            ->when($hasQtyOnHand, fn ($q) => $q->where('b.quantity_on_hand', '>', 0))
             ->where('b.expiry_date', '>', $today)
             ->where('b.expiry_date', '<=', now()->addDays(30)->toDateString())
             ->count();
 
         $expiring60 = (int) DB::table('batches as b')
-            ->where('b.status', 'SELLABLE')
-            ->where('b.quantity_on_hand', '>', 0)
+            ->when($hasStatus, fn ($q) => $q->where('b.status', 'SELLABLE'))
+            ->when($hasQtyOnHand, fn ($q) => $q->where('b.quantity_on_hand', '>', 0))
             ->where('b.expiry_date', '>', $today)
             ->where('b.expiry_date', '<=', now()->addDays(60)->toDateString())
             ->count();
 
         $expiring90 = (int) DB::table('batches as b')
-            ->where('b.status', 'SELLABLE')
-            ->where('b.quantity_on_hand', '>', 0)
+            ->when($hasStatus, fn ($q) => $q->where('b.status', 'SELLABLE'))
+            ->when($hasQtyOnHand, fn ($q) => $q->where('b.quantity_on_hand', '>', 0))
             ->where('b.expiry_date', '>', $today)
             ->where('b.expiry_date', '<=', now()->addDays(max($windows))->toDateString())
             ->count();
 
         $expiredAndQuarantine = (int) DB::table('batches as b')
-            ->where(function ($q) use ($today) {
-                $q->where('b.expiry_date', '<=', $today)
-                  ->orWhere('b.quarantine_qty', '>', 0);
+            ->where(function ($q) use ($today, $hasQuarantine) {
+                $q->where('b.expiry_date', '<=', $today);
+                if ($hasQuarantine) {
+                    $q->orWhere('b.quarantine_qty', '>', 0);
+                }
             })
-            ->where(function ($q) {
-                $q->where('b.quantity_on_hand', '>', 0)
-                  ->orWhere('b.quarantine_qty', '>', 0);
+            ->when($hasQtyOnHand || $hasQuarantine, function ($query) use ($hasQtyOnHand, $hasQuarantine) {
+                $query->where(function ($q) use ($hasQtyOnHand, $hasQuarantine) {
+                    if ($hasQtyOnHand) {
+                        $q->where('b.quantity_on_hand', '>', 0);
+                    }
+                    if ($hasQuarantine) {
+                        $q->orWhere('b.quarantine_qty', '>', 0);
+                    }
+                });
             })
             ->count();
 
-        $lowStock = (int) DB::table('products')
-            ->where('is_active', true)
-            ->where('reorder_level', '>', 0)
-            ->whereRaw('(
-                SELECT COALESCE(SUM(blo.quantity_on_hand), 0)
-                FROM batches blo
-                WHERE blo.product_id  = products.id
-                  AND blo.expiry_date > ?
-                  AND blo.status      = "SELLABLE"
-            ) <= products.reorder_level', [$today])
-            ->count();
+        // low_stock count removed — reorder_level column was dropped from products table
+        $lowStock = 0;
 
         $soldToday = (int) DB::table('stock_movements')
             ->where('type', 'sale')
@@ -178,13 +181,22 @@ class ExpiryStockWidgetQuery
 
         $totalStockValue = null;
         if ($canViewCost) {
-            $totalStockValue = (int) DB::table('batches as b')
-                ->where('b.status', 'SELLABLE')
-                ->where('b.quantity_on_hand', '>', 0)
-                ->where('b.expiry_date', '>', $today)
-                ->whereNotNull('b.unit_cost')
-                ->selectRaw('COALESCE(SUM(b.quantity_on_hand * b.unit_cost), 0)')
-                ->value(DB::raw('COALESCE(SUM(b.quantity_on_hand * b.unit_cost), 0)'));
+            if ($hasStatus && $hasQtyOnHand) {
+                $totalStockValue = (int) DB::table('batches as b')
+                    ->where('b.status', 'SELLABLE')
+                    ->where('b.quantity_on_hand', '>', 0)
+                    ->where('b.expiry_date', '>', $today)
+                    ->whereNotNull('b.unit_cost')
+                    ->value(DB::raw('COALESCE(SUM(b.quantity_on_hand * b.unit_cost), 0)'));
+            } else {
+                $totalStockValue = (int) DB::table('batches as b')
+                    ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
+                    ->where('bs.status', 'sellable')
+                    ->where('bs.quantity', '>', 0)
+                    ->where('b.expiry_date', '>', $today)
+                    ->whereNotNull('b.unit_cost')
+                    ->value(DB::raw('COALESCE(SUM(bs.quantity * b.unit_cost), 0)'));
+            }
         }
 
         return [

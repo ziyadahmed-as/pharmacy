@@ -1,15 +1,15 @@
 {{--
     Stock Receipt Entry Form (UC-04)
     Sections:
-      A — Delivery & Purchase Information (supplier, invoice, delivery note, date)
-      B — Receipt Line Items (product, batch, dates, qty, cost, flag, notes)
-      C — Shelf-Life Override (PM/Owner)
-      D — Purchase Summary (totals)
-      E — Form Actions
+      A &mdash; Delivery & Purchase Information (supplier, invoice, delivery note, date)
+      B &mdash; Receipt Line Items (product, batch, dates, qty, cost, flag, notes)
+      C &mdash; Shelf-Life Override (PM/Owner)
+      D &mdash; Purchase Summary (totals)
+      E &mdash; Form Actions
 --}}
 <div class="max-w-7xl mx-auto space-y-6">
 
-    {{-- ── Page header ─────────────────────────────────────────────────────── --}}
+    {{-- â”€â”€ Page header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('catalogue.receive_stock') }}</h1>
@@ -24,7 +24,7 @@
         </a>
     </div>
 
-    {{-- ── Validation error summary ─────────────────────────────────────────── --}}
+    {{-- â”€â”€ Validation error summary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     @if ($errors->any())
         <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
             <div class="flex items-center gap-2 font-semibold mb-2">
@@ -57,7 +57,7 @@
     <form wire:submit.prevent="submit" class="space-y-6" novalidate>
 
         {{-- ================================================================ --}}
-        {{-- SECTION A — Delivery & Purchase Information                      --}}
+        {{-- SECTION A &mdash; Delivery & Purchase Information                      --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="{{ $hdr }}">
@@ -114,7 +114,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION B — Receipt Line Items                                   --}}
+        {{-- SECTION B &mdash; Receipt Line Items                                   --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="flex items-center justify-between {{ $hdr }}">
@@ -164,11 +164,11 @@
                             <label class="{{ $lbl }}">{{ __('catalogue.product_name') }} <span class="text-rose-500">*</span></label>
                             <select wire:model="lines.{{ $index }}.product_id"
                                     class="{{ $inpSm }} bg-white">
-                                <option value="">— {{ __('catalogue.select_product') }} —</option>
+                                <option value="">&mdash; {{ __('catalogue.select_product') }} &mdash;</option>
                                 @foreach ($products as $p)
                                     <option value="{{ $p->id }}">
                                         {{ $p->generic_name }}{{ $p->brand && $p->brand !== $p->generic_name ? ' ('.$p->brand.')' : '' }}
-                                        {{ $p->strength ? '— '.$p->strength : '' }}
+                                        {{ $p->strength ? '&mdash; '.$p->strength : '' }}
                                         {{ $p->dosage_form ? $p->dosage_form : '' }}
                                     </option>
                                 @endforeach
@@ -207,21 +207,11 @@
                             @error("lines.{$index}.expiry_date") <span class="{{ $err }}">{{ $message }}</span> @enderror
                         </div>
 
-                        {{-- Condition Flag --}}
-                        <div>
-                            <label class="{{ $lbl }}">{{ __('catalogue.condition_flag') }}</label>
-                            <select wire:model="lines.{{ $index }}.flag"
-                                    class="{{ $inpSm }} bg-white">
-                                <option value="ok">{{ __('catalogue.flag_ok') }}</option>
-                                <option value="short">{{ __('catalogue.flag_short') }}</option>
-                                <option value="over">{{ __('catalogue.flag_over') }}</option>
-                                <option value="damaged">{{ __('catalogue.flag_damaged') }}</option>
-                            </select>
-                        </div>
+
                     </div>
 
                     {{-- Row 3: Quantities and cost --}}
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end pt-3 border-t border-slate-200/70">
                         {{-- Quantity --}}
                         <div>
                             <label class="{{ $lbl }}">{{ __('catalogue.quantity') }} <span class="text-rose-500">*</span></label>
@@ -252,7 +242,7 @@
                                 @if (isset($lineTotals[$index]) && $lineTotals[$index] !== null)
                                     {{ number_format($lineTotals[$index], 2) }}
                                 @else
-                                    —
+                                    &mdash;
                                 @endif
                             </div>
                         </div>
@@ -274,7 +264,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION C — Shelf-Life Override (PM/Owner only)                  --}}
+        {{-- SECTION C &mdash; Shelf-Life Override (PM/Owner only)                  --}}
         {{-- ================================================================ --}}
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
             <label class="flex items-center gap-2.5 cursor-pointer">
@@ -295,7 +285,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION D — Purchase Summary (OW/PM with cost.view)              --}}
+        {{-- SECTION D &mdash; Purchase Summary (OW/PM with cost.view)              --}}
         {{-- ================================================================ --}}
         @if ($canViewCost && $grandTotal !== null)
         <div class="rounded-2xl border border-teal-200 bg-teal-50/60 p-5 shadow-sm">
@@ -310,7 +300,7 @@
         @endif
 
         {{-- ================================================================ --}}
-        {{-- SECTION E — Form Actions                                         --}}
+        {{-- SECTION E &mdash; Form Actions                                         --}}
         {{-- ================================================================ --}}
         <div class="sticky bottom-0 z-20 -mx-4 sm:-mx-6 lg:-mx-8 bg-white/95 backdrop-blur border-t border-slate-200 px-6 py-4">
             <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">

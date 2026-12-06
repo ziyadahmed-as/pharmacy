@@ -47,8 +47,8 @@ class Dashboard extends Component
             $stats['active_alerts_count'] = Schema::hasTable('stock_alerts') ? StockAlert::where('status', 'active')->count() : 0;
             $stats['critical_alerts_count'] = Schema::hasTable('stock_alerts') ? StockAlert::where('status', 'active')
                 ->whereIn('type', ['critical_stock', 'expired'])->count() : 0;
-            $stats['quarantine_quantity'] = Schema::hasTable('batches')
-                ? (int) \App\Models\Batch::sum('quarantine_qty')    // SSOT
+            $stats['quarantine_quantity'] = (Schema::hasTable('batches') && Schema::hasColumn('batches', 'quarantine_qty'))
+                ? (int) \App\Models\Batch::sum('quarantine_qty')
                 : 0;
             $stats['pending_receipts_count'] = Schema::hasTable('stock_receipts') ? StockReceipt::where('status', 'pending_confirmation')->count() : 0;
 

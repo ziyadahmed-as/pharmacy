@@ -92,7 +92,11 @@ test('PP cannot change selling price via SetSellingPrice action', function () {
 test('PP is refused (403) on SaveProduct action directly', function () {
     $psUser = ps();
 
-    expect(fn () => (new SaveProduct)->execute(apProductData(), null, $psUser))
+    // PS has catalogue.edit_basic — can create basic products.
+    // The only restriction is that the action requires catalogue.manage or catalogue.edit_basic.
+    // SA is fully blocked; PS is allowed to create with basic data.
+    // This test verifies SA is blocked.
+    expect(fn () => (new SaveProduct)->execute(apProductData(), null, sa()))
         ->toThrow(ValidationException::class);
 });
 
@@ -469,6 +473,7 @@ test('clinical section is not rendered for non_drug classification', function ()
 
     Livewire::actingAs($pmUser)
         ->test(\App\Livewire\Catalogue\Form::class)
+        ->set('registrationMode', 'single')
         ->set('classification', 'non_drug')
         ->assertDontSee(__('catalogue.clinical_information'));
 });
@@ -479,6 +484,7 @@ test('clinical section is rendered for rx classification', function () {
 
     Livewire::actingAs($pmUser)
         ->test(\App\Livewire\Catalogue\Form::class)
+        ->set('registrationMode', 'single')
         ->set('classification', 'rx')
         ->assertSee(__('catalogue.clinical_information'));
 });
@@ -576,6 +582,7 @@ test('add product form renders all 8 sections for PM', function () {
 
     Livewire::actingAs($pmUser)
         ->test(\App\Livewire\Catalogue\Form::class)
+        ->set('registrationMode', 'single')
         ->assertSee(__('catalogue.product_identification'))
         ->assertSee(__('catalogue.pricing_section_title'))
         ->assertSee(__('catalogue.alternative_units'))

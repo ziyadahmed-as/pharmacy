@@ -43,7 +43,12 @@ class StockOnHandQuery
             ->with([
                 'category',
                 'batches' => function ($bQ) use ($batchColumns, $f) {
-                    $bQ->select(array_merge($batchColumns, ['quantity_on_hand', 'quarantine_qty', 'status']))
+                    $existingBatchCols = \Illuminate\Support\Facades\Schema::getColumnListing('batches');
+                $selectCols = array_values(array_intersect(
+                    array_merge($batchColumns, ['quantity_on_hand', 'quarantine_qty', 'status']),
+                    $existingBatchCols
+                ));
+                $bQ->select($selectCols)
                         ->when(! empty($f['location_id']), fn ($q) => $q->whereHas('stocks', fn ($s) => $s->where('location_id', $f['location_id'])))
                         ->with(['stocks' => function ($sQ) use ($f) {
                             $sQ->select(['id', 'batch_id', 'location_id', 'status', 'quantity'])
@@ -142,6 +147,11 @@ class StockOnHandQuery
               AND bnts.status      = 'SELLABLE'
               AND bnts.quantity_on_hand > 0
         SQL;
+
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand')
+            || ! \Illuminate\Support\Facades\Schema::hasColumn('batches', 'status')) {
+            return $query->orderBy('products.brand');
+        }
 
         $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
         $hasSqlExpr   = "({$totalSellableSql}) > 0";

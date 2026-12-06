@@ -205,8 +205,10 @@ class Index extends Component
 
         $records = $query->paginate(15);
 
-        // Aggregate stats — read from SSOT columns on batches
-        $totalQuarantinedQty = (int) \App\Models\Batch::sum('quarantine_qty');
+        // Aggregate stats
+        $totalQuarantinedQty = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quarantine_qty')
+            ? (int) \App\Models\Batch::sum('quarantine_qty')
+            : (int) \App\Models\BatchStock::where('status', 'quarantine')->sum('quantity');
         $openRecordsCount = QuarantineRecord::where('status', QuarantineRecord::STATUS_OPEN)->count();
         $recalledCount = QuarantineRecord::where('status', QuarantineRecord::STATUS_OPEN)
             ->where('reason', QuarantineRecord::REASON_RECALLED)

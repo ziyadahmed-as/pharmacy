@@ -191,8 +191,12 @@ class SaveProduct
         $isNew = $product === null;
         $oldClassification = $product?->classification;
 
-        // Auto-generate internal product_code (kept for POS scanning / internal use)
-        $autoCode = $product?->product_code ?: self::generateProductCode();
+        // Auto-generate internal product_code (kept for POS scanning / internal use).
+        // Priority: 1) explicitly supplied code from $data, 2) existing code on edit, 3) auto-generated.
+        $suppliedCode = trim($data['product_code'] ?? '');
+        $autoCode = $suppliedCode !== ''
+            ? $suppliedCode
+            : ($product?->product_code ?: self::generateProductCode());
 
         return DB::transaction(function () use ($data, $product, $actor, $isNew, $oldClassification, $autoCode) {
             // ----------------------------------------------------------------
@@ -244,7 +248,7 @@ class SaveProduct
             }
 
             // Auto-resolve manufacturer FK from free-text when possible
-            if (empty($target->manufacturer_id) && ! empty($target->manufacturer)) {
+            if (empty($target->manufacturer_id) && ! empty($target->manufacturer) && \Illuminate\Support\Facades\Schema::hasTable('manufacturers')) {
                 $mfr = Manufacturer::where('name', $target->manufacturer)->first();
                 if ($mfr) {
                     $target->manufacturer_id = $mfr->id;
@@ -253,6 +257,13 @@ class SaveProduct
 
             if ($isNew) {
                 $target->is_active = true;
+            }
+
+            $columns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('products'));
+            foreach (array_keys($target->getAttributes()) as $attr) {
+                if (! isset($columns[$attr])) {
+                    $target->offsetUnset($attr);
+                }
             }
 
             $target->save();
@@ -267,7 +278,7 @@ class SaveProduct
             // ----------------------------------------------------------------
             // 2b. Active Ingredients
             // ----------------------------------------------------------------
-            if (isset($data['active_ingredients']) && is_array($data['active_ingredients'])) {
+            if (isset($data['active_ingredients']) && is_array($data['active_ingredients']) && \Illuminate\Support\Facades\Schema::hasTable('product_active_ingredients')) {
                 ProductActiveIngredient::syncFor($target, $data['active_ingredients']);
             }
 

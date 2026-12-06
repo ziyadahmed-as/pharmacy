@@ -260,12 +260,21 @@ class NearestExpiryQuery
         $recalledFromQr = DB::table('quarantine_records')
             ->select('batch_id')->where('status', 'open')->where('reason', 'recalled');
 
+        $hasBatchCols = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'status')
+            && \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand');
+
         $q = DB::table('batches as b_exp')
             ->selectRaw('MIN(b_exp.expiry_date)')
             ->whereColumn('b_exp.product_id', 'products.id')
             ->where('b_exp.expiry_date', '>', $today)
-            ->where('b_exp.status', 'SELLABLE')
-            ->where('b_exp.quantity_on_hand', '>', 0)
+            ->when($hasBatchCols, function ($query) {
+                $query->where('b_exp.status', 'SELLABLE')
+                      ->where('b_exp.quantity_on_hand', '>', 0);
+            }, function ($query) {
+                $query->join('batch_stocks as bs_exp', 'bs_exp.batch_id', '=', 'b_exp.id')
+                      ->where('bs_exp.status', 'sellable')
+                      ->where('bs_exp.quantity', '>', 0);
+            })
             ->whereNotIn('b_exp.id', $recalledFromQr);
 
         if ($this->recallTablesExist()) {
@@ -289,12 +298,22 @@ class NearestExpiryQuery
         $recalledFromQr = DB::table('quarantine_records')
             ->select('batch_id')->where('status', 'open')->where('reason', 'recalled');
 
+        $hasBatchCols = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'status')
+            && \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand');
+
         $q = DB::table('batches as b_sum')
-            ->selectRaw('COALESCE(SUM(b_sum.quantity_on_hand), 0)')
             ->whereColumn('b_sum.product_id', 'products.id')
             ->where('b_sum.expiry_date', '>', $today)
-            ->where('b_sum.status', 'SELLABLE')
-            ->where('b_sum.quantity_on_hand', '>', 0)
+            ->when($hasBatchCols, function ($query) {
+                $query->selectRaw('COALESCE(SUM(b_sum.quantity_on_hand), 0)')
+                      ->where('b_sum.status', 'SELLABLE')
+                      ->where('b_sum.quantity_on_hand', '>', 0);
+            }, function ($query) {
+                $query->join('batch_stocks as bs_sum', 'bs_sum.batch_id', '=', 'b_sum.id')
+                      ->selectRaw('COALESCE(SUM(bs_sum.quantity), 0)')
+                      ->where('bs_sum.status', 'sellable')
+                      ->where('bs_sum.quantity', '>', 0);
+            })
             ->whereNotIn('b_sum.id', $recalledFromQr);
 
         if ($this->recallTablesExist()) {

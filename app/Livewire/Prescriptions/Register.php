@@ -76,7 +76,7 @@ class Register extends Component
     public function updatedPrescriberSearch(): void
     {
         $term = trim($this->prescriberSearch);
-        if (strlen($term) >= 1) {
+        if (strlen($term) >= 1 && \Illuminate\Support\Facades\Schema::hasTable('prescribers')) {
             $this->prescriberSearchResults = Prescriber::search($term)
                 ->take(8)
                 ->get()
@@ -133,7 +133,12 @@ class Register extends Component
     {
         $this->validate([
             'quickAddName' => ['required', 'string', 'max:255'],
-            'quickAddLicence' => ['nullable', 'string', 'max:64', 'unique:prescribers,licence_number'],
+            'quickAddLicence' => array_filter([
+                'nullable',
+                'string',
+                'max:64',
+                \Illuminate\Support\Facades\Schema::hasTable('prescribers') ? 'unique:prescribers,licence_number' : null,
+            ]),
             'quickAddFacility' => ['nullable', 'string', 'max:255'],
             'quickAddPhone' => ['nullable', 'string', 'max:32'],
         ]);

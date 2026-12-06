@@ -1,14 +1,14 @@
-{{--
+﻿{{--
     New / Edit Medicine Form
     Sections:
-      1 — Product Identification
-      2 — Pharmaceutical Specifications (active ingredients, dosage form, route, therapeutic class)
-      3 — Packaging & Units
-      4 — Classification & Regulatory Control
-      5 — Storage & Shelf Life
-      6 — Pricing  (OW/PM only)
-      7 — Inventory Configuration
-      8 — Clinical & Dispensing Information  (collapsible, hidden for non_drug)
+      1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Product Identification
+      2 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Pharmaceutical Specifications (active ingredients, dosage form, route, therapeutic class)
+      3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Packaging & Units
+      4 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Classification & Regulatory Control
+      5 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Storage & Shelf Life
+      6 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Pricing  (OW/PM only)
+      7 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Inventory Configuration
+      8 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Clinical & Dispensing Information  (collapsible, hidden for non_drug)
       +   First Batch / Batch Table
 --}}
 <div
@@ -20,7 +20,7 @@
     }"
 >
 
-    {{-- ── Page header ─────────────────────────────────────────────────────── --}}
+    {{-- ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Page header ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ --}}
     <div class="card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">
@@ -36,7 +36,7 @@
         </x-ui.button>
     </div>
 
-    {{-- ── Success flash ───────────────────────────────────────────────────── --}}
+    {{-- ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Success flash ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ --}}
     @if (session('message'))
         <div class="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
             <svg class="h-5 w-5 shrink-0 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
@@ -46,7 +46,7 @@
         </div>
     @endif
 
-    {{-- ── Duplicate warning ───────────────────────────────────────────────── --}}
+    {{-- ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Duplicate warning ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ --}}
     @if ($duplicateMessage)
         <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -79,7 +79,7 @@
         </div>
     @endif
 
-    {{-- ── Regulatory notice ───────────────────────────────────────────────── --}}
+    {{-- ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ Regulatory notice ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚ÂÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ --}}
     <div class="flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50/60 px-4 py-3 text-xs text-teal-900">
         <svg class="h-4 w-4 text-teal-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -91,190 +91,18 @@
         $inp = 'mt-1 block w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
                 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition';
         $sel = $inp . ' bg-white';
-        $lbl = 'block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1';
+        $lbl = 'block text-xs font-semibold capitalize tracking-wide text-slate-700 mb-1';
         $sec = 'rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5';
         $hdr = 'flex items-center gap-2 pb-3 border-b border-slate-100';
         $ico = 'h-4 w-4 text-teal-600 shrink-0';
-        $ttl = 'text-sm font-bold uppercase tracking-wider text-slate-800';
+        $ttl = 'text-sm font-bold capitalize tracking-wide text-slate-800';
         $err = 'mt-1 text-xs text-rose-600 block';
     @endphp
 
-    @if (! $isEdit)
-        <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
-            <button type="button" wire:click="$set('registrationMode', 'single')"
-                    class="rounded-lg px-4 py-2 text-xs font-semibold transition {{ $registrationMode === 'single' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                {{ __('catalogue.single_product_mode') }}
-            </button>
-            <button type="button" wire:click="$set('registrationMode', 'multiple')"
-                    class="rounded-lg px-4 py-2 text-xs font-semibold transition {{ $registrationMode === 'multiple' ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
-                {{ __('catalogue.multiple_products_mode') }}
-            </button>
-        </div>
-    @endif
-
-    @if (! $isEdit && $registrationMode === 'multiple')
-        <form wire:submit.prevent="saveMultiple" class="space-y-5" novalidate>
-            <div class="{{ $sec }}">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100">
-                    <div>
-                        <h3 class="{{ $ttl }}">{{ __('catalogue.multi_reg_title') }}</h3>
-                        <p class="text-xs text-slate-400 font-normal mt-0.5">{{ __('catalogue.multi_reg_subtitle') }}</p>
-                    </div>
-                    <button type="button" wire:click="addProductRow"
-                            class="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-100 border border-teal-200 transition self-start">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                        </svg>
-                        {{ __('catalogue.add_product_row') }}
-                    </button>
-                </div>
-
-                @error('multiRows')
-                    <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">{{ $message }}</div>
-                @enderror
-
-                <div class="space-y-4">
-                    @foreach ($multiRows as $idx => $row)
-                        @php
-                            $rowQty   = max(0, (int) ($row['quantity'] ?: 0));
-                            $rowBuy   = max(0, (float) ($row['buying_price'] ?: 0));
-                            $rowSell  = max(0, (float) ($row['selling_price'] ?: 0));
-                            $rowCost  = $rowQty * $rowBuy;
-                            $rowSales = $rowQty * $rowSell;
-                        @endphp
-                        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-4" wire:key="mr-{{ $row['_uid'] ?? $idx }}">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                                <span class="text-xs font-bold uppercase tracking-wider text-teal-800">{{ __('catalogue.product_row_label') }} #{{ $idx + 1 }}</span>
-                                <div class="flex items-center gap-3">
-                                    <select wire:model.live="multiRows.{{ $idx }}.existing_product_id"
-                                            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-teal-500 focus:outline-none">
-                                        <option value="">{{ __('catalogue.new_product_option') }}</option>
-                                        @foreach ($this->existingProducts as $ep)
-                                            <option value="{{ $ep->id }}">{{ $ep->brand ? "{$ep->brand} ({$ep->generic_name})" : $ep->generic_name }}{{ $ep->strength ? " · {$ep->strength}" : '' }}</option>
-                                        @endforeach
-                                    </select>
-                                    @if (count($multiRows) > 1)
-                                        <button type="button" wire:click="removeProductRow({{ $idx }})"
-                                                class="text-xs font-semibold text-rose-600 hover:text-rose-800 transition">
-                                            {{ __('common.remove') }}
-                                        </button>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.brand') }}</label>
-                                    <input type="text" wire:model="multiRows.{{ $idx }}.brand" class="{{ $inp }}" placeholder="e.g. Amoxil">
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.product_code') }}</label>
-                                    <input type="text" wire:model="multiRows.{{ $idx }}.product_code" class="{{ $inp }} font-mono" placeholder="e.g. AMX-500">
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.generic_name') }} <span class="text-rose-500">*</span></label>
-                                    <input type="text" wire:model="multiRows.{{ $idx }}.generic_name" class="{{ $inp }}" placeholder="e.g. Amoxicillin">
-                                    @error("multiRows.{$idx}.generic_name") <span class="{{ $err }}">{{ $message }}</span> @enderror
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.strength') }}</label>
-                                    <input type="text" wire:model="multiRows.{{ $idx }}.strength" class="{{ $inp }}" placeholder="e.g. 500mg">
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.dosage_form') }}</label>
-                                    <input type="text" wire:model="multiRows.{{ $idx }}.dosage_form" class="{{ $inp }}" placeholder="e.g. Capsule">
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.classification') }} <span class="text-rose-500">*</span></label>
-                                    <select wire:model="multiRows.{{ $idx }}.classification" class="{{ $sel }}">
-                                        <option value="otc">OTC</option>
-                                        <option value="rx">Rx</option>
-                                        <option value="controlled">{{ __('catalogue.controlled') }}</option>
-                                        <option value="non_drug">{{ __('catalogue.non_drug') }}</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.category') }} <span class="text-rose-500">*</span></label>
-                                    <select wire:model="multiRows.{{ $idx }}.category_id" class="{{ $sel }}">
-                                        <option value="">— {{ __('common.none') }} —</option>
-                                        @foreach ($categories as $cat)
-                                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error("multiRows.{$idx}.category_id") <span class="{{ $err }}">{{ $message }}</span> @enderror
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.base_unit') }} <span class="text-rose-500">*</span></label>
-                                    <input type="text" wire:model="multiRows.{{ $idx }}.unit" class="{{ $inp }}" placeholder="piece / box">
-                                    @error("multiRows.{$idx}.unit") <span class="{{ $err }}">{{ $message }}</span> @enderror
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-200/70">
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.quantity') }} <span class="text-rose-500">*</span></label>
-                                    <input type="number" min="1" wire:model.live.debounce.200ms="multiRows.{{ $idx }}.quantity" class="{{ $inp }}" placeholder="1">
-                                    @error("multiRows.{$idx}.quantity") <span class="{{ $err }}">{{ $message }}</span> @enderror
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.buying_price') }} (ETB) <span class="text-rose-500">*</span></label>
-                                    <input type="number" step="0.01" min="0.01" wire:model.live.debounce.200ms="multiRows.{{ $idx }}.buying_price" class="{{ $inp }}" placeholder="0.00">
-                                    @error("multiRows.{$idx}.buying_price") <span class="{{ $err }}">{{ $message }}</span> @enderror
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.selling_price') }} (ETB) <span class="text-rose-500">*</span></label>
-                                    <input type="number" step="0.01" min="0.01" wire:model.live.debounce.200ms="multiRows.{{ $idx }}.selling_price" class="{{ $inp }}" placeholder="0.00">
-                                    @error("multiRows.{$idx}.selling_price") <span class="{{ $err }}">{{ $message }}</span> @enderror
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.batch_no') }}</label>
-                                    <input type="text" wire:model="multiRows.{{ $idx }}.batch_no" class="{{ $inp }} font-mono" placeholder="Auto if empty">
-                                </div>
-                                <div>
-                                    <label class="{{ $lbl }}">{{ __('catalogue.expiry_date') }} <span class="text-rose-500">*</span></label>
-                                    <input type="date" wire:model="multiRows.{{ $idx }}.expiry_date" class="{{ $inp }}">
-                                    @error("multiRows.{$idx}.expiry_date") <span class="{{ $err }}">{{ $message }}</span> @enderror
-                                </div>
-                            </div>
-
-                            <div class="flex flex-wrap items-center justify-end gap-4 pt-2 text-xs text-slate-600">
-                                <span>{{ __('catalogue.row_purchase_cost') }}: <strong class="text-slate-900">{{ number_format($rowCost, 2) }} ETB</strong></span>
-                                <span>{{ __('catalogue.row_sales_value') }}: <strong class="text-teal-700">{{ number_format($rowSales, 2) }} ETB</strong></span>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-
-                @php $summary = $this->multiSummary; @endphp
-                <div class="rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
-                    <div class="flex flex-wrap items-center gap-6">
-                        <span class="text-slate-600">{{ __('catalogue.total_products') }}: <strong class="text-sm text-slate-900">{{ number_format($summary['total_products']) }}</strong></span>
-                        <span class="text-slate-600">{{ __('catalogue.total_quantity_label') }}: <strong class="text-sm text-slate-900">{{ number_format($summary['total_quantity']) }}</strong></span>
-                        <span class="text-slate-600">{{ __('catalogue.total_purchase_cost') }}: <strong class="text-sm text-slate-900">{{ number_format($summary['total_purchase_cost'], 2) }} ETB</strong></span>
-                        <span class="text-slate-600">{{ __('catalogue.total_expected_sales_label') }}: <strong class="text-sm text-teal-700">{{ number_format($summary['total_sales_value'], 2) }} ETB</strong></span>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                    <a href="{{ route('catalogue.index') }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
-                        {{ __('common.cancel') }}
-                    </a>
-                    <button type="submit"
-                            wire:loading.attr="disabled"
-                            class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition">
-                        {{ __('catalogue.save_registration') }}
-                    </button>
-                </div>
-            </div>
-        </form>
-    @else
     <form wire:submit.prevent="save" class="space-y-6" novalidate>
 
         {{-- ================================================================ --}}
-        {{-- SECTION 1 — Product Identification                               --}}
+        {{-- SECTION 1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Product Identification                               --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="{{ $hdr }}">
@@ -289,7 +117,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
 
-                {{-- Generic Name (INN) — required --}}
+                {{-- Generic Name (INN) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â required --}}
                 <div>
                     <label class="{{ $lbl }}">{{ __('catalogue.generic_name') }} (INN) <span class="text-rose-500">*</span></label>
                     <input type="text" wire:model.blur="generic_name" autocomplete="off" class="{{ $inp }}"
@@ -306,63 +134,29 @@
                     @error('brand') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- Registration Number (EFDA / National Code) — replaces auto-generated product_code --}}
-                <div class="md:col-span-2">
-                    <label class="{{ $lbl }}">
-                        {{ __('catalogue.registration_number') }}
-                        <span class="ml-1 text-[10px] text-slate-400 font-normal">({{ __('catalogue.registration_number_hint') }})</span>
-                    </label>
-                    <input type="text" wire:model="registration_number" autocomplete="off"
-                           class="{{ $inp }} font-mono"
-                           placeholder="{{ __('catalogue.registration_number_placeholder') }}">
-                    <p class="mt-0.5 text-[10px] text-slate-400">{{ __('catalogue.registration_number_note') }}</p>
+                {{-- Registration Number (EFDA / National Code) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â replaces auto-generated product_code --}}
+                <div>
+                    <label class="{{ $lbl }}">{{ __('catalogue.registration_number') }}</label>
+                    <select wire:model="registration_number" class="{{ $sel }} font-mono">
+                        <option value="">&mdash; {{ __('common.none') }} &mdash;</option>
+                        @foreach (config('efda_codes', []) as $efda)
+                            <option value="{{ $efda['value'] }}">{{ $efda['value'] }} &mdash; {{ $efda['label'] }}</option>
+                        @endforeach
+                    </select>
                     @error('registration_number') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- Product Type — Card Picker --}}
-                <div class="md:col-span-2">
-                    <label class="{{ $lbl }}">{{ __('catalogue.product_type') }}</label>
-                    <div class="mt-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"
-                         x-data="{ selected: @entangle('product_type') }">
-                        @php
-                        $productTypes = [
-                            ['value' => 'medicine',       'label' => __('catalogue.type_medicine'),       'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>',   'color' => 'teal'],
-                            ['value' => 'medical_device', 'label' => __('catalogue.type_medical_device'), 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>',                   'color' => 'blue'],
-                            ['value' => 'supplement',     'label' => __('catalogue.type_supplement'),     'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>',                              'color' => 'amber'],
-                            ['value' => 'cosmetic',       'label' => __('catalogue.type_cosmetic'),       'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>',                                                             'color' => 'pink'],
-                            ['value' => 'other',          'label' => __('catalogue.type_other'),          'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z"/>',                                              'color' => 'slate'],
-                        ];
-                        @endphp
-                        @foreach ($productTypes as $pt)
-                        @php
-                        $activeCls = match($pt['color']) {
-                            'teal'  => 'border-teal-400 bg-teal-50 ring-2 ring-teal-400/40',
-                            'blue'  => 'border-blue-400 bg-blue-50 ring-2 ring-blue-400/40',
-                            'amber' => 'border-amber-400 bg-amber-50 ring-2 ring-amber-400/40',
-                            'pink'  => 'border-pink-400 bg-pink-50 ring-2 ring-pink-400/40',
-                            default => 'border-slate-400 bg-slate-100 ring-2 ring-slate-400/40',
-                        };
-                        $iconCls = match($pt['color']) {
-                            'teal'  => 'text-teal-600',
-                            'blue'  => 'text-blue-600',
-                            'amber' => 'text-amber-600',
-                            'pink'  => 'text-pink-600',
-                            default => 'text-slate-600',
-                        };
-                        @endphp
-                        <button type="button"
-                                wire:click="$set('product_type', '{{ $pt['value'] }}')"
-                                :class="selected === '{{ $pt['value'] }}' ? '{{ $activeCls }}' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'"
-                                class="relative flex flex-col items-center gap-2 rounded-xl border p-3 text-center transition cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-offset-1">
-                            <svg class="h-6 w-6 {{ $iconCls }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                {!! $pt['icon'] !!}
-                            </svg>
-                            <span class="text-[11px] font-semibold text-slate-700 leading-tight">{{ $pt['label'] }}</span>
-                            <span x-show="selected === '{{ $pt['value'] }}'"
-                                  class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-current opacity-80 {{ $iconCls }}"></span>
-                        </button>
-                        @endforeach
-                    </div>
+                {{-- Product Type --}}
+                <div>
+                    <label class="{{ $lbl }}">{{ __('catalogue.product_type') }} <span class="text-rose-500">*</span></label>
+                    <select wire:model="product_type" class="{{ $sel }}">
+                        <option value="medicine">{{ __('catalogue.type_medicine') }}</option>
+                        <option value="medical_device">{{ __('catalogue.type_medical_device') }}</option>
+                        <option value="supplement">{{ __('catalogue.type_supplement') }}</option>
+                        <option value="cosmetic">{{ __('catalogue.type_cosmetic') }}</option>
+                        <option value="other">{{ __('catalogue.type_other') }}</option>
+                    </select>
+                    @error('product_type') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
 
@@ -371,7 +165,7 @@
                     <label class="{{ $lbl }}">{{ __('catalogue.manufacturer') }}</label>
                     @if ($manufacturers->count())
                         <select wire:model="manufacturer_id" class="{{ $sel }}">
-                            <option value="">— {{ __('catalogue.select_or_type_below') }} —</option>
+                            <option value="">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â {{ __('catalogue.select_or_type_below') }} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â</option>
                             @foreach ($manufacturers as $mfr)
                                 <option value="{{ $mfr->id }}">{{ $mfr->name }}{{ $mfr->country ? ' ('.$mfr->country.')' : '' }}</option>
                             @endforeach
@@ -391,7 +185,7 @@
 
                 {{-- Product Image --}}
                 <div class="md:col-span-2">
-                    <label class="{{ $lbl }}">{{ __('catalogue.image') }} <span class="text-slate-400 font-normal text-[10px] ml-1">(JPG · PNG · WEBP · max 2 MB)</span></label>
+                    <label class="{{ $lbl }}">{{ __("catalogue.image") }} <span class="text-slate-400 font-normal text-[10px] ml-1">(JPG &middot; PNG &middot; WEBP &middot; max 2 MB)</span></label>
                     <div class="flex items-start gap-5 mt-1">
                         {{-- Preview --}}
                         <div class="shrink-0">
@@ -417,7 +211,7 @@
                         <div class="flex-1 space-y-2">
                             <input type="file" wire:model="imageFile" accept="image/jpeg,image/png,image/webp"
                                    class="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-teal-700 hover:file:bg-teal-100 transition">
-                            <div wire:loading wire:target="imageFile" class="text-xs text-teal-600 animate-pulse">{{ __('common.uploading') }}…</div>
+                            <div wire:loading wire:target="imageFile" class="text-xs text-teal-600 animate-pulse">{{ __('common.uploading') }}ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦</div>
                             @error('imageFile') <span class="{{ $err }}">{{ $message }}</span> @enderror
                             @if ($currentThumbnailPath && ! $imageFile)
                                 <button type="button" wire:click="removeImage" wire:confirm="{{ __('catalogue.confirm_remove_image') }}"
@@ -436,7 +230,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION 2 — Pharmaceutical Specifications                        --}}
+        {{-- SECTION 2 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Pharmaceutical Specifications                        --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="{{ $hdr }}">
@@ -452,7 +246,7 @@
             {{-- Active Ingredients --}}
             <div class="space-y-3">
                 <div class="flex items-center justify-between">
-                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('catalogue.active_ingredients') }}</label>
+                    <label class="text-xs font-semibold capitalize tracking-wide text-slate-700">{{ __('catalogue.active_ingredients') }}</label>
                     <button type="button" wire:click="addIngredientRow"
                             class="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100 border border-teal-200 transition">
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -533,7 +327,7 @@
                     <label class="{{ $lbl }}">{{ __('catalogue.dosage_form') }}</label>
                     @if ($dosageForms->count())
                         <select wire:model="dosage_form_id" class="{{ $sel }}">
-                            <option value="">— {{ __('catalogue.select_dosage_form') }} —</option>
+                            <option value="">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â {{ __('catalogue.select_dosage_form') }} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â</option>
                             @foreach ($dosageForms as $df)
                                 <option value="{{ $df->id }}">{{ $df->name }}{{ $df->abbreviation ? ' ('.$df->abbreviation.')' : '' }}</option>
                             @endforeach
@@ -544,121 +338,39 @@
                            class="{{ $inp }} {{ $dosageForms->count() ? 'mt-1' : '' }}">
                 </div>
 
-                {{-- Route of Administration --}}
+                {{-- Route of Administration (Primary & Secondary) --}}
                 <div>
                     <label class="{{ $lbl }}">{{ __('catalogue.route_of_administration') }}</label>
                     <select wire:model="route_of_administration_id" class="{{ $sel }}">
-                        <option value="">— {{ __('catalogue.select_route') }} —</option>
+                        <option value="">&mdash; {{ __('catalogue.select_route') }} &mdash;</option>
                         @foreach ($routes as $route)
                             <option value="{{ $route->id }}">{{ $route->name }}{{ $route->abbreviation ? ' ('.$route->abbreviation.')' : '' }}</option>
                         @endforeach
+                        @if ($routes->isEmpty())
+                            @foreach (config('routes_of_administration', []) as $rCfg)
+                                <option value="{{ $rCfg['code'] }}">{{ $rCfg['name'] }}</option>
+                            @endforeach
+                        @endif
                     </select>
                 </div>
 
-                {{-- Therapeutic Class --}}
                 <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.therapeutic_class') }}</label>
-                    <select wire:model="therapeutic_class_id" class="{{ $sel }}">
-                        <option value="">— {{ __('catalogue.select_therapeutic_class') }} —</option>
-                        @foreach ($therapeuticClasses->whereNull('parent_id') as $parent)
-                            <optgroup label="{{ $parent->atc_code ? $parent->atc_code.' — ' : '' }}{{ $parent->name }}">
-                                @foreach ($therapeuticClasses->where('parent_id', $parent->id) as $child)
-                                    <option value="{{ $child->id }}">{{ $child->atc_code ? $child->atc_code.' — ' : '' }}{{ $child->name }}</option>
-                                @endforeach
-                            </optgroup>
+                    <label class="{{ $lbl }}">{{ __('catalogue.route_of_administration') }} #2</label>
+                    <select class="{{ $sel }}">
+                        <option value="">&mdash; {{ __('common.none') }} &mdash;</option>
+                        @foreach (config('routes_of_administration', []) as $rCfg)
+                            <option value="{{ $rCfg['code'] }}">{{ $rCfg['name'] }}</option>
                         @endforeach
                     </select>
                 </div>
 
-                {{-- Registration Number is now in Section 1 — no duplicate here --}}
+
+                {{-- Registration Number is now in Section 1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â no duplicate here --}}
             </div>
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION 3 — Packaging & Units                                    --}}
-        {{-- ================================================================ --}}
-        <div class="{{ $sec }}">
-            <div class="{{ $hdr }}">
-                <svg class="{{ $ico }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7z M9 11h6"/>
-                </svg>
-                <div>
-                    <h3 class="{{ $ttl }}">{{ __('catalogue.section_packaging') }}</h3>
-                    <p class="text-xs text-slate-400 font-normal mt-0.5">{{ __('catalogue.section_packaging_sub') }}</p>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
-                {{-- Pack Size --}}
-                <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.pack_size') }}</label>
-                    <input type="text" wire:model="pack_size" placeholder="e.g. 10×10, 100 mL" class="{{ $inp }}">
-                </div>
-                {{-- Base Unit --}}
-                <div>
-                    <label class="{{ $lbl }}">
-                        {{ __('catalogue.base_unit') }} <span class="text-rose-500">*</span>
-                        @if ($this->unitIsLocked)
-                            <span class="ml-1 text-[10px] font-normal text-amber-600">🔒 {{ __('catalogue.locked') }}</span>
-                        @endif
-                    </label>
-                    <input type="text" wire:model="unit"
-                           placeholder="e.g. tablet, vial, mL"
-                           class="{{ $inp }} {{ $this->unitIsLocked ? 'bg-slate-100 cursor-not-allowed text-slate-500' : '' }}"
-                           @if($this->unitIsLocked) readonly @endif>
-                    @if ($this->unitIsLocked)
-                        <p class="mt-0.5 text-[10px] text-amber-600">{{ __('catalogue.base_unit_locked') }}</p>
-                    @endif
-                    @error('unit') <span class="{{ $err }}">{{ $message }}</span> @enderror
-                </div>
-                {{-- Loose Sale --}}
-                <div class="flex items-end pb-1">
-                    <label class="inline-flex items-start gap-2.5 cursor-pointer">
-                        <input type="checkbox" wire:model="loose_allowed"
-                               class="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
-                        <span class="text-sm font-medium text-slate-700">{{ __('catalogue.allow_loose_sales') }}</span>
-                    </label>
-                </div>
-            </div>
-
-            {{-- Alternative Packaging Units --}}
-            <div class="space-y-3 pt-2 border-t border-slate-100">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('catalogue.alternative_units') }}</p>
-                        <p class="text-[10px] text-slate-400 mt-0.5">{{ __('catalogue.alternative_units_example') }}</p>
-                    </div>
-                    <button type="button" wire:click="addUnitRow"
-                            class="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700 hover:bg-teal-100 border border-teal-200 transition">
-                        + {{ __('catalogue.add_unit') }}
-                    </button>
-                </div>
-                @forelse ($units as $index => $u)
-                    <div class="flex items-center gap-3" wire:key="unit-{{ $index }}">
-                        <input type="text" wire:model="units.{{ $index }}.name"
-                               placeholder="{{ __('catalogue.unit_name') }} (e.g. Box)"
-                               class="flex-1 rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                        <span class="text-slate-400 text-xs shrink-0">=</span>
-                        <input type="number" wire:model="units.{{ $index }}.factor"
-                               placeholder="{{ __('catalogue.factor_to_base') }}"
-                               min="1"
-                               class="w-24 rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                        <span class="text-slate-500 text-xs shrink-0 font-medium">{{ $unit ?: 'unit' }}</span>
-                        <button type="button" wire:click="removeUnitRow({{ $index }})"
-                                class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition shrink-0">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                        </button>
-                    </div>
-                @empty
-                    <p class="text-xs text-slate-400 italic py-1">{{ __('catalogue.no_alternative_units') }}</p>
-                @endforelse
-            </div>
-        </div>
-
-        {{-- ================================================================ --}}
-        {{-- SECTION 4 — Classification & Regulatory Control                  --}}
+        {{-- SECTION 3 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Packaging & Units                                    --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="{{ $hdr }}">
@@ -672,62 +384,16 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                {{-- Classification — Card Picker --}}
-                <div class="md:col-span-2">
+                {{-- Classification ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Card Picker --}}
+                {{-- Classification Dropdown --}}
+                <div>
                     <label class="{{ $lbl }}">{{ __('catalogue.classification') }} <span class="text-rose-500">*</span></label>
-                    <div class="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-3"
-                         x-data="{ selected: @entangle('classification') }">
-                        @php
-                        $classOptions = [
-                            [
-                                'value' => 'otc',
-                                'label' => 'OTC',
-                                'sub'   => __('catalogue.classification_otc'),
-                                'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>',
-                                'active_cls' => 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-400/40',
-                                'icon_cls'   => 'text-emerald-600',
-                            ],
-                            [
-                                'value' => 'rx',
-                                'label' => 'Rx',
-                                'sub'   => __('catalogue.classification_rx'),
-                                'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>',
-                                'active_cls' => 'border-blue-400 bg-blue-50 ring-2 ring-blue-400/40',
-                                'icon_cls'   => 'text-blue-600',
-                            ],
-                            [
-                                'value' => 'controlled',
-                                'label' => __('catalogue.controlled'),
-                                'sub'   => __('catalogue.classification_controlled'),
-                                'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>',
-                                'active_cls' => 'border-rose-400 bg-rose-50 ring-2 ring-rose-400/40',
-                                'icon_cls'   => 'text-rose-600',
-                            ],
-                            [
-                                'value' => 'non_drug',
-                                'label' => __('catalogue.non_drug'),
-                                'sub'   => __('catalogue.classification_non_drug'),
-                                'icon'  => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>',
-                                'active_cls' => 'border-slate-400 bg-slate-100 ring-2 ring-slate-400/40',
-                                'icon_cls'   => 'text-slate-600',
-                            ],
-                        ];
-                        @endphp
-                        @foreach ($classOptions as $co)
-                        <button type="button"
-                                wire:click="$set('classification', '{{ $co['value'] }}')"
-                                :class="selected === '{{ $co['value'] }}' ? '{{ $co['active_cls'] }}' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'"
-                                class="relative flex flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-offset-1">
-                            <svg class="h-6 w-6 {{ $co['icon_cls'] }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                {!! $co['icon'] !!}
-                            </svg>
-                            <span class="text-sm font-bold text-slate-900">{{ $co['label'] }}</span>
-                            <span class="text-[10px] text-slate-500 leading-tight">{{ $co['sub'] }}</span>
-                            <span x-show="selected === '{{ $co['value'] }}'"
-                                  class="absolute top-2 right-2 h-2.5 w-2.5 rounded-full {{ $co['icon_cls'] }} opacity-80"></span>
-                        </button>
-                        @endforeach
-                    </div>
+                    <select wire:model.live="classification" class="{{ $sel }}">
+                        <option value="rx">Rx &mdash; {{ __('catalogue.classification_rx') }}</option>
+                        <option value="otc">OTC &mdash; {{ __('catalogue.classification_otc') }}</option>
+                        <option value="controlled">{{ __('catalogue.controlled') }} &mdash; {{ __('catalogue.classification_controlled') }}</option>
+                        <option value="non_drug">{{ __('catalogue.non_drug') }} &mdash; {{ __('catalogue.classification_non_drug') }}</option>
+                    </select>
                     @error('classification') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
 
@@ -738,7 +404,7 @@
                         <option value="">{{ __('common.none') }}</option>
                         @foreach ($categories as $cat)
                             <option value="{{ $cat->id }}">
-                                {{ $cat->parent ? $cat->parent->name.' › ' : '' }}{{ $cat->name }}
+                                {{ $cat->parent ? $cat->parent->name.' ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Âº ' : '' }}{{ $cat->name }}
                             </option>
                         @endforeach
                     </select>
@@ -783,7 +449,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION 5 — Storage & Shelf Life                                 --}}
+        {{-- SECTION 5 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Storage & Shelf Life                                 --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="{{ $hdr }}">
@@ -798,8 +464,14 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                 <div>
-                    <label class="{{ $lbl }}">{{ __('catalogue.storage_condition') }}</label>
-                    <input type="text" wire:model="storage_condition" placeholder="e.g. Store below 25°C, away from light" class="{{ $inp }}">
+                    <label class="{{ $lbl }}">{{ __('catalogue.storage_condition') }} <span class="text-rose-500">*</span></label>
+                    <select wire:model="storage_condition" class="{{ $sel }}">
+                        <option value="">&mdash; {{ __('common.none') }} &mdash;</option>
+                        <option value="room_temperature">Room Temperature (15â€“25Â°C)</option>
+                        <option value="cold_chain">Cold Chain (Fridge 2â€“8Â°C)</option>
+                        <option value="protect_from_sunlight">Protect from Sunlight</option>
+                    </select>
+                    @error('storage_condition') <span class="{{ $err }}">{{ $message }}</span> @enderror
                 </div>
                 <div>
                     <label class="{{ $lbl }}">{{ __('catalogue.min_shelf_life_days') }}</label>
@@ -810,12 +482,6 @@
                     </div>
                     <p class="mt-0.5 text-[10px] text-slate-400">{{ __('catalogue.min_shelf_life_note') }}</p>
                 </div>
-                <div class="md:col-span-2">
-                    <label class="{{ $lbl }}">{{ __('catalogue.special_storage_instructions') }}</label>
-                    <textarea wire:model="special_storage_instructions" rows="2" class="{{ $inp }}"
-                              placeholder="{{ __('catalogue.special_storage_placeholder') }}"></textarea>
-                </div>
-            </div>
 
             {{-- Cold-chain toggle --}}
             <div class="flex items-start gap-3 rounded-xl border {{ $is_cold_chain ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-slate-50' }} p-4 transition">
@@ -838,7 +504,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION 6 — Pricing  (OW/PM only)                               --}}
+        {{-- SECTION 6 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Pricing  (OW/PM only)                               --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="{{ $hdr }}">
@@ -851,7 +517,18 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4">
+                {{-- Purchase / Buying Price --}}
+                <div>
+                    <label class="{{ $lbl }}">{{ __('catalogue.buying_price') }} (ETB)</label>
+                    <div class="mt-1 relative">
+                        <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 text-xs font-semibold pointer-events-none">ETB</span>
+                        <input type="number" step="0.01" min="0.01" wire:model.live="first_batch_buying_price"
+                               placeholder="0.00"
+                               class="{{ $inp }} pl-10">
+                    </div>
+                    @error('first_batch_buying_price') <span class="{{ $err }}">{{ $message }}</span> @enderror
+                </div>
                 {{-- Selling Price --}}
                 <div>
                     <label class="{{ $lbl }}">{{ __('catalogue.selling_price_per_unit') }}</label>
@@ -894,7 +571,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION 7 — Inventory Configuration (tracking toggles)          --}}
+        {{-- SECTION 7 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Inventory Configuration (tracking toggles)          --}}
         {{-- ================================================================ --}}
         <div class="{{ $sec }}">
             <div class="{{ $hdr }}">
@@ -937,7 +614,7 @@
         </div>
 
         {{-- ================================================================ --}}
-        {{-- SECTION 8 — Clinical & Dispensing Information  (collapsible)     --}}
+        {{-- SECTION 8 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Clinical & Dispensing Information  (collapsible)     --}}
         {{-- ================================================================ --}}
         @if ($classification !== 'non_drug')
         <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
@@ -1014,7 +691,7 @@
         @endif
 
         {{-- ================================================================ --}}
-        {{-- POST-REGISTRATION — Receive Opening Stock CTA                    --}}
+        {{-- POST-REGISTRATION ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Receive Opening Stock CTA                    --}}
         {{-- (shown on Add screen in place of the removed first-batch section) --}}
         {{-- ================================================================ --}}
         @if (! $isEdit)
@@ -1043,7 +720,7 @@
         @endif
 
         {{-- ================================================================ --}}
-        {{-- SECTION 9b — Batch Table (Edit screen)                           --}}
+        {{-- SECTION 9b ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Batch Table (Edit screen)                           --}}
         {{-- ================================================================ --}}
         @if ($isEdit)
         <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
@@ -1064,7 +741,7 @@
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-xs">
-                    <thead class="bg-slate-50/75 text-slate-500 font-semibold uppercase tracking-wider">
+                    <thead class="bg-slate-50/75 text-slate-500 font-semibold capitalize tracking-wide">
                         <tr>
                             <th class="px-4 py-2.5 text-left">{{ __('catalogue.batch_no') }}</th>
                             <th class="px-4 py-2.5 text-left">{{ __('catalogue.mfg_date') }}</th>
@@ -1086,9 +763,9 @@
                             @endphp
                             <tr class="hover:bg-slate-50/60 {{ $isExp ? 'opacity-60' : '' }}">
                                 <td class="px-4 py-2 font-mono font-semibold text-slate-900">{{ $eb->batch_no }}</td>
-                                <td class="px-4 py-2 text-slate-600">{{ $eb->manufacturing_date?->format('Y-m-d') ?? '—' }}</td>
+                                <td class="px-4 py-2 text-slate-600">{{ $eb->manufacturing_date?->format('Y-m-d') ?? 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â' }}</td>
                                 <td class="px-4 py-2">
-                                    <span class="{{ $isExp ? 'text-rose-600 font-semibold' : 'text-slate-700' }}">{{ $exp ?? '—' }}</span>
+                                    <span class="{{ $isExp ? 'text-rose-600 font-semibold' : 'text-slate-700' }}">{{ $exp ?? 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â' }}</span>
                                     @if ($isExp) <span class="ml-1 text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-bold">EXPIRED</span> @endif
                                 </td>
                                 <td class="px-4 py-2 text-right font-semibold font-mono {{ ((int)$eb->quantity_on_hand) === 0 ? 'text-slate-400' : 'text-slate-900' }}">
@@ -1105,7 +782,7 @@
                                 </td>
                                 @if ($canManage)
                                     <td class="px-4 py-2 text-right font-mono text-slate-600">
-                                        {{ $eb->unit_cost ? number_format($eb->unit_cost / 100, 2).' ETB' : '—' }}
+                                        {{ $eb->unit_cost ? number_format($eb->unit_cost / 100, 2).' ETB' : 'ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â' }}
                                     </td>
                                 @endif
                             </tr>
@@ -1149,5 +826,4 @@
             </div>
         </div>
     </form>
-    @endif
 </div>

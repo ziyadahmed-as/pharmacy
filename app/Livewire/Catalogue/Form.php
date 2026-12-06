@@ -69,7 +69,7 @@ class Form extends Component
     public string $strength_unit = '';
     public string $dosage_form = '';
     public ?int $dosage_form_id = null;
-    public ?int $route_of_administration_id = null;
+    public int|string|null $route_of_administration_id = null;
     public ?int $therapeutic_class_id = null;
 
     /**
@@ -216,8 +216,7 @@ class Form extends Component
         $this->sellingPriceEffective = now()->format('Y-m-d\TH:i');
 
         if (! $product || ! $product->exists) {
-            $this->registrationMode = 'multiple';
-            $this->multiRows = [$this->emptyMultiRow()];
+            $this->registrationMode = 'single';
 
             return;
         }
@@ -946,7 +945,6 @@ class Form extends Component
                             'product_code'            => trim((string) ($row['product_code'] ?? '')) ?: null,
                             'generic_name'            => trim((string) ($row['generic_name'] ?? '')),
                             'product_type'            => (string) ($row['product_type'] ?? 'medicine'),
-                            'barcode'                 => trim((string) ($row['barcode'] ?? '')) ?: null,
                             'manufacturer'            => trim((string) ($row['manufacturer'] ?? '')) ?: null,
                             'description'             => trim((string) ($row['description'] ?? '')) ?: null,
                             'ingredients'             => $row['ingredients'] ?? [],
@@ -954,8 +952,6 @@ class Form extends Component
                             'strength_unit'           => trim((string) ($row['strength_unit'] ?? '')) ?: null,
                             'dosage_form'             => $dosageForm,
                             'route_of_administration' => trim((string) ($row['route_of_administration'] ?? '')) ?: null,
-                            'therapeutic_class'       => trim((string) ($row['therapeutic_class'] ?? '')) ?: null,
-                            'atc_code'                => trim((string) ($row['atc_code'] ?? '')) ?: null,
                             'registration_number'     => trim((string) ($row['registration_number'] ?? '')) ?: null,
                             'pack_size'               => trim((string) ($row['pack_size'] ?? '')) ?: null,
                             'unit'                    => trim((string) ($row['unit'] ?? 'piece')),
@@ -968,9 +964,6 @@ class Form extends Component
                             'min_shelf_life_days'     => is_numeric($row['min_shelf_life_days'] ?? null) ? (int) $row['min_shelf_life_days'] : null,
                             'storage_instructions'    => trim((string) ($row['storage_instructions'] ?? '')) ?: null,
                             'requires_cold_chain'     => (bool) ($row['requires_cold_chain'] ?? false),
-                            'min_level'               => is_numeric($row['min_level'] ?? null) ? (int) $row['min_level'] : 0,
-                            'reorder_level'           => is_numeric($row['reorder_level'] ?? null) ? (int) $row['reorder_level'] : 0,
-                            'max_level'               => is_numeric($row['max_level'] ?? null) ? (int) $row['max_level'] : 0,
                             'track_inventory'         => (bool) ($row['track_inventory'] ?? true),
                             'batch_tracking_enabled'  => (bool) ($row['batch_tracking_enabled'] ?? true),
                             'expiry_tracking_enabled' => (bool) ($row['expiry_tracking_enabled'] ?? true),
@@ -1021,7 +1014,6 @@ class Form extends Component
             'brand'                   => '',
             'product_code'            => '',
             'product_type'            => 'medicine',
-            'barcode'                 => '',
             'manufacturer'            => '',
             'description'             => '',
             // Section 2: Pharmaceutical Specifications
@@ -1031,8 +1023,6 @@ class Form extends Component
             'dosage_form'             => '',
             'dosage_form_custom'      => '',
             'route_of_administration' => '',
-            'therapeutic_class'       => '',
-            'atc_code'                => '',
             'registration_number'     => '',
             // Section 3: Packaging & Units
             'pack_size'               => '',
@@ -1052,10 +1042,7 @@ class Form extends Component
             'selling_price'           => '',
             'selling_price_effective' => now()->format('Y-m-d\TH:i'),
             'selling_price_reason'    => '',
-            // Section 7: Stock Levels & Tracking
-            'min_level'               => '',
-            'reorder_level'           => '',
-            'max_level'               => '',
+            // Section 7: Inventory Tracking (stock levels removed)
             'track_inventory'         => true,
             'batch_tracking_enabled'  => true,
             'expiry_tracking_enabled' => true,

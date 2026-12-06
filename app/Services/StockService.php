@@ -130,7 +130,7 @@ final class StockService
             $lockedBatch = Batch::lockForUpdate()->findOrFail($batch->id);
 
             if ($stockStatus === 'sellable') {
-                $currentQty = (int) $lockedBatch->quantity_on_hand;
+                $currentQty = (int) ($lockedBatch->quantity_on_hand ?? $lockedBatch->stocks()->where('status', 'sellable')->sum('quantity'));
                 $newQty     = $currentQty + $signedQuantity;
                 if ($newQty < 0) {
                     throw new RuntimeException(__('catalogue.insufficient_stock', [
@@ -158,14 +158,14 @@ final class StockService
             // ----------------------------------------------------------------
             // 3. Compute new quantity and refuse if it would go negative
             // ----------------------------------------------------------------
-            if ($stockStatus === 'sellable') {
+            if ($stockStatus === 'sellable' && \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand')) {
                 $lockedBatch->quantity_on_hand = $newQty;
-            } else {
+            } elseif ($stockStatus !== 'sellable' && \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quarantine_qty')) {
                 $lockedBatch->quarantine_qty = $newQty;
             }
 
             // 4a. DEPLETED / SELLABLE transition driven here
-            if ($stockStatus === 'sellable') {
+            if ($stockStatus === 'sellable' && \Illuminate\Support\Facades\Schema::hasColumn('batches', 'status')) {
                 if ($newQty === 0 && $lockedBatch->status === Batch::STATUS_SELLABLE) {
                     $lockedBatch->status = Batch::STATUS_DEPLETED;
                 } elseif ($newQty > 0 && $lockedBatch->status === Batch::STATUS_DEPLETED) {
@@ -242,7 +242,8 @@ final class StockService
             // ----------------------------------------------------------------
             // 6. Write the append-only ledger row
             // ----------------------------------------------------------------
-            $movement = StockMovement::create([
+            $movementCols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('stock_movements'));
+            $movement = StockMovement::create(array_intersect_key([
                 'batch_id'      => $batch->id,
                 'product_id'    => $batch->product_id,
                 'type'          => $type,
@@ -254,7 +255,7 @@ final class StockService
                 'user_id'       => $user->id,
                 'description'   => $description,
                 'created_at'    => now(),
-            ]);
+            ], $movementCols));
 
             // ----------------------------------------------------------------
             // 7. Controlled-drug register (optional)

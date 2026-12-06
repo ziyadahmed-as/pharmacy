@@ -53,22 +53,25 @@ class ConfirmStockReceipt
 
         return DB::transaction(function () use ($receipt, $actor) {
             foreach ($receipt->lines as $line) {
+                $batchCols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('batches'));
+                $batchValues = array_intersect_key([
+                    'manufacturing_date' => $line->manufacturing_date,
+                    'expiry_date'        => $line->expiry_date,
+                    'unit_cost'          => $line->unit_cost,
+                    'supplier_name'      => $receipt->supplier_name,
+                    'delivery_note_no'   => $receipt->delivery_note_no,
+                    'registered_by'      => $actor->id,
+                    'registered_at'      => now(),
+                    'status'             => \App\Models\Batch::STATUS_SELLABLE,
+                ], $batchCols);
+
                 // A2: If batch exists, get it or create it
                 $batch = Batch::firstOrCreate(
                     [
                         'product_id' => $line->product_id,
                         'batch_no'   => $line->batch_no,
                     ],
-                    [
-                        'manufacturing_date' => $line->manufacturing_date,
-                        'expiry_date'        => $line->expiry_date,
-                        'unit_cost'          => $line->unit_cost,
-                        'supplier_name'      => $receipt->supplier_name,
-                        'delivery_note_no'   => $receipt->delivery_note_no,
-                        'registered_by'      => $actor->id,
-                        'registered_at'      => now(),
-                        'status'             => \App\Models\Batch::STATUS_SELLABLE,
-                    ]
+                    $batchValues
                 );
 
                 // Damaged quantities go to quarantine, good to sellable (AC-06)

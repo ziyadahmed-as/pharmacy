@@ -36,7 +36,7 @@
     {{-- Dropzone --}}
     <div @dragover.prevent="over = true"
          @dragleave="over = false"
-         @drop.prevent="over = false; if (dragging) { pick(dragging); dragging = null; }"
+         @drop.prevent="over = false; const v = dragging || $event.dataTransfer.getData('text/plain'); if (v) { pick(v); } dragging = null;"
          :class="over ? 'border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20' : 'border-slate-300 bg-slate-50/70'"
          class="rounded-xl border-2 border-dashed p-3 transition flex items-center justify-between gap-3">
         <template x-if="selectedOption">
@@ -51,33 +51,25 @@
         <template x-if="!selectedOption">
             <span class="text-xs text-slate-400 italic">{{ $placeholder }}</span>
         </template>
-        <button type="button" x-show="selected" @click="pick('')" class="text-xs font-semibold text-rose-600 hover:text-rose-800 shrink-0">
-            {{ __('common.cancel') }}
+        <button type="button" x-show="selected" @click="pick('')" class="text-xs font-bold text-rose-600 hover:text-rose-800 shrink-0 px-1.5" title="Remove">
+            &times;
         </button>
     </div>
 
-    @if ($searchable)
-        <input type="search" x-model="search" placeholder="{{ __('common.search') }}..." class="form-input text-xs py-1.5">
-    @endif
-
     {{-- Draggable Options --}}
     <div class="max-h-40 overflow-y-auto flex flex-wrap gap-1.5 p-2 rounded-xl border border-slate-200 bg-white">
-        <template x-for="opt in filtered" :key="opt.value">
-            <button type="button"
-                    draggable="true"
-                    @dragstart="dragging = opt.value"
-                    @dragend="dragging = null"
-                    @click="pick(opt.value)"
-                    :class="selected === opt.value
-                        ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-brand-400 hover:bg-brand-50/40'"
-                    class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-grab active:cursor-grabbing transition">
+        <template x-for="opt in options" :key="opt.value">
+            <div draggable="true"
+                 @dragstart="dragging = opt.value; $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', opt.value)"
+                 @dragend="dragging = null"
+                 :class="selected === opt.value
+                     ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-brand-400 hover:bg-brand-50/40'"
+                 class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-grab active:cursor-grabbing transition select-none">
+                <span class="opacity-50">⋮⋮</span>
                 <span class="font-mono text-[11px] font-bold" x-text="opt.value"></span>
                 <span x-text="opt.label"></span>
-            </button>
-        </template>
-        <template x-if="filtered.length === 0">
-            <span class="text-xs text-slate-400 py-1 px-2">{{ __('common.none') }}</span>
+            </div>
         </template>
     </div>
 </div>

@@ -339,16 +339,30 @@ class Index extends Component
         if ($hasQtyCol) {
             $cutoff90 = now()->addDays(90)->toDateString();
 
-            $agg = DB::table('batches as b')
-                ->join('products as p', 'p.id', '=', 'b.product_id')
-                ->where('p.is_active', true)
-                ->selectRaw(
-                    'COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? THEN b.quantity_on_hand ELSE 0 END), 0) as total_left_units,
-                     COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? AND b.expiry_date <= ? THEN b.quantity_on_hand ELSE 0 END), 0) as expiring_90_units,
-                     COALESCE(SUM(CASE WHEN b.expiry_date <= ? THEN b.quantity_on_hand + b.quarantine_qty ELSE b.quarantine_qty END), 0) as expired_quarantine_units',
-                    [Batch::STATUS_SELLABLE, $today, Batch::STATUS_SELLABLE, $today, $cutoff90, $today]
-                )
-                ->first();
+            if (\Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand')) {
+                $agg = DB::table('batches as b')
+                    ->join('products as p', 'p.id', '=', 'b.product_id')
+                    ->where('p.is_active', true)
+                    ->selectRaw(
+                        'COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? THEN b.quantity_on_hand ELSE 0 END), 0) as total_left_units,
+                         COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? AND b.expiry_date <= ? THEN b.quantity_on_hand ELSE 0 END), 0) as expiring_90_units,
+                         COALESCE(SUM(CASE WHEN b.expiry_date <= ? THEN b.quantity_on_hand + b.quarantine_qty ELSE b.quarantine_qty END), 0) as expired_quarantine_units',
+                        [Batch::STATUS_SELLABLE, $today, Batch::STATUS_SELLABLE, $today, $cutoff90, $today]
+                    )
+                    ->first();
+            } else {
+                $agg = DB::table('batches as b')
+                    ->join('products as p', 'p.id', '=', 'b.product_id')
+                    ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
+                    ->where('p.is_active', true)
+                    ->selectRaw(
+                        "COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? THEN bs.quantity ELSE 0 END), 0) as total_left_units,
+                         COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? AND b.expiry_date <= ? THEN bs.quantity ELSE 0 END), 0) as expiring_90_units,
+                         COALESCE(SUM(CASE WHEN b.expiry_date <= ? OR bs.status = 'quarantine' THEN bs.quantity ELSE 0 END), 0) as expired_quarantine_units",
+                        [$today, $today, $cutoff90, $today]
+                    )
+                    ->first();
+            }
 
             $summary['total_left_units'] = (int) ($agg->total_left_units ?? 0);
             $summary['expiring_90_units'] = (int) ($agg->expiring_90_units ?? 0);

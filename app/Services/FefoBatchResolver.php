@@ -50,11 +50,19 @@ class FefoBatchResolver
 
         $recalledBatchIds = $recalledBatchIds->unique()->all();
 
+        $hasBatchCols = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand')
+            && \Illuminate\Support\Facades\Schema::hasColumn('batches', 'status');
+
         return Batch::query()
             ->where('product_id', $product->id)
             ->where('expiry_date', '>', now())
-            ->where('quantity_on_hand', '>', 0)        // SSOT: sellable qty
-            ->where('status', Batch::STATUS_SELLABLE)
+            ->when($hasBatchCols, function ($q) {
+                $q->where('quantity_on_hand', '>', 0)
+                  ->where('status', Batch::STATUS_SELLABLE);
+            }, function ($q) {
+                $q->whereHas('stocks', fn ($sq) => $sq->where('status', 'sellable')->where('quantity', '>', 0))
+                  ->with(['stocks' => fn ($sq) => $sq->where('status', 'sellable')]);
+            })
             ->whereNotIn('id', $recalledBatchIds)
             ->orderBy('expiry_date', 'asc')
             ->orderBy('id', 'asc')
@@ -101,7 +109,7 @@ class FefoBatchResolver
             // Guard check
             SellabilityGuard::check($product, $batch, $requestedQuantity, $user, 'sell');
 
-            $availableSellable = (int) $batch->quantity_on_hand;   // SSOT
+            $availableSellable = (int) ($batch->quantity_on_hand ?? $batch->stocks()->where('status', 'sellable')->sum('quantity'));
             if ($availableSellable < $requestedQuantity) {
                 throw new InsufficientStockException(__('sales.insufficient_batch_stock', [
                     'batch' => $batch->batch_no,
@@ -141,7 +149,7 @@ class FefoBatchResolver
         $eligibleBatches = self::getEligibleBatches($product);
         $totalAvailable = 0;
         foreach ($eligibleBatches as $b) {
-            $totalAvailable += (int) $b->quantity_on_hand;   // SSOT
+            $totalAvailable += (int) ($b->quantity_on_hand ?? $b->stocks()->where('status', 'sellable')->sum('quantity'));
         }
 
         if ($totalAvailable < $requestedQuantity) {

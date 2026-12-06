@@ -65,12 +65,12 @@
             box-shadow: 0 0 0 3px rgba(70, 95, 255, 0.12) !important;
             outline: none !important;
         }
-        .form-label { display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #344054; margin-bottom: 0.375rem; }
+        .form-label { display: block; font-size: 0.75rem; font-weight: 600; text-transform: capitalize; letter-spacing: 0.02em; color: #344054; margin-bottom: 0.375rem; }
         .form-input, .form-select, .form-textarea { width: 100%; border-radius: 0.625rem; border: 1px solid #d0d5dd; background-color: #ffffff; padding: 0.5rem 0.75rem; font-size: 0.875rem; color: #101828; transition: border-color 150ms, box-shadow 150ms; }
         .form-input:disabled, .form-select:disabled { background-color: #f9fafb; color: #667085; cursor: not-allowed; }
         .form-error { margin-top: 0.25rem; font-size: 0.75rem; font-weight: 500; color: #d92d20; }
         /* Standardized TailAdmin Data Tables */
-        table thead th { background-color: #f9fafb; color: #475467; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e4e7ec; }
+        table thead th { background-color: #f9fafb; color: #475467; font-size: 0.75rem; font-weight: 600; text-transform: capitalize; letter-spacing: 0.02em; border-bottom: 1px solid #e4e7ec; }
         table tbody tr { transition: background-color 150ms ease; }
         table tbody tr:hover { background-color: #f9fafb; }
         table tbody td { border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
