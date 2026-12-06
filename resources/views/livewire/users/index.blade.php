@@ -5,10 +5,10 @@
             <p class="mt-1 text-sm text-slate-500">System user accounts and access administration</p>
         </div>
         @if ($canManage)
-            <button type="button" wire:click="open('create')" class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition">
+            <x-ui.button type="button" wire:click="open('create')" variant="primary">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 {{ __('users.create') }}
-            </button>
+            </x-ui.button>
         @endif
     </div>
 
@@ -53,6 +53,7 @@
                     <tr>
                         <th class="px-5 py-3.5 text-left">{{ __('users.username') }}</th>
                         <th class="px-5 py-3.5 text-left">{{ __('common.name') }}</th>
+                        <th class="px-5 py-3.5 text-left">{{ __('common.email') ?? 'Email' }}</th>
                         <th class="px-5 py-3.5 text-left">{{ __('users.roles') }}</th>
                         <th class="px-5 py-3.5 text-left">{{ __('common.status') }}</th>
                         <th class="px-5 py-3.5 text-right">{{ __('common.actions') }}</th>
@@ -63,6 +64,7 @@
                         <tr wire:key="u-{{ $u->id }}" class="hover:bg-slate-50/70 transition">
                             <td class="px-5 py-3.5 font-mono font-semibold text-slate-900">{{ $u->username }}</td>
                             <td class="px-5 py-3.5 text-slate-700 font-medium">{{ $u->name }}</td>
+                            <td class="px-5 py-3.5 text-slate-500 text-xs">{{ $u->email ?: '—' }}</td>
                             <td class="px-5 py-3.5 text-slate-600 text-xs">
                                 <span class="inline-flex flex-wrap gap-1">
                                     {{ collect($u->roleEnums())->map(fn ($r) => $r->label())->join(', ') ?: '—' }}
@@ -80,27 +82,29 @@
                                     <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">{{ __('users.waiting') }}</span>
                                 @endif
                             </td>
-                            <td class="space-x-3 px-5 py-3.5 text-right text-xs whitespace-nowrap">
-                                @if ($canManage && ! in_array($u->id, $waiting) && $u->status !== 'pending_approval')
-                                    <button type="button" class="text-teal-700 hover:text-teal-900 font-semibold transition" wire:click="open('roles', {{ $u->id }})">{{ __('users.edit_roles') }}</button>
-                                    @if ($u->is_active && $u->id !== auth()->id())
-                                        <button type="button" class="text-rose-600 hover:text-rose-800 font-medium transition" wire:click="open('deactivate', {{ $u->id }})">{{ __('users.deactivate') }}</button>
+                            <td class="px-5 py-3.5 text-right text-xs whitespace-nowrap">
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    @if ($canManage && ! in_array($u->id, $waiting) && $u->status !== 'pending_approval')
+                                        <x-ui.button type="button" variant="edit" size="sm" wire:click="open('roles', {{ $u->id }})">{{ __('users.edit_roles') }}</x-ui.button>
+                                        @if ($u->is_active && $u->id !== auth()->id())
+                                            <x-ui.button type="button" variant="danger" size="sm" wire:click="open('deactivate', {{ $u->id }})">{{ __('users.deactivate') }}</x-ui.button>
+                                        @endif
+                                        @if (! $u->is_active)
+                                            <x-ui.button type="button" variant="success" size="sm" wire:click="open('reactivate', {{ $u->id }})">{{ __('users.reactivate') }}</x-ui.button>
+                                        @endif
                                     @endif
-                                    @if (! $u->is_active)
-                                        <button type="button" class="text-emerald-700 hover:text-emerald-900 font-semibold transition" wire:click="open('reactivate', {{ $u->id }})">{{ __('users.reactivate') }}</button>
+                                    @if ($canRecover && $u->id !== auth()->id() && $u->is_active)
+                                        @if ($u->isLocked())
+                                            <x-ui.button type="button" variant="warning" size="sm" wire:click="open('unlock', {{ $u->id }})">{{ __('users.unlock') }}</x-ui.button>
+                                        @endif
+                                        <x-ui.button type="button" variant="utility" size="sm" wire:click="open('reset', {{ $u->id }})">{{ __('users.reset_password') }}</x-ui.button>
                                     @endif
-                                @endif
-                                @if ($canRecover && $u->id !== auth()->id() && $u->is_active)
-                                    @if ($u->isLocked())
-                                        <button type="button" class="text-amber-700 hover:text-amber-900 font-semibold transition" wire:click="open('unlock', {{ $u->id }})">{{ __('users.unlock') }}</button>
-                                    @endif
-                                    <button type="button" class="text-slate-600 hover:text-slate-900 font-medium transition" wire:click="open('reset', {{ $u->id }})">{{ __('users.reset_password') }}</button>
-                                @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-slate-400 italic">{{ __('common.no_results') }}</td>
+                            <td colspan="6" class="px-6 py-12 text-center text-slate-400 italic">{{ __('common.no_results') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -137,6 +141,11 @@
                             <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('users.username') }}</label>
                             <input id="username" wire:model="username" class="mt-1 w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
                             @error('username') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('common.email') ?? 'Email' }}</label>
+                            <input id="email" type="email" wire:model="email" class="mt-1 w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                            @error('email') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
                         </div>
                         @include('livewire.users.partials.roles')
                     </div>

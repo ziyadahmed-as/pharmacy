@@ -89,10 +89,10 @@ final class ProductImageService
     public static function thumbnailUrl(?string $thumbnailPath): string
     {
         if ($thumbnailPath && Storage::disk('public')->exists($thumbnailPath)) {
-            return Storage::disk('public')->url($thumbnailPath);
+            return asset('storage/' . ltrim($thumbnailPath, '/'));
         }
 
-        return asset('images/product-placeholder.png');
+        return 'data:image/svg+xml;utf8,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#f1f5f9"/><path d="M14 26l4-4 3 3 5-6 4 7H14z" fill="#cbd5e1"/><circle cx="15" cy="15" r="2.5" fill="#cbd5e1"/></svg>');
     }
 
     // -------------------------------------------------------------------------

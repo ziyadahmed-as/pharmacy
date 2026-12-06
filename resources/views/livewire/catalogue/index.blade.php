@@ -125,23 +125,23 @@
     <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <thead class="bg-slate-50/75 text-xs font-semibold tracking-wide text-slate-500">
                     <tr>
-                        <th scope="col" class="px-3 py-3.5 text-left w-12">{{ __('catalogue.image') }}</th>
-                        <th scope="col" class="px-4 py-3.5 text-left">{{ __('catalogue.product_name') }}</th>
-                        <th scope="col" class="px-4 py-3.5 text-left">{{ __('catalogue.category') }}</th>
-                        <th scope="col" class="px-4 py-3.5 text-left">{{ __('catalogue.classification') }}</th>
-                        <th scope="col" class="px-4 py-3.5 text-right">{{ __('catalogue.left_qty') }}</th>
-                        <th scope="col" class="px-4 py-3.5 text-left">{{ __('catalogue.next_sell_fefo') }}</th>
+                        <th scope="col" class="px-3 py-3.5 text-left w-14">{{ __('catalogue.image') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-left min-w-[210px]">{{ __('catalogue.product_name') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-left w-28">{{ __('catalogue.category') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-left w-28">{{ __('catalogue.classification') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-right w-28">{{ __('catalogue.left_qty') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-left min-w-[230px]">{{ __('catalogue.next_sell_fefo') }}</th>
                         @if ($canViewCost)
-                            <th scope="col" class="px-4 py-3.5 text-right">{{ __('catalogue.buying_price') }}</th>
+                            <th scope="col" class="px-4 py-3.5 text-right w-32">{{ __('catalogue.buying_price') }}</th>
                         @endif
-                        <th scope="col" class="px-4 py-3.5 text-right">{{ __('catalogue.selling_price') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-right w-32">{{ __('catalogue.selling_price') }}</th>
                         @if ($canViewCost)
-                            <th scope="col" class="px-4 py-3.5 text-right">{{ __('catalogue.stock_value') }}</th>
+                            <th scope="col" class="px-4 py-3.5 text-right w-36">{{ __('catalogue.stock_value') }}</th>
                         @endif
-                        <th scope="col" class="px-4 py-3.5 text-left">{{ __('common.status') }}</th>
-                        <th scope="col" class="px-4 py-3.5 text-right">{{ __('common.actions') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-left w-24">{{ __('common.status') }}</th>
+                        <th scope="col" class="px-4 py-3.5 text-right w-44">{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 bg-white">
@@ -233,16 +233,22 @@
                                         };
                                     @endphp
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        <span class="font-mono text-xs font-semibold text-slate-800">{{ $next['expiry_date'] }}</span>
+                                        <span class="font-mono text-xs font-semibold text-slate-800">{{ $next['batch_no'] }}</span>
+                                        <span class="text-slate-300">|</span>
+                                        <span class="text-xs font-medium text-slate-700">{{ \Carbon\Carbon::parse($next['expiry_date'])->format('d M Y') }}</span>
                                         @if ($next['days_left'] !== null)
                                             <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold {{ $badgeCls }}">
-                                                {{ $next['days_left'] }}d
+                                                @if ($next['days_left'] === 0)
+                                                    Expires today
+                                                @elseif ($next['days_left'] < 0)
+                                                    Expired ({{ abs($next['days_left']) }}d ago)
+                                                @else
+                                                    {{ $next['days_left'] }} days left
+                                                @endif
                                             </span>
                                         @endif
                                     </div>
                                     <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
-                                        <span class="font-mono">{{ $next['batch_no'] }}</span>
-                                        <span>&bull;</span>
                                         <span class="font-semibold text-teal-700">{{ number_format($next['qty']) }} {{ $p->unit }}</span>
                                         @if ($meta['sellable_batches_count'] > 1)
                                             <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
@@ -251,7 +257,7 @@
                                         @endif
                                     </div>
                                 @else
-                                    <span class="text-xs text-slate-400 italic">—</span>
+                                    <span class="text-xs text-slate-400 italic">No available batch</span>
                                 @endif
                             </td>
 

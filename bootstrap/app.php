@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             EnsureSessionNotExpired::class,
             EnsureAccountIsActive::class,
+            'throttle:web',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

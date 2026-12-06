@@ -255,7 +255,9 @@ class Index extends Component
             ->orderByDesc('id')
             ->paginate(15);
 
-        $dbCategories = ExpenseCategory::where('is_active', true)->pluck('code')->all();
+        $dbCategories = \Illuminate\Support\Facades\Schema::hasTable('expense_categories')
+            ? ExpenseCategory::where('is_active', true)->pluck('code')->all()
+            : [];
         $categories = ! empty($dbCategories) ? $dbCategories : Expense::CATEGORIES;
 
         return view('livewire.finance.expenses.index', [

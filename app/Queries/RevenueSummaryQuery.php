@@ -85,7 +85,9 @@ class RevenueSummaryQuery
 
         // Expenses breakdown by category
         $expensesByCategory = [];
-        $activeCategories = ExpenseCategory::all();
+        $activeCategories = \Illuminate\Support\Facades\Schema::hasTable('expense_categories')
+            ? ExpenseCategory::all()
+            : collect();
 
         if ($activeCategories->isNotEmpty()) {
             foreach ($activeCategories as $cat) {

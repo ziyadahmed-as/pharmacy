@@ -50,11 +50,13 @@ class RecordExpense
 
         $category = $data['category'] ?? null;
         $categoryModel = null;
-        if (is_numeric($category)) {
-            $categoryModel = ExpenseCategory::find((int) $category);
-            $category = $categoryModel?->code;
-        } elseif (is_string($category)) {
-            $categoryModel = ExpenseCategory::where('code', $category)->first();
+        if (\Illuminate\Support\Facades\Schema::hasTable('expense_categories')) {
+            if (is_numeric($category)) {
+                $categoryModel = ExpenseCategory::find((int) $category);
+                $category = $categoryModel?->code;
+            } elseif (is_string($category)) {
+                $categoryModel = ExpenseCategory::where('code', $category)->first();
+            }
         }
 
         if (! $category || (! in_array($category, Expense::CATEGORIES, true) && ! $categoryModel)) {

@@ -223,17 +223,28 @@ class Index extends Component
         $pageIds = $products->pluck('id')->all();
         $batchesByProduct = collect();
 
-        if ($hasQtyCol && ! empty($pageIds)) {
-            $batchesByProduct = Batch::query()
-                ->whereIn('product_id', $pageIds)
-                ->where(function ($q) {
-                    $q->where('quantity_on_hand', '>', 0)
-                        ->orWhere('quarantine_qty', '>', 0);
-                })
-                ->orderBy('expiry_date', 'asc')
-                ->orderBy('id', 'asc')
-                ->get()
-                ->groupBy('product_id');
+        if (! empty($pageIds)) {
+            if ($hasQtyCol) {
+                $batchesByProduct = Batch::query()
+                    ->whereIn('product_id', $pageIds)
+                    ->where(function ($q) {
+                        $q->where('quantity_on_hand', '>', 0)
+                            ->orWhere('quarantine_qty', '>', 0);
+                    })
+                    ->orderBy('expiry_date', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->get()
+                    ->groupBy('product_id');
+            } else {
+                $batchesByProduct = Batch::query()
+                    ->with('stocks')
+                    ->whereIn('product_id', $pageIds)
+                    ->whereHas('stocks', fn ($q) => $q->where('quantity', '>', 0))
+                    ->orderBy('expiry_date', 'asc')
+                    ->orderBy('id', 'asc')
+                    ->get()
+                    ->groupBy('product_id');
+            }
         }
 
         $availableQty = [];
@@ -241,21 +252,6 @@ class Index extends Component
         $todayStart = now()->startOfDay();
 
         foreach ($products as $p) {
-            if (! $hasQtyCol) {
-                $qty = $p->totalAvailableQuantity();
-                $availableQty[$p->id] = $qty;
-                $productStockMeta[$p->id] = [
-                    'sellable_qty'           => $qty,
-                    'quarantine_qty'         => 0,
-                    'expired_qty'            => 0,
-                    'sellable_batches_count' => 0,
-                    'next_batch'             => null,
-                    'stock_value'            => null,
-                    'batches'                => [],
-                ];
-                continue;
-            }
-
             $pBatches = $batchesByProduct->get($p->id, collect());
             $sellableQty = 0;
             $quarantineQty = 0;
@@ -270,10 +266,18 @@ class Index extends Component
                 $expDate = $batch->expiry_date ? Carbon::parse($batch->expiry_date)->startOfDay() : null;
                 $daysLeft = $expDate ? (int) $todayStart->diffInDays($expDate, false) : null;
                 $isExpired = $daysLeft !== null && $daysLeft <= 0;
-                $isSellableBatch = $batch->status === Batch::STATUS_SELLABLE && ! $isExpired && $batch->quantity_on_hand > 0;
 
-                $qoh = (int) $batch->quantity_on_hand;
-                $qQty = (int) $batch->quarantine_qty;
+                $qoh = $hasQtyCol
+                    ? (int) $batch->quantity_on_hand
+                    : (int) $batch->stocks->where('status', 'sellable')->sum('quantity');
+                $qQty = $hasQtyCol
+                    ? (int) $batch->quarantine_qty
+                    : (int) $batch->stocks->where('status', 'quarantine')->sum('quantity');
+                $batchStatus = $hasQtyCol
+                    ? $batch->status
+                    : ($qoh > 0 ? Batch::STATUS_SELLABLE : Batch::STATUS_DEPLETED);
+
+                $isSellableBatch = $batchStatus === Batch::STATUS_SELLABLE && ! $isExpired && $qoh > 0;
                 $quarantineQty += $qQty;
 
                 $rank = null;
@@ -307,7 +311,7 @@ class Index extends Component
                     'colour'      => NearestExpiryQuery::expiryColour($daysLeft),
                     'qty'         => $qoh,
                     'quarantine'  => $qQty,
-                    'status'      => $isExpired && $batch->status === Batch::STATUS_SELLABLE ? 'EXPIRED' : $batch->status,
+                    'status'      => $isExpired && $batchStatus === Batch::STATUS_SELLABLE ? 'EXPIRED' : $batchStatus,
                     'fefo_rank'   => $rank,
                     'unit_cost'   => $canViewCost ? $batch->unit_cost : null,
                     'value'       => ($canViewCost && $isSellableBatch && $batch->unit_cost !== null) ? ($qoh * (int) $batch->unit_cost) : null,
@@ -336,33 +340,19 @@ class Index extends Component
             'at_risk_value'             => $canViewCost ? 0 : null,
         ];
 
-        if ($hasQtyCol) {
-            $cutoff90 = now()->addDays(90)->toDateString();
+        $cutoff90 = now()->addDays(90)->toDateString();
 
-            if (\Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand')) {
-                $agg = DB::table('batches as b')
-                    ->join('products as p', 'p.id', '=', 'b.product_id')
-                    ->where('p.is_active', true)
-                    ->selectRaw(
-                        'COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? THEN b.quantity_on_hand ELSE 0 END), 0) as total_left_units,
-                         COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? AND b.expiry_date <= ? THEN b.quantity_on_hand ELSE 0 END), 0) as expiring_90_units,
-                         COALESCE(SUM(CASE WHEN b.expiry_date <= ? THEN b.quantity_on_hand + b.quarantine_qty ELSE b.quarantine_qty END), 0) as expired_quarantine_units',
-                        [Batch::STATUS_SELLABLE, $today, Batch::STATUS_SELLABLE, $today, $cutoff90, $today]
-                    )
-                    ->first();
-            } else {
-                $agg = DB::table('batches as b')
-                    ->join('products as p', 'p.id', '=', 'b.product_id')
-                    ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
-                    ->where('p.is_active', true)
-                    ->selectRaw(
-                        "COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? THEN bs.quantity ELSE 0 END), 0) as total_left_units,
-                         COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? AND b.expiry_date <= ? THEN bs.quantity ELSE 0 END), 0) as expiring_90_units,
-                         COALESCE(SUM(CASE WHEN b.expiry_date <= ? OR bs.status = 'quarantine' THEN bs.quantity ELSE 0 END), 0) as expired_quarantine_units",
-                        [$today, $today, $cutoff90, $today]
-                    )
-                    ->first();
-            }
+        if ($hasQtyCol) {
+            $agg = DB::table('batches as b')
+                ->join('products as p', 'p.id', '=', 'b.product_id')
+                ->where('p.is_active', true)
+                ->selectRaw(
+                    'COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? THEN b.quantity_on_hand ELSE 0 END), 0) as total_left_units,
+                     COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? AND b.expiry_date <= ? THEN b.quantity_on_hand ELSE 0 END), 0) as expiring_90_units,
+                     COALESCE(SUM(CASE WHEN b.expiry_date <= ? THEN b.quantity_on_hand + b.quarantine_qty ELSE b.quarantine_qty END), 0) as expired_quarantine_units',
+                    [Batch::STATUS_SELLABLE, $today, Batch::STATUS_SELLABLE, $today, $cutoff90, $today]
+                )
+                ->first();
 
             $summary['total_left_units'] = (int) ($agg->total_left_units ?? 0);
             $summary['expiring_90_units'] = (int) ($agg->expiring_90_units ?? 0);
@@ -376,6 +366,38 @@ class Index extends Component
                         'COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? THEN b.quantity_on_hand * COALESCE(b.unit_cost, 0) ELSE 0 END), 0) as total_stock_value,
                          COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date <= ? THEN b.quantity_on_hand * COALESCE(b.unit_cost, 0) ELSE 0 END), 0) as at_risk_value',
                         [Batch::STATUS_SELLABLE, $today, Batch::STATUS_SELLABLE, $cutoff90]
+                    )
+                    ->first();
+
+                $summary['total_stock_value'] = (int) ($valAgg->total_stock_value ?? 0);
+                $summary['at_risk_value'] = (int) ($valAgg->at_risk_value ?? 0);
+            }
+        } else {
+            $agg = DB::table('batches as b')
+                ->join('products as p', 'p.id', '=', 'b.product_id')
+                ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
+                ->where('p.is_active', true)
+                ->selectRaw(
+                    "COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? THEN bs.quantity ELSE 0 END), 0) as total_left_units,
+                     COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? AND b.expiry_date <= ? THEN bs.quantity ELSE 0 END), 0) as expiring_90_units,
+                     COALESCE(SUM(CASE WHEN b.expiry_date <= ? OR bs.status = 'quarantine' THEN bs.quantity ELSE 0 END), 0) as expired_quarantine_units",
+                    [$today, $today, $cutoff90, $today]
+                )
+                ->first();
+
+            $summary['total_left_units'] = (int) ($agg->total_left_units ?? 0);
+            $summary['expiring_90_units'] = (int) ($agg->expiring_90_units ?? 0);
+            $summary['expired_quarantine_units'] = (int) ($agg->expired_quarantine_units ?? 0);
+
+            if ($canViewCost) {
+                $valAgg = DB::table('batches as b')
+                    ->join('products as p', 'p.id', '=', 'b.product_id')
+                    ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
+                    ->where('p.is_active', true)
+                    ->selectRaw(
+                        "COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? THEN bs.quantity * COALESCE(b.unit_cost, 0) ELSE 0 END), 0) as total_stock_value,
+                         COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date <= ? THEN bs.quantity * COALESCE(b.unit_cost, 0) ELSE 0 END), 0) as at_risk_value",
+                        [$today, $cutoff90]
                     )
                     ->first();
 

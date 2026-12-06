@@ -54,6 +54,79 @@ class Dashboard extends Component
                     : 0);
             $stats['pending_receipts_count'] = Schema::hasTable('stock_receipts') ? StockReceipt::where('status', 'pending_confirmation')->count() : 0;
 
+            // 1b. Live Batch Stock & Valuation KPIs (synchronized with Product Management)
+            $stats['total_left_units'] = 0;
+            $stats['expiring_90_units'] = 0;
+            $stats['expired_quarantine_units'] = 0;
+            $stats['total_stock_value'] = null;
+            $stats['expiring_90_value'] = null;
+            $canViewCost = $user->hasPermission('cost.view');
+
+            if (Schema::hasTable('batches') && Schema::hasTable('products')) {
+                $todayStr = now()->toDateString();
+                $cutoff90Str = now()->addDays(90)->toDateString();
+
+                if (Schema::hasColumn('batches', 'quantity_on_hand')) {
+                    $agg = \Illuminate\Support\Facades\DB::table('batches as b')
+                        ->join('products as p', 'p.id', '=', 'b.product_id')
+                        ->where('p.is_active', true)
+                        ->selectRaw(
+                            'COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? THEN b.quantity_on_hand ELSE 0 END), 0) as total_left_units,
+                             COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? AND b.expiry_date <= ? THEN b.quantity_on_hand ELSE 0 END), 0) as expiring_90_units,
+                             COALESCE(SUM(CASE WHEN b.expiry_date <= ? THEN b.quantity_on_hand + b.quarantine_qty ELSE b.quarantine_qty END), 0) as expired_quarantine_units',
+                            [\App\Models\Batch::STATUS_SELLABLE, $todayStr, \App\Models\Batch::STATUS_SELLABLE, $todayStr, $cutoff90Str, $todayStr]
+                        )
+                        ->first();
+                    $stats['total_left_units'] = (int) ($agg->total_left_units ?? 0);
+                    $stats['expiring_90_units'] = (int) ($agg->expiring_90_units ?? 0);
+                    $stats['expired_quarantine_units'] = (int) ($agg->expired_quarantine_units ?? 0);
+
+                    if ($canViewCost) {
+                        $val = \Illuminate\Support\Facades\DB::table('batches as b')
+                            ->join('products as p', 'p.id', '=', 'b.product_id')
+                            ->where('p.is_active', true)
+                            ->selectRaw(
+                                'COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? THEN b.quantity_on_hand * COALESCE(b.unit_cost, 0) ELSE 0 END), 0) as total_stock_value,
+                                 COALESCE(SUM(CASE WHEN b.status = ? AND b.expiry_date > ? AND b.expiry_date <= ? THEN b.quantity_on_hand * COALESCE(b.unit_cost, 0) ELSE 0 END), 0) as expiring_90_value',
+                                [\App\Models\Batch::STATUS_SELLABLE, $todayStr, \App\Models\Batch::STATUS_SELLABLE, $todayStr, $cutoff90Str]
+                            )
+                            ->first();
+                        $stats['total_stock_value'] = (int) ($val->total_stock_value ?? 0);
+                        $stats['expiring_90_value'] = (int) ($val->expiring_90_value ?? 0);
+                    }
+                } elseif (Schema::hasTable('batch_stocks')) {
+                    $agg = \Illuminate\Support\Facades\DB::table('batches as b')
+                        ->join('products as p', 'p.id', '=', 'b.product_id')
+                        ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
+                        ->where('p.is_active', true)
+                        ->selectRaw(
+                            "COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? THEN bs.quantity ELSE 0 END), 0) as total_left_units,
+                             COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? AND b.expiry_date <= ? THEN bs.quantity ELSE 0 END), 0) as expiring_90_units,
+                             COALESCE(SUM(CASE WHEN b.expiry_date <= ? OR bs.status = 'quarantine' THEN bs.quantity ELSE 0 END), 0) as expired_quarantine_units",
+                            [$todayStr, $todayStr, $cutoff90Str, $todayStr]
+                        )
+                        ->first();
+                    $stats['total_left_units'] = (int) ($agg->total_left_units ?? 0);
+                    $stats['expiring_90_units'] = (int) ($agg->expiring_90_units ?? 0);
+                    $stats['expired_quarantine_units'] = (int) ($agg->expired_quarantine_units ?? 0);
+
+                    if ($canViewCost) {
+                        $val = \Illuminate\Support\Facades\DB::table('batches as b')
+                            ->join('products as p', 'p.id', '=', 'b.product_id')
+                            ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
+                            ->where('p.is_active', true)
+                            ->selectRaw(
+                                "COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? THEN bs.quantity * COALESCE(b.unit_cost, 0) ELSE 0 END), 0) as total_stock_value,
+                                 COALESCE(SUM(CASE WHEN bs.status = 'sellable' AND b.expiry_date > ? AND b.expiry_date <= ? THEN bs.quantity * COALESCE(b.unit_cost, 0) ELSE 0 END), 0) as expiring_90_value",
+                                [$todayStr, $todayStr, $cutoff90Str]
+                            )
+                            ->first();
+                        $stats['total_stock_value'] = (int) ($val->total_stock_value ?? 0);
+                        $stats['expiring_90_value'] = (int) ($val->expiring_90_value ?? 0);
+                    }
+                }
+            }
+
             // 2. Active Cash Shift for current user
             if ($user->hasPermission('shifts.open') && Schema::hasTable('shifts')) {
                 $activeShift = CurrentShift::forUser($user);

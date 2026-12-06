@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
     {{-- Header --}}
     <div class="card p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -219,6 +219,35 @@
                 </a>
             @endif
 
+            {{-- Inventory: Total Left Units, Expiring 90d, Expired/Quarantine & Stock Value --}}
+            @if ($user->hasPermission('stock.view'))
+                <a href="{{ route('inventory.stock') }}" class="rounded-xl border border-teal-200 bg-teal-50/60 p-5 shadow-sm hover:border-teal-500 transition group">
+                    <dt class="text-xs font-semibold text-teal-700 capitalize tracking-wide">{{ __('catalogue.total_left_units_kpi') }}</dt>
+                    <dd class="mt-2 text-2xl font-extrabold font-mono text-teal-900">{{ number_format($stats['total_left_units'] ?? 0) }}</dd>
+                    <p class="mt-1 text-xs text-teal-700/80">{{ __('catalogue.title') }}</p>
+                </a>
+
+                <a href="{{ route('inventory.expiry-stock') }}" class="rounded-xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm hover:border-amber-500 transition group">
+                    <dt class="text-xs font-semibold text-amber-800 capitalize tracking-wide">{{ __('catalogue.expiring_90_units_kpi') }}</dt>
+                    <dd class="mt-2 text-2xl font-extrabold font-mono text-amber-900">{{ number_format($stats['expiring_90_units'] ?? 0) }}</dd>
+                    <p class="mt-1 text-xs text-amber-700/80">{{ __('catalogue.expiry_stock_filter') ?? 'Near expiry' }}</p>
+                </a>
+
+                <a href="{{ route('inventory.quarantine') }}" class="rounded-xl border border-rose-200 bg-rose-50/70 p-5 shadow-sm hover:border-rose-500 transition group">
+                    <dt class="text-xs font-semibold text-rose-700 capitalize tracking-wide">{{ __('catalogue.card_expired_quarantine') }}</dt>
+                    <dd class="mt-2 text-2xl font-extrabold font-mono text-rose-900">{{ number_format($stats['expired_quarantine_units'] ?? 0) }}</dd>
+                    <p class="mt-1 text-xs text-rose-700/80">Units in isolation</p>
+                </a>
+            @endif
+
+            @if ($user->hasPermission('cost.view'))
+                <a href="{{ route('inventory.stock') }}" class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-sm hover:border-indigo-500 transition group">
+                    <dt class="text-xs font-semibold text-indigo-700 capitalize tracking-wide">{{ __('catalogue.card_total_stock_value') }}</dt>
+                    <dd class="mt-2 text-2xl font-extrabold font-mono text-indigo-900">{{ number_format(($stats['total_stock_value'] ?? 0) / 100, 2) }} <span class="text-xs font-semibold">ETB</span></dd>
+                    <p class="mt-1 text-xs text-indigo-700/80">{{ __('catalogue.card_at_risk_value') }}: {{ number_format(($stats['expiring_90_value'] ?? 0) / 100, 2) }} ETB</p>
+                </a>
+            @endif
+
             {{-- Pending Receipts --}}
             @if ($user->hasPermission('stock.receipt.confirm'))
                 <a href="{{ route('inventory.receive') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
@@ -226,7 +255,7 @@
                     <dd class="mt-2 text-2xl font-extrabold text-teal-600 group-hover:text-teal-700 transition">{{ number_format($stats['pending_receipts_count'] ?? 0) }}</dd>
                     <p class="mt-1 text-xs text-slate-400">Goods receipts to confirm</p>
                 </a>
-            @endif/8658
+            @endif
         </div>
     @else
         {{-- System Admin Stats (Zero Business Data) --}}

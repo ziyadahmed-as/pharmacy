@@ -25,7 +25,10 @@ use App\Services\Messaging\LogMessageGateway;
 use App\Services\Messaging\MessageGateway;
 use App\Services\SettingsRepository;
 use App\Support\Permissions;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -63,6 +66,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Schema::defaultStringLength(191);
+
+        RateLimiter::for('web', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
+        RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
 
         // One gate per active permission, built from the registry (BRD matrix 4.3).
         foreach (Permissions::activeNames() as $permission) {

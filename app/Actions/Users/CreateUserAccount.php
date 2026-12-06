@@ -29,13 +29,15 @@ class CreateUserAccount
      *
      * @throws ValidationException
      */
-    public function execute(User $sa, Staff $staff, string $username, array $roles): ApprovalRequest
+    public function execute(User $sa, Staff $staff, string $username, array $roles, ?string $email = null): ApprovalRequest
     {
         Gate::forUser($sa)->authorize('users.manage');
 
         $username = trim($username);
-        $v = validator(['username' => $username, 'roles' => $roles], [
+        $email = $email !== null && trim($email) !== '' ? trim($email) : null;
+        $v = validator(['username' => $username, 'email' => $email, 'roles' => $roles], [
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['in:'.implode(',', \App\Enums\Role::values())],
         ]);
@@ -51,10 +53,11 @@ class CreateUserAccount
             throw ValidationException::withMessages(['staff' => __('users.error.staff_has_user')]);
         }
 
-        return DB::transaction(function () use ($sa, $staff, $username, $roles) {
+        return DB::transaction(function () use ($sa, $staff, $username, $email, $roles) {
             $user = User::create([
                 'name' => $staff->name,
                 'username' => $username,
+                'email' => $email,
                 'password' => Str::random(40),               // unusable until approval sets the real one
                 'is_active' => false,
                 'account_status' => User::STATUS_PENDING,

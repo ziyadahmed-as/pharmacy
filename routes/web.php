@@ -69,7 +69,7 @@ use Illuminate\Support\Facades\Storage;
 
 Route::get('/locale/{locale}', LocaleController::class)->name('locale.switch');
 
-Route::middleware('guest')->group(function () {
+Route::middleware(['guest', 'throttle:auth'])->group(function () {
     Route::get('/', fn () => redirect()->route('login'));
     Route::get('/login', Login::class)->name('login');
     Route::get('/two-factor-challenge', TwoFactorChallenge::class)->name('two-factor.login');

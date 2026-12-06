@@ -31,9 +31,9 @@ final class Permissions
 
         return [
             // --- Administration (Stage 1, active) ---
-            'users.manage' => ['module' => 'administration', 'active' => true, 'roles' => [$SA]],
+            'users.manage' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW]],
             'users.view' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM]],
-            'users.recover' => ['module' => 'administration', 'active' => true, 'roles' => [$SA]],
+            'users.recover' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW]],
             'approvals.request' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM, $PS]],
             'approvals.process' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
             'audit.view' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],

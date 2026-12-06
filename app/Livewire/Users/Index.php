@@ -46,6 +46,8 @@ class Index extends Component
 
     public string $username = '';
 
+    public string $email = '';
+
     /** @var list<string> */
     public array $roles = [];
 
@@ -92,7 +94,7 @@ class Index extends Component
     public function createAccount(CreateUserAccount $action): void
     {
         $this->guarded(function () use ($action) {
-            $action->execute(Auth::user(), Staff::findOrFail($this->staffId), $this->username, $this->roles);
+            $action->execute(Auth::user(), Staff::findOrFail($this->staffId), $this->username, $this->roles, $this->email);
             session()->flash('status', __('users.request_sent'));
             $this->closeModal();
         });
@@ -179,7 +181,7 @@ class Index extends Component
         $me = Auth::user();
 
         $users = User::query()->with('roles')
-            ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'like', "%{$this->search}%")->orWhere('name', 'like', "%{$this->search}%")))
+            ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'like', "%{$this->search}%")->orWhere('name', 'like', "%{$this->search}%")->orWhere('email', 'like', "%{$this->search}%")))
             ->when($this->statusFilter === 'locked', fn ($q) => $q->whereNotNull('locked_at'))
             ->when($this->statusFilter === 'active', fn ($q) => $q->where('is_active', true)->where('account_status', 'active')->whereNull('locked_at'))
             ->when($this->statusFilter === 'pending_approval', fn ($q) => $q->where('account_status', 'pending_approval'))
