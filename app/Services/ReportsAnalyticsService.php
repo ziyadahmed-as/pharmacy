@@ -555,7 +555,7 @@ final class ReportsAnalyticsService
         $expensesTotal = 0;
         $expensesByCat = [];
         if (Schema::hasTable('expenses')) {
-            $hasCat = Schema::hasTable('expense_categories');
+            $hasCat = Schema::hasTable('expense_categories') && Schema::hasColumn('expenses', 'expense_category_id');
             $expQ = DB::table('expenses as e')
                 ->where('e.status', 'posted')
                 ->whereDate('e.date', '>=', $dateFrom)
@@ -591,9 +591,13 @@ final class ReportsAnalyticsService
             }
         }
 
-        $creditOutstanding = Schema::hasTable('credit_accounts')
-            ? (int) DB::table('credit_accounts')->sum('current_balance')
-            : 0;
+        $creditOutstanding = 0;
+        if (Schema::hasTable('credit_accounts')) {
+            $balCol = Schema::hasColumn('credit_accounts', 'balance') ? 'balance' : (Schema::hasColumn('credit_accounts', 'current_balance') ? 'current_balance' : null);
+            if ($balCol !== null) {
+                $creditOutstanding = (int) DB::table('credit_accounts')->sum($balCol);
+            }
+        }
 
         $cashTotal = 0;
         $otherPayTotal = 0;
@@ -628,7 +632,21 @@ final class ReportsAnalyticsService
         if (Schema::hasTable('prescriptions')) {
             $rxQ = DB::table('prescriptions')->whereBetween('created_at', [$utcStart, $utcEnd]);
             if ($staffUserId !== null) {
-                $rxQ->where(fn ($q) => $q->where('created_by', $staffUserId)->orWhere('dispensed_by', $staffUserId));
+                $rxQ->where(function ($q) use ($staffUserId) {
+                    $q->where('created_by', $staffUserId);
+                    if (Schema::hasColumn('prescriptions', 'verified_by')) {
+                        $q->orWhere('verified_by', $staffUserId);
+                    }
+                    if (Schema::hasTable('dispensing_events') && Schema::hasTable('prescription_lines')) {
+                        $q->orWhereExists(function ($sub) use ($staffUserId) {
+                            $sub->selectRaw('1')
+                                ->from('prescription_lines as pl')
+                                ->join('dispensing_events as de', 'de.prescription_line_id', '=', 'pl.id')
+                                ->whereColumn('pl.prescription_id', 'prescriptions.id')
+                                ->where('de.user_id', $staffUserId);
+                        });
+                    }
+                });
             }
             $rxCounts = $rxQ->selectRaw('status, COUNT(*) as cnt')->groupBy('status')->pluck('cnt', 'status')->all();
             $rxStatus['verified'] = (int) ($rxCounts[Prescription::STATUS_VERIFIED] ?? 0);
@@ -697,7 +715,15 @@ final class ReportsAnalyticsService
         $perf = $this->staffReport->forStaffListRange($staffList, $utcStart, $utcEnd, $dateFrom, $dateTo, $includeProfit);
 
         $dispenseCounts = [];
-        if (Schema::hasTable('prescriptions') && Schema::hasColumn('prescriptions', 'dispensed_by')) {
+        if (Schema::hasTable('dispensing_events') && Schema::hasTable('prescription_lines')) {
+            $dispenseCounts = DB::table('dispensing_events as de')
+                ->join('prescription_lines as pl', 'pl.id', '=', 'de.prescription_line_id')
+                ->whereBetween('de.dispensed_at', [$utcStart, $utcEnd])
+                ->selectRaw('de.user_id, COUNT(DISTINCT pl.prescription_id) as cnt')
+                ->groupBy('de.user_id')
+                ->pluck('cnt', 'de.user_id')
+                ->all();
+        } elseif (Schema::hasTable('prescriptions') && Schema::hasColumn('prescriptions', 'dispensed_by')) {
             $dispenseCounts = DB::table('prescriptions')
                 ->whereNotNull('dispensed_by')
                 ->whereBetween('dispensed_at', [$utcStart, $utcEnd])

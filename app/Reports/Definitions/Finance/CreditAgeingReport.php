@@ -65,16 +65,17 @@ class CreditAgeingReport extends BaseReportDefinition
             ];
         }
 
+        $balCol = Schema::hasColumn('credit_accounts', 'balance') ? 'balance' : 'current_balance';
         $accounts = CreditAccount::with('customer')
-            ->where('current_balance', '>', 0)
-            ->orderByDesc('current_balance')
+            ->where($balCol, '>', 0)
+            ->orderByDesc($balCol)
             ->get();
 
         $rows = [];
         $totalBalance = 0;
 
         foreach ($accounts as $acc) {
-            $bal = (int) $acc->current_balance;
+            $bal = (int) ($acc->{$balCol} ?? 0);
             $limit = (int) $acc->credit_limit;
             $totalBalance += $bal;
 

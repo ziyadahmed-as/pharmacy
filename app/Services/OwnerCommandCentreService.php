@@ -178,7 +178,13 @@ class OwnerCommandCentreService
         $variancePrev = $this->queryShiftVariance($prevFrom, $prevTo, $tillId, $userId);
 
         // 7. Credit Outstanding (Total receivables)
-        $creditOutstanding = Schema::hasTable('credit_accounts') ? (int) CreditAccount::sum('current_balance') : 0;
+        $creditOutstanding = 0;
+        if (Schema::hasTable('credit_accounts')) {
+            $balCol = Schema::hasColumn('credit_accounts', 'balance') ? 'balance' : (Schema::hasColumn('credit_accounts', 'current_balance') ? 'current_balance' : null);
+            if ($balCol !== null) {
+                $creditOutstanding = (int) CreditAccount::sum($balCol);
+            }
+        }
 
         // 8. Operating Expenses
         $expensesCurrent = $this->queryExpensesTotal($from, $to);

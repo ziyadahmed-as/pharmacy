@@ -123,38 +123,50 @@
 
     <aside
         :class="[
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
-            sidebarCollapsed ? 'md:hidden' : 'md:flex'
+            sidebarOpen ? 'translate-x-0 w-60' : '-translate-x-full md:translate-x-0',
+            sidebarCollapsed ? 'md:w-14' : 'md:w-56'
         ]"
-        class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-300 md:static md:z-auto md:shadow-none"
+        class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-200 bg-white shadow-xl transition-all duration-200 ease-in-out md:static md:z-auto md:flex md:shadow-none"
         aria-label="{{ __('nav.main') }}">
 
         {{-- Brand --}}
-        <div class="flex h-16 shrink-0 items-center gap-3 border-b border-slate-100 px-5">
-            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 text-white font-bold text-sm shadow-sm">Rx</div>
-            <div>
-                <div class="text-sm font-bold tracking-tight text-slate-900 leading-tight">{{ __('common.app_short') }}</div>
-                <div class="text-xs text-slate-400 leading-tight">PMS v1.0</div>
-            </div>
+        <div class="flex h-14 shrink-0 items-center justify-between border-b border-slate-100 px-3">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed && !sidebarOpen ? 'mx-auto' : ''">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-teal-700 text-white font-bold text-xs shadow-sm">Rx</div>
+                <div x-show="!sidebarCollapsed || sidebarOpen" x-transition.opacity.duration.150ms class="truncate">
+                    <div class="text-xs font-bold tracking-tight text-slate-900 leading-tight truncate">{{ __('common.app_short') }}</div>
+                    <div class="text-[10px] text-slate-400 leading-tight">PMS</div>
+                </div>
+            </a>
+            {{-- Collapse icon-only button (desktop/tablet) --}}
+            <button type="button"
+                    @click="toggleSidebar()"
+                    x-show="!sidebarCollapsed && !sidebarOpen"
+                    class="hidden md:inline-flex rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                    title="Collapse sidebar">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+            </button>
             {{-- Close btn (mobile) --}}
-            <button @click="sidebarOpen = false" class="ml-auto -mr-1 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 md:hidden">
+            <button @click="sidebarOpen = false" class="rounded-md p-1 text-slate-400 hover:bg-slate-100 md:hidden" aria-label="Close menu">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
         {{-- Navigation --}}
-        <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm">
+        <nav class="flex-1 space-y-0.5 overflow-y-auto px-2 py-2.5 text-xs">
             {{-- Dashboard link --}}
             <a href="{{ route('dashboard') }}"
+               title="{{ __('nav.dashboard') }}"
+               :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2' : 'gap-2.5 px-2.5 py-1.5'"
                @class([
-                   'flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition',
+                   'flex items-center rounded-md font-medium transition',
                    'bg-teal-50 text-teal-700 border-l-2 border-teal-600 font-semibold' => request()->routeIs('dashboard'),
                    'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-l-2 border-transparent' => ! request()->routeIs('dashboard'),
                ])>
                 <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                 </svg>
-                <span class="flex-1">{{ __('nav.dashboard') }}</span>
+                <span x-show="!sidebarCollapsed || sidebarOpen" class="flex-1 truncate">{{ __('nav.dashboard') }}</span>
             </a>
 
             @foreach ($nav as $group)
@@ -168,12 +180,15 @@
                             $groupBadgeCount += $pendingApprovals;
                         }
                     }
+                    $groupTitle = __($group['label'] ?? 'nav.group.'.$group['key']);
                 @endphp
-                <div class="pt-2" x-data="{ open: {{ $isGroupActive ? 'true' : 'false' }} }">
+                <div class="pt-1" x-data="{ open: {{ $isGroupActive ? 'true' : 'false' }} }">
                     <button type="button"
-                            @click="open = !open"
-                            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-semibold tracking-wide transition cursor-pointer select-none {{ $isGroupActive ? 'text-teal-900 bg-teal-50/70 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-                        <div class="flex items-center gap-2 truncate">
+                            title="{{ $groupTitle }}"
+                            @click="if (sidebarCollapsed && !sidebarOpen) { sidebarCollapsed = false; localStorage.setItem('sidebarCollapsed', 'false'); open = true; } else { open = !open; }"
+                            :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2' : 'justify-between px-2.5 py-1.5'"
+                            class="relative w-full flex items-center gap-2 rounded-md text-xs font-semibold tracking-tight transition cursor-pointer select-none {{ $isGroupActive ? 'text-teal-900 bg-teal-50/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                        <div class="flex items-center gap-2 min-w-0">
                             @switch($group['key'])
                                 @case('sell')
                                     <svg class="h-4 w-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -200,27 +215,30 @@
                                     <svg class="h-4 w-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                     @break
                             @endswitch
-                            <span class="truncate">{{ __($group['label'] ?? 'nav.group.'.$group['key']) }}</span>
+                            <span x-show="!sidebarCollapsed || sidebarOpen" class="truncate">{{ $groupTitle }}</span>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div x-show="!sidebarCollapsed || sidebarOpen" class="flex items-center gap-1 shrink-0">
                             @if ($groupBadgeCount > 0)
                                 <span class="inline-flex items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
                                     {{ $groupBadgeCount > 99 ? '99+' : $groupBadgeCount }}
                                 </span>
                             @endif
-                            <svg class="h-3.5 w-3.5 text-slate-400 transition-transform duration-200" :class="open ? 'rotate-180 text-teal-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="h-3 w-3 text-slate-400 transition-transform duration-150" :class="open ? 'rotate-180 text-teal-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                             </svg>
                         </div>
+                        @if ($groupBadgeCount > 0)
+                            <span x-show="sidebarCollapsed && !sidebarOpen" class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500"></span>
+                        @endif
                     </button>
-                    <div x-show="open" 
+                    <div x-show="open && (!sidebarCollapsed || sidebarOpen)"
                          x-transition:enter="transition ease-out duration-150"
                          x-transition:enter-start="opacity-0 -translate-y-1"
                          x-transition:enter-end="opacity-100 translate-y-0"
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 translate-y-0"
                          x-transition:leave-end="opacity-0 -translate-y-1"
-                         class="space-y-0.5 mt-0.5 pl-3 border-l border-slate-100 ml-3">
+                         class="mt-0.5 ml-2.5 space-y-0.5 border-l border-slate-100 pl-2">
                         @if ($group['key'] === 'reports')
                             @php
                                 $reportCategories = app(\App\Reports\ReportRegistry::class)->byCategoryFor($authUser);
@@ -236,9 +254,10 @@
                                         }
                                     }
                                 } elseif (request()->routeIs('reports.index')) {
-                                    $activeReportCat = (string) request()->query('category', 'all');
+                                    $qCat = (string) request()->query('category', 'all');
+                                    $activeReportCat = ($qCat !== 'all' && $qCat !== '') ? $qCat : '';
                                 }
-                                $isOverviewActive = request()->routeIs('reports.index') && ($activeReportCat === 'all' || $activeReportCat === '');
+                                $isOverviewActive = request()->routeIs('reports.index') && $activeReportCat === '';
                                 $catLabels = [
                                     'sales' => __('reports.category_sales'),
                                     'inventory' => __('reports.category_inventory'),
@@ -249,86 +268,102 @@
                                 ];
                             @endphp
 
-                            {{-- Overview Dashboard --}}
-                            <a href="{{ route('reports.index') }}"
-                               @class([
-                                   'group flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition text-xs font-semibold',
-                                   'bg-teal-50 text-teal-800 border-l-2 border-teal-600' => $isOverviewActive,
-                                   'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-l-2 border-transparent' => ! $isOverviewActive,
-                               ])>
-                                <svg class="h-3.5 w-3.5 shrink-0 {{ $isOverviewActive ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
-                                </svg>
-                                <span class="truncate">Overview Dashboard</span>
-                            </a>
+                            <div x-data="{ activeCat: '{{ $activeReportCat }}' }" class="space-y-0.5">
+                                {{-- Overview Dashboard --}}
+                                <a href="{{ route('reports.index') }}"
+                                   @class([
+                                       'flex items-center gap-2 rounded-md px-2 py-1 text-xs font-medium transition',
+                                       'bg-teal-50 font-semibold text-teal-800' => $isOverviewActive,
+                                       'text-slate-600 hover:bg-slate-50 hover:text-slate-900' => ! $isOverviewActive,
+                                   ])>
+                                    <svg class="h-3.5 w-3.5 shrink-0 {{ $isOverviewActive ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                                    </svg>
+                                    <span class="truncate">Overview Dashboard</span>
+                                </a>
 
-                            {{-- Collapsible Report Categories --}}
-                            @foreach ($reportCategories as $catKey => $catData)
-                                @php
-                                    $catReports = $catData['reports'] ?? [];
-                                    $isCatSelected = $activeReportCat === $catKey;
-                                @endphp
-                                <div x-data="{ catOpen: {{ $isCatSelected ? 'true' : 'false' }} }" class="pt-0.5">
-                                    <div @class([
-                                        'flex items-center justify-between gap-1 rounded-lg px-2 py-1 text-xs transition',
-                                        'bg-teal-50/80 text-teal-900 font-semibold' => $isCatSelected,
-                                        'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' => ! $isCatSelected,
-                                    ])>
-                                        <a href="{{ route('reports.index', ['category' => $catKey]) }}"
-                                           class="flex min-w-0 flex-1 items-center gap-2 py-0.5 truncate">
-                                            @switch($catKey)
-                                                @case('sales')
-                                                    <svg class="h-3.5 w-3.5 shrink-0 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-                                                    @break
-                                                @case('inventory')
-                                                    <svg class="h-3.5 w-3.5 shrink-0 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-                                                    @break
-                                                @case('finance')
-                                                    <svg class="h-3.5 w-3.5 shrink-0 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 9v1m9-5a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                                    @break
-                                                @case('compliance')
-                                                    <svg class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                                                    @break
-                                                @case('audit')
-                                                    <svg class="h-3.5 w-3.5 shrink-0 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-                                                    @break
-                                                @case('staff')
-                                                    <svg class="h-3.5 w-3.5 shrink-0 text-purple-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                                                    @break
-                                            @endswitch
-                                            <span class="truncate">{{ $catLabels[$catKey] ?? ucfirst($catKey) }}</span>
-                                        </a>
-                                        <button type="button"
-                                                @click.stop="catOpen = !catOpen"
-                                                class="flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[10px] text-slate-500 hover:bg-slate-200/60"
-                                                title="Toggle {{ $catLabels[$catKey] ?? ucfirst($catKey) }}">
-                                            <span class="rounded-full bg-slate-100 px-1.5 py-0.2 font-semibold text-slate-600">{{ count($catReports) }}</span>
-                                            <svg class="h-3 w-3 transition-transform duration-150" :class="catOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
-                                            </svg>
-                                        </button>
-                                    </div>
-
-                                    <div x-show="catOpen" x-cloak class="ml-3 mt-0.5 space-y-0.5 border-l border-slate-100 pl-2">
-                                        @foreach ($catReports as $rep)
-                                            @php $isRepActive = $activeReportType === $rep->key(); @endphp
-                                            <a href="{{ route('reports.run', ['type' => $rep->key()]) }}"
-                                               @class([
-                                                   'block truncate rounded-md px-2 py-1 text-xs transition',
-                                                   'bg-teal-50 font-semibold text-teal-800' => $isRepActive,
-                                                   'text-slate-500 hover:bg-slate-50 hover:text-slate-900' => ! $isRepActive,
-                                               ])>
-                                                {{ $rep->name() }}
+                                {{-- Single-open Collapsible Report Categories --}}
+                                @foreach ($reportCategories as $catKey => $catData)
+                                    @php
+                                        $catReports = $catData['reports'] ?? [];
+                                        $isCatSelected = $activeReportCat === $catKey;
+                                    @endphp
+                                    <div>
+                                        <div @class([
+                                            'flex items-center justify-between gap-1 rounded-md px-2 py-1 text-xs transition',
+                                            'bg-teal-50/80 text-teal-900 font-semibold' => $isCatSelected,
+                                            'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' => ! $isCatSelected,
+                                        ])>
+                                            <a href="{{ route('reports.index', ['category' => $catKey]) }}"
+                                               class="flex min-w-0 flex-1 items-center gap-2 truncate">
+                                                @switch($catKey)
+                                                    @case('sales')
+                                                        <svg class="h-3.5 w-3.5 shrink-0 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                                                        @break
+                                                    @case('inventory')
+                                                        <svg class="h-3.5 w-3.5 shrink-0 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                                        @break
+                                                    @case('finance')
+                                                        <svg class="h-3.5 w-3.5 shrink-0 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V7m0 9v1m9-5a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                        @break
+                                                    @case('compliance')
+                                                        <svg class="h-3.5 w-3.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                                                        @break
+                                                    @case('audit')
+                                                        <svg class="h-3.5 w-3.5 shrink-0 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                                                        @break
+                                                    @case('staff')
+                                                        <svg class="h-3.5 w-3.5 shrink-0 text-purple-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                                                        @break
+                                                @endswitch
+                                                <span class="truncate">{{ $catLabels[$catKey] ?? ucfirst($catKey) }}</span>
                                             </a>
-                                        @endforeach
+                                            @if ($catKey === 'audit')
+                                                <span class="shrink-0 rounded bg-slate-100 px-1 py-0.5 text-[10px] font-semibold text-slate-600">{{ count($catReports) }}</span>
+                                            @else
+                                                <button type="button"
+                                                        @click.stop="activeCat = (activeCat === '{{ $catKey }}' ? '' : '{{ $catKey }}')"
+                                                        class="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[10px] text-slate-500 hover:bg-slate-200/60"
+                                                        title="Toggle {{ $catLabels[$catKey] ?? ucfirst($catKey) }}">
+                                                    <span class="rounded bg-slate-100 px-1 font-semibold text-slate-600">{{ count($catReports) }}</span>
+                                                    <svg class="h-2.5 w-2.5 transition-transform duration-150" :class="activeCat === '{{ $catKey }}' ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                                                    </svg>
+                                                </button>
+                                            @endif
+                                        </div>
+
+                                        @if ($catKey !== 'audit')
+                                            <div x-show="activeCat === '{{ $catKey }}'"
+                                                 x-transition:enter="transition ease-out duration-150"
+                                                 x-transition:enter-start="opacity-0 -translate-y-1"
+                                                 x-transition:enter-end="opacity-100 translate-y-0"
+                                                 x-transition:leave="transition ease-in duration-100"
+                                                 x-transition:leave-start="opacity-100 translate-y-0"
+                                                 x-transition:leave-end="opacity-0 -translate-y-1"
+                                                 x-cloak
+                                                 class="ml-2.5 mt-0.5 space-y-0.5 border-l border-slate-100 pl-2">
+                                                @foreach ($catReports as $rep)
+                                                    @php $isRepActive = $activeReportType === $rep->key(); @endphp
+                                                    <a href="{{ route('reports.run', ['type' => $rep->key()]) }}"
+                                                       @class([
+                                                           'block truncate rounded px-2 py-0.5 text-[11px] leading-relaxed transition',
+                                                           'bg-teal-50 font-semibold text-teal-800' => $isRepActive,
+                                                           'text-slate-500 hover:bg-slate-50 hover:text-slate-900' => ! $isRepActive,
+                                                       ])>
+                                                        {{ $rep->name() }}
+                                                    </a>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     </div>
-                                </div>
-                            @endforeach
+                                @endforeach
+                            </div>
                         @else
                             @foreach ($group['items'] as $item)
                                 <a href="{{ route($item['route']) }}"
                                    @class([
-                                       'group flex items-center justify-between rounded-lg px-2.5 py-1.5 transition text-sm',
+                                       'group flex items-center justify-between rounded-md px-2 py-1 transition text-xs',
                                        'bg-teal-50 font-semibold text-teal-800 border-l-2 border-teal-600' => request()->routeIs($item['route'].'*'),
                                        'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium border-l-2 border-transparent' => ! request()->routeIs($item['route'].'*'),
                                    ])>
@@ -342,7 +377,7 @@
                                     </span>
 
                                     @if (!empty($item['badge']) && $item['badge'] === 'approvals' && $pendingApprovals > 0)
-                                        <span class="ml-2 inline-flex items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+                                        <span class="ml-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
                                             {{ $pendingApprovals > 99 ? '99+' : $pendingApprovals }}
                                         </span>
                                     @endif
@@ -356,12 +391,12 @@
 
         {{-- Sidebar footer --}}
         @if ($authUser)
-        <div class="border-t border-slate-100 p-3">
-            <div class="flex items-center gap-2 rounded-lg px-2 py-2">
-                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-700">{{ $initials }}</div>
-                <div class="min-w-0 flex-1">
+        <div class="border-t border-slate-100 p-2">
+            <div class="flex items-center gap-2 rounded-md px-1.5 py-1.5" :class="sidebarCollapsed && !sidebarOpen ? 'justify-center' : ''">
+                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-700" title="{{ $authUser->name }}">{{ $initials }}</div>
+                <div x-show="!sidebarCollapsed || sidebarOpen" class="min-w-0 flex-1">
                     <div class="truncate text-xs font-semibold text-slate-900">{{ $authUser->name }}</div>
-                    <div class="truncate text-xs text-slate-400">{{ $actingRole?->label() ?? __('roles.none') }}</div>
+                    <div class="truncate text-[10px] text-slate-400">{{ $actingRole?->label() ?? __('roles.none') }}</div>
                 </div>
             </div>
         </div>

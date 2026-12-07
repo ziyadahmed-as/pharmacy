@@ -3,10 +3,11 @@
 namespace App\Reports\Definitions\Compliance;
 
 use App\Enums\Role;
-use App\Models\Prescription;
+use App\Models\DispensingEvent;
 use App\Models\User;
 use App\Reports\Definitions\BaseReportDefinition;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Dispensing by staff report (UC-30/UC-20).
@@ -63,26 +64,44 @@ class DispensingByStaffReport extends BaseReportDefinition
 
     public function query(array $filters, User $user): array
     {
+        if (! Schema::hasTable('dispensing_events')) {
+            return [
+                'headers' => $this->headers($user),
+                'rows' => [],
+                'summary' => [
+                    'dispensers_count' => 0,
+                    'total_dispensed' => 0,
+                ],
+                'row_count' => 0,
+            ];
+        }
+
         [$start, $end] = $this->parseDateRange($filters);
         $isStaff = $this->isStaffOnly($user);
 
-        $query = Prescription::with('dispenser')
-            ->whereNotNull('dispensed_by')
-            ->whereDate('dispensed_at', '>=', $start)
-            ->whereDate('dispensed_at', '<=', $end)
-            ->when($isStaff, fn ($q) => $q->where('dispensed_by', $user->id))
-            ->when(! $isStaff && ! empty($filters['user_id']), fn ($q) => $q->where('dispensed_by', $filters['user_id']))
+        $events = DispensingEvent::with(['user', 'prescriptionLine.product', 'prescriptionLine.prescription'])
+            ->whereBetween('dispensed_at', [$start, $end])
+            ->when($isStaff, fn ($q) => $q->where('user_id', $user->id))
+            ->when(! $isStaff && ! empty($filters['user_id']), fn ($q) => $q->where('user_id', $filters['user_id']))
+            ->when(! empty($filters['status']), function ($q) use ($filters) {
+                $q->whereHas('prescriptionLine.prescription', fn ($pq) => $pq->where('status', $filters['status']));
+            })
             ->get();
 
-        $byUser = $query->groupBy('dispensed_by');
+        $byUser = $events->groupBy('user_id');
         $rows = [];
         $totalDispensed = 0;
 
         foreach ($byUser as $uId => $items) {
-            $dispenser = $items->first()->dispenser;
+            $dispenser = $items->first()->user;
             $name = $dispenser?->name ?? $dispenser?->username ?? ('User #'.$uId);
-            $count = $items->count();
-            $controlledCount = $items->filter(fn ($p) => ($p->is_controlled ?? false) || ($p->items && $p->items->contains(fn ($it) => $it->product?->isControlled())))->count();
+            $distinctRx = $items->pluck('prescriptionLine.prescription_id')->filter()->unique()->count();
+            $count = $distinctRx > 0 ? $distinctRx : $items->count();
+            $controlledCount = $items->filter(function ($ev) {
+                $product = $ev->prescriptionLine?->product;
+
+                return $product && method_exists($product, 'isControlled') ? $product->isControlled() : false;
+            })->count();
             $lastDate = $items->max('dispensed_at');
 
             $totalDispensed += $count;
@@ -91,7 +110,7 @@ class DispensingByStaffReport extends BaseReportDefinition
                 $name,
                 $count,
                 $controlledCount,
-                $lastDate ? Carbon::parse($lastDate)->format('Y-m-d H:i') : '—',
+                $lastDate ? Carbon::parse($lastDate)->timezone(config('pms.timezone', 'Africa/Addis_Ababa'))->format('Y-m-d H:i') : '—',
             ];
         }
 

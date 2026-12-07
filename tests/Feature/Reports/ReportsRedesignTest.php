@@ -5,6 +5,10 @@ use App\Livewire\Reports\Run;
 use App\Models\Batch;
 use App\Models\BatchStock;
 use App\Models\Category;
+use App\Models\Customer;
+use App\Models\DispensingEvent;
+use App\Models\Prescription;
+use App\Models\PrescriptionLine;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\Sale;
@@ -43,8 +47,12 @@ test('sidebar renders collapsible Reports & Analytics structure with Overview Da
     $owner = owner();
     actAs($owner);
 
+    // Overview Dashboard: icon-only toggle support + all categories collapsed by default
     $this->get(route('reports.index'))
         ->assertOk()
+        ->assertSee('md:w-14', false)
+        ->assertSee('md:w-56', false)
+        ->assertSee('activeCat: \'\'', false)
         ->assertSee('Overview Dashboard')
         ->assertSee(__('reports.category_sales'))
         ->assertSee(__('reports.category_inventory'))
@@ -53,6 +61,12 @@ test('sidebar renders collapsible Reports & Analytics structure with Overview Da
         ->assertSee(__('reports.category_audit'))
         ->assertSee(__('reports.category_staff'))
         ->assertSee('36 Reports');
+
+    // Selecting a category expands only that category in the sidebar; Audit remains a direct link without child submenu
+    $this->get(route('reports.index', ['category' => 'sales']))
+        ->assertOk()
+        ->assertSee('activeCat: \'sales\'', false)
+        ->assertDontSee('Toggle '.__('reports.category_audit'), false);
 });
 
 test('reports overview dashboard computes real KPIs and enforces cost/finance visibility by role', function () {
@@ -110,7 +124,7 @@ test('reports overview dashboard computes real KPIs and enforces cost/finance vi
         'unit_price' => 2500,
         'subtotal' => 5000,
     ]);
-    SalePayment::create(['sale_id' => $sale->id, 'method' => 'cash', 'amount' => 5000]);
+    \App\Models\Payment::create(['sale_id' => $sale->id, 'method' => 'cash', 'amount' => 5000]);
 
     // Owner sees cost/profit KPIs and can switch all analytics tabs
     actAs($owner);
@@ -133,7 +147,9 @@ test('reports overview dashboard computes real KPIs and enforces cost/finance vi
     Livewire::test(Index::class)
         ->assertDontSee('Inventory Purchase Value')
         ->assertDontSee('Finance & Cash')
-        ->assertDontSee('Staff & Performance')
+        ->assertDontSee('Net Sales by Staff Member')
+        ->call('setAnalyticsTab', 'staff')
+        ->assertDontSee('Net Sales by Staff Member')
         ->call('selectCategory', 'sales')
         ->assertSee('Back to Overview Dashboard');
 });
@@ -161,4 +177,61 @@ test('report runner displays only report-specific filters and renders charts on 
     Livewire::test(Run::class, ['type' => 'cash_shift_summary'])
         ->assertOk()
         ->assertSee('All Tills');
+});
+
+test('dispensing_by_staff report runs from dispensing_events without dispensed_by column on prescriptions', function () {
+    $pm = pm(['name' => 'Pharmacist Selam']);
+    $customer = Customer::create(['name' => 'Test Patient', 'phone' => '+251911000111']);
+    $product = Product::create([
+        'brand' => 'Morphine 10mg',
+        'generic_name' => 'Morphine',
+        'unit' => 'tablet',
+        'classification' => 'controlled',
+        'is_active' => true,
+        'prescription_required' => true,
+    ]);
+    $batch = Batch::create([
+        'product_id' => $product->id,
+        'batch_no' => 'MOR-01',
+        'expiry_date' => now()->addYear()->toDateString(),
+        'unit_cost' => 1000,
+        'supplier_name' => 'Sup B',
+    ]);
+    $rx = Prescription::create([
+        'prescription_number' => 'RX-DISP-1',
+        'customer_id' => $customer->id,
+        'prescriber_name' => 'Dr. Kebede',
+        'prescriber_registration_no' => 'REG-77',
+        'prescription_date' => now()->toDateString(),
+        'status' => Prescription::STATUS_FULLY_DISPENSED,
+        'created_by' => $pm->id,
+    ]);
+    $line = PrescriptionLine::create([
+        'prescription_id' => $rx->id,
+        'product_id' => $product->id,
+        'dose' => '1 tab TID',
+        'quantity_prescribed' => 5,
+        'quantity_dispensed' => 5,
+    ]);
+    DispensingEvent::create([
+        'prescription_line_id' => $line->id,
+        'batch_id' => $batch->id,
+        'quantity' => 5,
+        'user_id' => $pm->id,
+        'dispensed_at' => now(),
+    ]);
+
+    actAs($pm);
+    Livewire::test(Run::class, ['type' => 'dispensing_by_staff'])
+        ->assertOk()
+        ->assertSee('Pharmacist Selam')
+        ->assertSee('1');
+
+    // Staff overview dashboard compliance analytics must also run without prescriptions.dispensed_by
+    $staff = ps();
+    actAs($staff);
+    Livewire::test(Index::class)
+        ->call('setAnalyticsTab', 'compliance')
+        ->assertOk()
+        ->assertSee('Prescription Dispensing Status');
 });

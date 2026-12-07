@@ -181,9 +181,7 @@ it('runs credit receivables ageing report correctly', function () {
     CreditAccount::create([
         'customer_id' => $cust->id,
         'credit_limit' => 500000,
-        'current_balance' => 45000,
-        'status' => 'active',
-        'days_overdue' => 25,
+        'balance' => 45000,
         'created_by' => $owner->id,
     ]);
 
