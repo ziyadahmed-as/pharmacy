@@ -8,7 +8,7 @@
         :backLabel="__('common.back_to_list')"
     />
 
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex items-start gap-4">
             {{-- Product image --}}
             <div class="shrink-0">
@@ -17,57 +17,47 @@
                      class="h-16 w-16 rounded-2xl object-cover border border-slate-200 bg-slate-50 shadow-sm">
             </div>
             <div>
-                <div class="flex flex-wrap items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $product->brand }}</h1>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold
-                    @if($product->classification === 'rx') bg-blue-50 text-blue-700 ring-1 ring-blue-600/20
-                    @elseif($product->classification === 'controlled') bg-rose-50 text-rose-700 ring-1 ring-rose-600/20
-                    @elseif($product->classification === 'otc') bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20
-                    @else bg-slate-100 text-slate-700 ring-1 ring-slate-500/20 @endif">
-                    {{ strtoupper($product->classification) }}
-                </span>
-                @if ($product->is_active)
-                    <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-emerald-100 text-emerald-800">{{ __('common.active') }}</span>
-                @else
-                    <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">{{ __('common.inactive') }}</span>
-                @endif
-                @if ($product->is_cold_chain)
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cyan-50 text-cyan-700 ring-1 ring-cyan-600/20">
-                        <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                        {{ __('catalogue.cold_chain') }}
-                    </span>
-                @endif
-            </div>
-            <p class="mt-1 text-sm text-slate-500 font-medium">
-                {{ $product->generic_name }} &bull; {{ $product->strength }} {{ $product->dosage_form }} ({{ $product->pack_size }})
-            </p>
-            {{-- Live available stock badge --}}
-            <div class="mt-2 flex items-center gap-2">
-                <span class="text-xs text-slate-500">{{ __('catalogue.stock') }}:</span>
-                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold
-                    {{ $availableQty > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700' }}">
-                    {{ number_format($availableQty) }} {{ $product->unit }}
-                </span>
-            </div>
+                    <x-ui.badge :variant="$product->classification">{{ strtoupper($product->classification) }}</x-ui.badge>
+                    <x-ui.badge :variant="$product->is_active ? 'success' : 'neutral'">
+                        {{ $product->is_active ? __('common.active') : __('common.inactive') }}
+                    </x-ui.badge>
+                    @if ($product->prescription_required)
+                        <x-ui.badge variant="warning">{{ __('catalogue.prescription_required') }}</x-ui.badge>
+                    @endif
+                    @if ($product->is_cold_chain)
+                        <x-ui.badge variant="info">{{ __('catalogue.cold_chain') }}</x-ui.badge>
+                    @endif
+                </div>
+                <p class="mt-1 text-sm text-slate-500 font-medium">
+                    {{ $product->generic_name }} &bull; {{ trim("{$product->strength} {$product->dosage_form}") }} @if($product->pack_size) ({{ $product->pack_size }}) @endif
+                </p>
+                {{-- Live available stock badge --}}
+                <div class="mt-2 flex items-center gap-2">
+                    <span class="text-xs text-slate-500">{{ __('catalogue.stock') }}:</span>
+                    <x-ui.badge :variant="$availableQty > 0 ? 'success' : 'danger'">
+                        {{ number_format($availableQty) }} {{ $product->unit }}
+                    </x-ui.badge>
+                </div>
             </div>{{-- end text block --}}
         </div>{{-- end flex items-start --}}
-        <div class="flex items-center gap-3">
-            <a href="{{ route('catalogue.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+        <div class="flex flex-wrap items-center gap-2">
+            <x-ui.button :href="route('catalogue.index')" variant="secondary" size="sm">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                 {{ __('common.back_to_list') }}
-            </a>
+            </x-ui.button>
             @if ($canManage || $canEditBasic)
-                <a href="{{ route('inventory.receive', ['product_id' => $product->id]) }}"
-                   class="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-700 shadow-sm hover:bg-teal-100 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <x-ui.button :href="route('inventory.receive', ['product_id' => $product->id])" variant="utility" size="sm">
+                    <svg class="h-4 w-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                     </svg>
                     {{ __('catalogue.receive_stock') }}
-                </a>
-                <a href="{{ route('catalogue.edit', $product) }}" class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition">
+                </x-ui.button>
+                <x-ui.button :href="route('catalogue.edit', $product)" variant="primary" size="sm">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     {{ __('common.edit') }}
-                </a>
+                </x-ui.button>
             @endif
         </div>
     </div>

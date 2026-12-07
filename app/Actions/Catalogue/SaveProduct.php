@@ -228,7 +228,21 @@ class SaveProduct
             $target->strength_unit = $data['strength_unit'] ?? $target->strength_unit ?? null;
             $target->registration_number = $data['registration_number'] ?? $target->registration_number ?? null;
             $target->special_storage_instructions = $data['special_storage_instructions'] ?? $target->special_storage_instructions ?? null;
-            $target->prescription_required = (bool) ($data['prescription_required'] ?? $target->prescription_required ?? false);
+            $requiresRxByClass = in_array($target->classification, ['rx', 'controlled'], true);
+            if ($requiresRxByClass) {
+                if (array_key_exists('prescription_required', $data)
+                    && ! filter_var($data['prescription_required'], FILTER_VALIDATE_BOOLEAN)) {
+                    throw ValidationException::withMessages([
+                        'prescription_required' => 'Rx and Controlled Drug products must require a prescription.',
+                    ]);
+                }
+                $target->prescription_required = true;
+            } else {
+                $target->prescription_required = filter_var(
+                    $data['prescription_required'] ?? $target->prescription_required ?? false,
+                    FILTER_VALIDATE_BOOLEAN
+                );
+            }
             $target->inventory_tracking_enabled = (bool) ($data['inventory_tracking_enabled'] ?? $target->inventory_tracking_enabled ?? true);
             $target->batch_tracking_enabled = (bool) ($data['batch_tracking_enabled'] ?? $target->batch_tracking_enabled ?? true);
             $target->expiry_tracking_enabled = (bool) ($data['expiry_tracking_enabled'] ?? $target->expiry_tracking_enabled ?? true);

@@ -103,6 +103,13 @@ class Form extends Component
 
     public bool $prescription_required = false;
 
+    public function updatedClassification(string $value): void
+    {
+        if (in_array($value, ['rx', 'controlled'], true)) {
+            $this->prescription_required = true;
+        }
+    }
+
     /** Confirmation when changing classification on an existing product. */
     public bool $classificationConfirmed = false;
 
@@ -240,14 +247,16 @@ class Form extends Component
         $this->route_of_administration_id = $product->route_of_administration_id;
         $this->therapeutic_class_id = $product->therapeutic_class_id;
 
-        $this->activeIngredients = $product->activeIngredients
-            ->map(fn ($ai) => [
-                'ingredient_name' => $ai->ingredient_name,
-                'ingredient_code' => $ai->ingredient_code ?? '',
-                'amount' => (string) $ai->amount,
-                'strength_unit' => $ai->strength_unit,
-            ])
-            ->toArray();
+        $this->activeIngredients = \Illuminate\Support\Facades\Schema::hasTable('product_active_ingredients')
+            ? $product->activeIngredients
+                ->map(fn ($ai) => [
+                    'ingredient_name' => $ai->ingredient_name,
+                    'ingredient_code' => $ai->ingredient_code ?? '',
+                    'amount' => (string) $ai->amount,
+                    'strength_unit' => $ai->strength_unit,
+                ])
+                ->toArray()
+            : [];
 
         // --- Section 3: Packaging ---
         $this->pack_size = $product->pack_size ?? '';
@@ -309,13 +318,19 @@ class Form extends Component
         if (! $this->productId) {
             return false;
         }
-        $hasStock = DB::table('batches')
-            ->where('product_id', $this->productId)
-            ->where(function ($q) {
-                $q->where('quantity_on_hand', '>', 0)
-                    ->orWhere('quarantine_qty', '>', 0);
-            })
-            ->exists();
+        $hasStock = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand')
+            ? DB::table('batches')
+                ->where('product_id', $this->productId)
+                ->where(function ($q) {
+                    $q->where('quantity_on_hand', '>', 0)
+                        ->orWhere('quarantine_qty', '>', 0);
+                })
+                ->exists()
+            : DB::table('batches')
+                ->join('batch_stocks', 'batch_stocks.batch_id', '=', 'batches.id')
+                ->where('batches.product_id', $this->productId)
+                ->where('batch_stocks.quantity', '>', 0)
+                ->exists();
 
         if ($hasStock) {
             return true;

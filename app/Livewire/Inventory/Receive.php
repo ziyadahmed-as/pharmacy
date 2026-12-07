@@ -219,16 +219,23 @@ class Receive extends Component
         $canViewCost = $user?->hasPermission('cost.view') ?? false;
 
         return view('livewire.inventory.receive', [
-            'products'    => Product::where('is_active', true)
+            'products'        => Product::where('is_active', true)
                 ->orderBy('generic_name')
                 ->orderBy('brand')
                 ->get(),
-            'locations'   => \Illuminate\Support\Facades\Schema::hasTable('storage_locations')
+            'locations'       => \Illuminate\Support\Facades\Schema::hasTable('storage_locations')
                 ? StorageLocation::where('is_active', true)->orderBy('name')->get()
                 : collect(),
-            'canViewCost' => $canViewCost,
-            'lineTotals'  => $this->getLineTotals(),
-            'grandTotal'  => $this->getGrandTotal(),
+            'pendingReceipts' => \Illuminate\Support\Facades\Schema::hasTable('stock_receipts')
+                ? \App\Models\StockReceipt::whereIn('status', ['draft', 'pending_confirmation'])
+                    ->with(['creator', 'lines.product'])
+                    ->latest('id')
+                    ->limit(20)
+                    ->get()
+                : collect(),
+            'canViewCost'     => $canViewCost,
+            'lineTotals'      => $this->getLineTotals(),
+            'grandTotal'      => $this->getGrandTotal(),
         ])->layout('layouts.app', ['title' => __('catalogue.receive_stock')]);
     }
 }

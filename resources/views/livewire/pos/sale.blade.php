@@ -466,6 +466,28 @@
 
         {{-- RIGHT COLUMN: Payment Panel & Checkout (4 cols) --}}
         <div class="lg:col-span-4 space-y-4">
+            {{-- Prescription Verification Panel (Rx / Controlled / Prescription-Required items) --}}
+            @if ($cartRequiresPrescription)
+                <div class="rounded-2xl border {{ $selectedPrescriptionId ? 'border-emerald-300 bg-emerald-50/70' : 'border-amber-300 bg-amber-50/80' }} p-4 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider {{ $selectedPrescriptionId ? 'text-emerald-800' : 'text-amber-900' }}">
+                            {{ $selectedPrescriptionId ? 'Prescription Verified' : 'Prescription Required' }}
+                        </span>
+                        <a href="{{ route('prescriptions.create') }}" target="_blank" class="text-xs font-semibold text-teal-700 hover:text-teal-900 underline">
+                            + {{ __('nav.prescriptions') }}
+                        </a>
+                    </div>
+                    <select wire:model.live="selectedPrescriptionId" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-teal-600 focus:outline-none">
+                        <option value="">&mdash; {{ __('common.none') }} &mdash;</option>
+                        @foreach ($dispensablePrescriptions as $rx)
+                            <option value="{{ $rx->id }}">
+                                {{ $rx->reference ?? ('RX-' . $rx->id) }} &mdash; {{ $rx->patient_name }} ({{ $rx->lines->map(fn($l) => ($l->product?->brand ?? 'Item') . ' x' . $l->remainingQuantity())->implode(', ') }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
             {{-- Customer & Credit Panel (UC-26) --}}
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
                 <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">

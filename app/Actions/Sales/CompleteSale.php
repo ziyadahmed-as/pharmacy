@@ -112,8 +112,9 @@ class CompleteSale
                 }
 
                 // STEP 3: Prescription verification inside action
+                $prescription = null;
                 if ($prescriptionId !== null) {
-                    $prescription = Prescription::with('lines.product')->find($prescriptionId);
+                    $prescription = Prescription::lockForUpdate()->with('lines.product')->find($prescriptionId);
                     if (! $prescription) {
                         throw new PrescriptionNotDispensableException(__('prescriptions.prescription_not_found'));
                     }
@@ -132,6 +133,11 @@ class CompleteSale
 
                     foreach ($items as $item) {
                         $product = Product::findOrFail($item['product_id']);
+                        $needsRx = in_array($product->classification, ['rx', 'controlled'], true) || (bool) $product->prescription_required;
+                        if (! $needsRx) {
+                            continue;
+                        }
+
                         $pLine = $prescription->lines->firstWhere('product_id', $product->id);
                         if (! $pLine) {
                             throw new PrescriptionNotDispensableException(__('prescriptions.product_not_in_prescription', ['product' => $product->brand]));
@@ -159,7 +165,7 @@ class CompleteSale
                     $product = Product::findOrFail($item['product_id']);
 
                     // A3: Prescription / Controlled drug restriction
-                    if (in_array($product->classification, ['rx', 'controlled'], true) && $prescriptionId === null) {
+                    if ((in_array($product->classification, ['rx', 'controlled'], true) || (bool) $product->prescription_required) && $prescriptionId === null) {
                         throw new InvalidArgumentException(__('sales.prescription_required_error', ['product' => $product->brand]));
                     }
 
@@ -325,6 +331,28 @@ class CompleteSale
                         patientName: $patientName,
                         prescriberName: $prescriberName
                     );
+
+                    if ($prescription) {
+                        $pLine = $prescription->lines->firstWhere('product_id', $lineData['product_id']);
+                        if ($pLine) {
+                            $dispensed = (int) $lineData['quantity'];
+                            $pLine->quantity_dispensed = (int) $pLine->quantity_dispensed + $dispensed;
+                            if ($pLine->remaining_quantity !== null) {
+                                $pLine->remaining_quantity = max(0, (int) $pLine->remaining_quantity - $dispensed);
+                            }
+                            $pLine->save();
+                        }
+                    }
+                }
+
+                if ($prescription) {
+                    $prescription->refresh();
+                    $allDone = $prescription->lines->every(fn ($l) => $l->remainingQuantity() <= 0);
+                    $prescription->update([
+                        'status' => $allDone
+                            ? Prescription::STATUS_FULLY_DISPENSED
+                            : Prescription::STATUS_PARTIALLY_DISPENSED,
+                    ]);
                 }
 
                 // 9. Record Payments

@@ -24,6 +24,53 @@
         </a>
     </div>
 
+    {{-- Draft & Pending Confirmation Receipts --}}
+    @if ($pendingReceipts->isNotEmpty())
+        <div class="card overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-amber-50/60">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">{{ __('dashboard.stat_pending_receipts') }}</h2>
+                    <p class="text-xs text-slate-500">{{ $pendingReceipts->count() }} {{ __('catalogue.pending_receipts_note') ?? 'receipt(s) waiting confirmation or in draft' }}</p>
+                </div>
+                <x-ui.badge variant="warning">{{ $pendingReceipts->count() }}</x-ui.badge>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-2.5 text-left">Reference</th>
+                            <th class="px-4 py-2.5 text-left">{{ __('catalogue.supplier_name') }}</th>
+                            <th class="px-4 py-2.5 text-left">{{ __('catalogue.receipt_date') }}</th>
+                            <th class="px-4 py-2.5 text-right">Items</th>
+                            <th class="px-4 py-2.5 text-left">{{ __('common.status') }}</th>
+                            <th class="px-4 py-2.5 text-right">{{ __('common.actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        @foreach ($pendingReceipts as $rec)
+                            <tr>
+                                <td class="px-4 py-2.5 font-mono font-bold text-slate-900">{{ $rec->reference }}</td>
+                                <td class="px-4 py-2.5 text-slate-700">{{ $rec->supplier_name ?: '—' }}</td>
+                                <td class="px-4 py-2.5 font-mono text-slate-600">{{ optional($rec->received_date)->format('Y-m-d') ?? $rec->created_at?->format('Y-m-d') }}</td>
+                                <td class="px-4 py-2.5 text-right font-mono">{{ $rec->lines->count() }}</td>
+                                <td class="px-4 py-2.5">
+                                    <x-ui.badge :variant="$rec->status === 'draft' ? 'neutral' : 'warning'">
+                                        {{ str($rec->status)->replace('_', ' ')->title() }}
+                                    </x-ui.badge>
+                                </td>
+                                <td class="px-4 py-2.5 text-right">
+                                    <x-ui.button :href="route('inventory.receipts.show', $rec)" variant="primary" size="sm">
+                                        {{ __('common.view') }} &rarr;
+                                    </x-ui.button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     {{-- â”€â”€ Validation error summary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ --}}
     @if ($errors->any())
         <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
@@ -168,7 +215,7 @@
                                 @foreach ($products as $p)
                                     <option value="{{ $p->id }}">
                                         {{ $p->generic_name }}{{ $p->brand && $p->brand !== $p->generic_name ? ' ('.$p->brand.')' : '' }}
-                                        {{ $p->strength ? '&mdash; '.$p->strength : '' }}
+                                        {!! $p->strength ? '&mdash; '.e($p->strength) : '' !!}
                                         {{ $p->dosage_form ? $p->dosage_form : '' }}
                                     </option>
                                 @endforeach

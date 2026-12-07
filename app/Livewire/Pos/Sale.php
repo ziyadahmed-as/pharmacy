@@ -45,6 +45,8 @@ class Sale extends Component
      */
     public string $search = '';
 
+    public ?int $selectedPrescriptionId = null;
+
     /**
      * Search results dropdown.
      *
@@ -318,6 +320,7 @@ class Sale extends Component
                 'dosage_form' => $product->dosage_form,
                 'strength' => $product->strength,
                 'classification' => $product->classification,
+            'prescription_required' => (bool) $product->prescription_required,
                 'total_stock' => $totalStock,
                 'price_etb' => $basePrice ? number_format($basePrice->price / 100, 2) : '0.00',
                 'earliest_expiry' => $earliest?->expiry_date?->format('Y-m-d') ?? '-',
@@ -367,8 +370,8 @@ class Sale extends Component
 
         $product = Product::with(['units'])->findOrFail($productId);
 
-        // A3: Check classification
-        if (in_array($product->classification, ['rx', 'controlled'], true)) {
+        // A3: Check classification or prescription_required
+        if (in_array($product->classification, ['rx', 'controlled'], true) || (bool) $product->prescription_required) {
             $this->warningMessage = __('sales.cart_contains_prescription_item', ['brand' => $product->brand]);
         }
 
@@ -436,6 +439,7 @@ class Sale extends Component
             'brand' => $product->brand,
             'generic_name' => $product->generic_name,
             'classification' => $product->classification,
+            'prescription_required' => (bool) $product->prescription_required,
             'unit_id' => null,
             'unit_name' => $product->unit ?: 'piece',
             'available_units' => $unitsData,
@@ -650,9 +654,10 @@ class Sale extends Component
      */
     private function checkClassificationWarnings(): void
     {
-        $hasRx = collect($this->cart)->contains(fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true));
+        $hasRx = collect($this->cart)->contains(fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true) || ! empty($l['prescription_required']));
         if (! $hasRx) {
             $this->warningMessage = null;
+            $this->selectedPrescriptionId = null;
         }
     }
 
@@ -787,9 +792,9 @@ class Sale extends Component
             return;
         }
 
-        // Check if Rx or controlled
-        $rxItem = collect($this->cart)->firstWhere(fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true));
-        if ($rxItem) {
+        // Check if Rx or controlled or prescription_required
+        $rxItem = collect($this->cart)->firstWhere(fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true) || ! empty($l['prescription_required']));
+        if ($rxItem && ! $this->selectedPrescriptionId) {
             $this->errorMessage = __('sales.prescription_required_error', ['product' => $rxItem['brand']]);
 
             return;
@@ -828,7 +833,7 @@ class Sale extends Component
                 items: $items,
                 payments: $payments,
                 idempotencyKey: $this->idempotencyKey,
-                prescriptionId: null,
+                prescriptionId: $this->selectedPrescriptionId,
                 patientName: null,
                 prescriberName: null,
                 customerId: $this->selectedCustomerId
@@ -843,6 +848,7 @@ class Sale extends Component
             $this->warningMessage = null;
             $this->resumeWarnings = [];
             $this->selectedCustomerId = null;
+            $this->selectedPrescriptionId = null;
             $this->idempotencyKey = (string) Str::uuid();
 
             // Notify the browse panel to re-render so quantities are current.
@@ -878,6 +884,17 @@ class Sale extends Component
         $expiryWindows = is_array($rawWindows) ? $rawWindows : [90, 60, 30];
         rsort($expiryWindows);
 
+        $cartRequiresPrescription = collect($this->cart)->contains(
+            fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true) || ! empty($l['prescription_required'])
+        );
+        $dispensablePrescriptions = ($cartRequiresPrescription && \Illuminate\Support\Facades\Schema::hasTable('prescriptions'))
+            ? \App\Models\Prescription::whereIn('status', [\App\Models\Prescription::STATUS_VERIFIED, \App\Models\Prescription::STATUS_PARTIALLY_DISPENSED])
+                ->with(['lines.product'])
+                ->latest('id')
+                ->limit(30)
+                ->get()
+            : collect();
+
         return view('livewire.pos.sale', [
             'currentShift' => $currentShift,
             'activeMethods' => $this->getActivePaymentMethods(),
@@ -889,6 +906,8 @@ class Sale extends Component
             'selectedCustomer' => $this->selectedCustomer,
             'browseProducts' => $browseProducts,
             'expiryWindows' => $expiryWindows,
+            'cartRequiresPrescription' => $cartRequiresPrescription,
+            'dispensablePrescriptions' => $dispensablePrescriptions,
         ]);
     }
 }

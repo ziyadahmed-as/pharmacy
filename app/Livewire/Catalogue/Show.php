@@ -40,56 +40,69 @@ class Show extends Component
         $expiredQty = 0;
         $totalStockValue = 0;
 
-        if (Schema::hasColumn('batches', 'quantity_on_hand')) {
-            $batches = $this->product->batches()
+        $hasQtyCol = Schema::hasColumn('batches', 'quantity_on_hand');
+
+        $batches = $hasQtyCol
+            ? $this->product->batches()
                 ->where(function ($q) {
                     $q->where('quantity_on_hand', '>', 0)
                         ->orWhere('quarantine_qty', '>', 0);
                 })
                 ->orderBy('expiry_date', 'asc')
                 ->orderBy('id', 'asc')
+                ->get()
+            : $this->product->batches()
+                ->with('stocks')
+                ->whereHas('stocks', fn ($q) => $q->where('quantity', '>', 0))
+                ->orderBy('expiry_date', 'asc')
+                ->orderBy('id', 'asc')
                 ->get();
 
-            $fefoRank = 0;
-            foreach ($batches as $batch) {
-                $expDate = $batch->expiry_date ? Carbon::parse($batch->expiry_date)->startOfDay() : null;
-                $daysLeft = $expDate ? (int) $todayStart->diffInDays($expDate, false) : null;
-                $isExpired = $daysLeft !== null && $daysLeft <= 0;
-                $isSellable = $batch->status === Batch::STATUS_SELLABLE && ! $isExpired && $batch->quantity_on_hand > 0;
+        $fefoRank = 0;
+        foreach ($batches as $batch) {
+            $expDate = $batch->expiry_date ? Carbon::parse($batch->expiry_date)->startOfDay() : null;
+            $daysLeft = $expDate ? (int) $todayStart->diffInDays($expDate, false) : null;
+            $isExpired = $daysLeft !== null && $daysLeft <= 0;
 
-                $qoh = (int) $batch->quantity_on_hand;
-                $qQty = (int) $batch->quarantine_qty;
-                $quarantineQty += $qQty;
+            $qoh = $hasQtyCol
+                ? (int) $batch->quantity_on_hand
+                : (int) $batch->stocks->where('status', 'sellable')->sum('quantity');
+            $qQty = $hasQtyCol
+                ? (int) $batch->quarantine_qty
+                : (int) $batch->stocks->where('status', 'quarantine')->sum('quantity');
+            $batchStatus = $hasQtyCol
+                ? $batch->status
+                : ($qoh > 0 ? Batch::STATUS_SELLABLE : Batch::STATUS_DEPLETED);
 
-                $rank = null;
-                if ($isSellable) {
-                    $fefoRank++;
-                    $rank = $fefoRank;
-                    $sellableQty += $qoh;
-                    if ($canViewCost && $batch->unit_cost !== null) {
-                        $totalStockValue += $qoh * (int) $batch->unit_cost;
-                    }
-                } elseif ($isExpired && $qoh > 0) {
-                    $expiredQty += $qoh;
+            $isSellable = $batchStatus === Batch::STATUS_SELLABLE && ! $isExpired && $qoh > 0;
+            $quarantineQty += $qQty;
+
+            $rank = null;
+            if ($isSellable) {
+                $fefoRank++;
+                $rank = $fefoRank;
+                $sellableQty += $qoh;
+                if ($canViewCost && $batch->unit_cost !== null) {
+                    $totalStockValue += $qoh * (int) $batch->unit_cost;
                 }
-
-                $batchRows[] = [
-                    'batch_no'           => $batch->batch_no,
-                    'manufacturing_date' => $batch->manufacturing_date?->format('Y-m-d'),
-                    'expiry_date'        => $batch->expiry_date?->format('Y-m-d'),
-                    'days_left'          => $daysLeft,
-                    'colour'             => NearestExpiryQuery::expiryColour($daysLeft),
-                    'qty'                => $qoh,
-                    'quarantine_qty'     => $qQty,
-                    'status'             => $isExpired && $batch->status === Batch::STATUS_SELLABLE ? 'EXPIRED' : $batch->status,
-                    'fefo_rank'          => $rank,
-                    'supplier_name'      => $batch->supplier_name,
-                    'unit_cost'          => $canViewCost ? $batch->unit_cost : null,
-                    'stock_value'        => ($canViewCost && $isSellable && $batch->unit_cost !== null) ? ($qoh * (int) $batch->unit_cost) : null,
-                ];
+            } elseif ($isExpired && $qoh > 0) {
+                $expiredQty += $qoh;
             }
-        } else {
-            $sellableQty = $this->product->totalAvailableQuantity();
+
+            $batchRows[] = [
+                'batch_no'           => $batch->batch_no,
+                'manufacturing_date' => $batch->manufacturing_date?->format('Y-m-d'),
+                'expiry_date'        => $batch->expiry_date?->format('Y-m-d'),
+                'days_left'          => $daysLeft,
+                'colour'             => NearestExpiryQuery::expiryColour($daysLeft),
+                'qty'                => $qoh,
+                'quarantine_qty'     => $qQty,
+                'status'             => $isExpired && $batchStatus === Batch::STATUS_SELLABLE ? 'EXPIRED' : $batchStatus,
+                'fefo_rank'          => $rank,
+                'supplier_name'      => $batch->supplier_name,
+                'unit_cost'          => $canViewCost ? $batch->unit_cost : null,
+                'stock_value'        => ($canViewCost && $isSellable && $batch->unit_cost !== null) ? ($qoh * (int) $batch->unit_cost) : null,
+            ];
         }
 
         return view('livewire.catalogue.show', [

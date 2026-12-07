@@ -1,4 +1,4 @@
-﻿{{--
+{{--
     New / Edit Medicine Form
     Sections:
       1 ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Product Identification
@@ -426,12 +426,17 @@
             @endif
 
             {{-- Checkboxes row --}}
-            <div class="flex flex-wrap items-center gap-6 pt-1">
-                <label class="inline-flex items-start gap-2.5 cursor-pointer">
-                    <input type="checkbox" wire:model="prescription_required"
-                           class="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
-                    <span class="text-sm font-medium text-slate-700">{{ __('catalogue.prescription_required') }}</span>
-                </label>
+            <div class="max-w-xs pt-1">
+                <label class="{{ $lbl }}">{{ __('catalogue.prescription_required') }} <span class="text-rose-500">*</span></label>
+                @php $rxLocked = in_array($classification, ['rx', 'controlled'], true); @endphp
+                <select wire:model.live="prescription_required" class="{{ $sel }}" @disabled($rxLocked)>
+                    <option value="1">{{ __('common.yes') ?? 'Yes' }}</option>
+                    <option value="0">{{ __('common.no') ?? 'No' }}</option>
+                </select>
+                @if ($rxLocked)
+                    <p class="mt-1 text-[11px] text-teal-700 font-medium">Automatically required for Rx &amp; Controlled Drug classifications.</p>
+                @endif
+                @error('prescription_required') <span class="{{ $err }}">{{ $message }}</span> @enderror
             </div>
 
             {{-- Classification-change confirmation (Edit only) --}}
