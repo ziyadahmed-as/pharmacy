@@ -97,8 +97,6 @@ class Index extends Component
                 'exportQuery' => '',
                 'hasFilters' => false,
                 'stats' => ['today' => 0, 'security_failures_today' => 0, 'active_users_today' => 0],
-                'actionSuggestions' => collect(),
-                'subjectSuggestions' => collect(),
             ])->layout('layouts.app', ['title' => __('nav.audit')]);
         }
 
@@ -106,7 +104,7 @@ class Index extends Component
         $logs = $query->builder($viewer)->paginate(25);
         $detail = $this->detailId ? $query->builder($viewer)->whereKey($this->detailId)->first() : null;
 
-        // Scope KPIs & autocomplete options strictly to what this viewer is allowed to see.
+        // Scope KPIs strictly to what this viewer is allowed to see.
         $baseScope = (new AuditLogQuery([]))->builder($viewer);
         $tz = config('pms.timezone', 'Africa/Addis_Ababa');
         $todayStart = Carbon::now($tz)->startOfDay()->utc();
@@ -124,13 +122,6 @@ class Index extends Component
                 ->count('user_id'),
         ];
 
-        $actionSuggestions = (clone $baseScope)->reorder()->select('action')->distinct()->orderBy('action')->limit(100)->pluck('action');
-        $subjectSuggestions = (clone $baseScope)->reorder()->whereNotNull('auditable_type')->select('auditable_type')->distinct()->pluck('auditable_type')
-            ->map(fn ($t) => class_basename((string) $t))
-            ->unique()
-            ->sort()
-            ->values();
-
         return view('livewire.audit.index', [
             'logs' => $logs,
             'users' => Schema::hasTable('users') ? User::orderBy('username')->get(['id', 'username']) : collect(),
@@ -140,8 +131,6 @@ class Index extends Component
             'exportQuery' => http_build_query($this->filters()),
             'hasFilters' => $this->filters() !== [],
             'stats' => $stats,
-            'actionSuggestions' => $actionSuggestions,
-            'subjectSuggestions' => $subjectSuggestions,
         ])->layout('layouts.app', ['title' => __('nav.audit')]);
     }
 }

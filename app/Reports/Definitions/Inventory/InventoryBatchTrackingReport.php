@@ -83,11 +83,9 @@ class InventoryBatchTrackingReport extends BaseReportDefinition
         $totBalance = 0;
 
         foreach ($batches as $batch) {
-            // Use SSOT column on batches (quantity_on_hand) rather than summing batch_stocks.
-            // batch_stocks is kept for per-location drill-down but is not the authoritative qty.
             $received = (int) $batch->movements->where('type', 'receipt')->sum('quantity');
             $sold     = abs((int) $batch->movements->where('type', 'sale')->sum('quantity'));
-            $balance  = (int) $batch->quantity_on_hand;   // SSOT
+            $balance  = $batch->sellableStockQuantity();
 
             $totBalance += $balance;
 

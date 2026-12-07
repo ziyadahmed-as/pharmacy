@@ -23,6 +23,21 @@
         </div>
 
         {{-- Export, Print & Schedule Actions --}}
+        @php
+            $exportParams = array_filter([
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'group_by' => $groupBy,
+                'search' => $search,
+                'category_id' => $categoryId,
+                'user_id' => $userId,
+                'till_id' => $tillId,
+                'product_id' => $productId,
+                'status' => $status,
+                'batch_id' => $batchId,
+                'batch_no' => $batchNo,
+            ]);
+        @endphp
         <div class="flex flex-wrap items-center gap-2">
             {{-- Timing indicator (NFR-1) --}}
             <span class="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-mono text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -34,17 +49,7 @@
 
             {{-- Quick Export dropdown --}}
             <a
-                href="{{ route('reports.export', array_merge(['type' => $type, 'format' => 'csv'], array_filter([
-                    'start_date' => $startDate,
-                    'end_date' => $endDate,
-                    'group_by' => $groupBy,
-                    'search' => $search,
-                    'category_id' => $categoryId,
-                    'user_id' => $userId,
-                    'till_id' => $tillId,
-                    'product_id' => $productId,
-                    'status' => $status,
-                ]))) }}"
+                href="{{ route('reports.export', array_merge(['type' => $type, 'format' => 'csv'], $exportParams)) }}"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
                 <svg class="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -54,17 +59,7 @@
             </a>
 
             <a
-                href="{{ route('reports.export', array_merge(['type' => $type, 'format' => 'excel'], array_filter([
-                    'start_date' => $startDate,
-                    'end_date' => $endDate,
-                    'group_by' => $groupBy,
-                    'search' => $search,
-                    'category_id' => $categoryId,
-                    'user_id' => $userId,
-                    'till_id' => $tillId,
-                    'product_id' => $productId,
-                    'status' => $status,
-                ]))) }}"
+                href="{{ route('reports.export', array_merge(['type' => $type, 'format' => 'excel'], $exportParams)) }}"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
                 <svg class="h-4 w-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -74,17 +69,7 @@
             </a>
 
             <a
-                href="{{ route('reports.export', array_merge(['type' => $type, 'format' => 'pdf'], array_filter([
-                    'start_date' => $startDate,
-                    'end_date' => $endDate,
-                    'group_by' => $groupBy,
-                    'search' => $search,
-                    'category_id' => $categoryId,
-                    'user_id' => $userId,
-                    'till_id' => $tillId,
-                    'product_id' => $productId,
-                    'status' => $status,
-                ]))) }}"
+                href="{{ route('reports.export', array_merge(['type' => $type, 'format' => 'pdf'], $exportParams)) }}"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
                 <svg class="h-4 w-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -94,17 +79,7 @@
             </a>
 
             <a
-                href="{{ route('reports.print', array_merge(['type' => $type], array_filter([
-                    'start_date' => $startDate,
-                    'end_date' => $endDate,
-                    'group_by' => $groupBy,
-                    'search' => $search,
-                    'category_id' => $categoryId,
-                    'user_id' => $userId,
-                    'till_id' => $tillId,
-                    'product_id' => $productId,
-                    'status' => $status,
-                ]))) }}"
+                href="{{ route('reports.print', array_merge(['type' => $type], $exportParams)) }}"
                 target="_blank"
                 class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
             >
@@ -193,6 +168,16 @@
             >
                 {{ __('reports.preset_this_year') }}
             </button>
+
+            @if ($hasActiveFilters)
+                <button
+                    type="button"
+                    wire:click="clearFilters"
+                    class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                >
+                    {{ __('common.clear_filter') }} &times;
+                </button>
+            @endif
 
             {{-- Saved Presets Dropdown --}}
             @if ($savedFilters->isNotEmpty())
@@ -335,13 +320,30 @@
     @if (! empty($summary))
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             @foreach ($summary as $label => $val)
-                <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 capitalize">
+                <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                         {{ str_replace('_', ' ', $label) }}
                     </p>
-                    <p class="mt-1 text-base font-bold text-slate-900 dark:text-slate-100">
+                    <p class="mt-1 text-base font-bold font-mono text-slate-900 dark:text-slate-100">
                         {{ $val }}
                     </p>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    @if ($recentExports->isNotEmpty())
+        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs flex flex-wrap items-center gap-3 text-xs">
+            <span class="font-semibold text-slate-500 uppercase tracking-wider text-[11px]">Queued Exports:</span>
+            @foreach ($recentExports as $exp)
+                <div wire:key="qexp-{{ $exp->id }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1">
+                    <span class="font-mono uppercase font-semibold text-slate-700">{{ $exp->format }}</span>
+                    <span class="text-[11px] text-slate-500">({{ ucfirst($exp->status) }})</span>
+                    @if ($exp->status === 'completed' && $exp->file_path)
+                        <a href="{{ route('reports.export.download', $exp->id) }}" class="font-semibold text-teal-700 hover:underline">
+                            {{ __('common.download') }}
+                        </a>
+                    @endif
                 </div>
             @endforeach
         </div>

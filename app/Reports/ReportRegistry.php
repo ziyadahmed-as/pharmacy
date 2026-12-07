@@ -39,6 +39,7 @@ use App\Reports\Definitions\Sales\SalesByStaffReport;
 use App\Reports\Definitions\Sales\SalesFEFOAllocationReport;
 use App\Reports\Definitions\Sales\SalesReturnsRefundsReport;
 use App\Reports\Definitions\Sales\SalesSummaryReport;
+use App\Reports\Definitions\Staff\StaffPerformanceReportDefinition;
 
 /**
  * Registry of all available report definitions (UC-30).
@@ -101,6 +102,9 @@ class ReportRegistry
         $this->register(new AuditDisposalsReport);
         $this->register(new AuditPriceChangesReport);
         $this->register(new ApprovalsLogReport);
+
+        // Staff
+        $this->register(new StaffPerformanceReportDefinition);
     }
 
     public function register(ReportDefinition $report): void

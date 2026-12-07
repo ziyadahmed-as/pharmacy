@@ -5,6 +5,7 @@ namespace App\Reports\Definitions\Finance;
 use App\Models\Expense;
 use App\Models\User;
 use App\Reports\Definitions\BaseReportDefinition;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Expenses by category report (UC-30/UC-28).
@@ -57,11 +58,14 @@ class ExpensesByCategoryReport extends BaseReportDefinition
     {
         [$start, $end] = $this->parseDateRange($filters);
 
-        $query = Expense::with(['creator', 'approver', 'expenseCategory'])
+        $hasCatTable = Schema::hasTable('expense_categories');
+        $with = $hasCatTable ? ['creator', 'approver', 'expenseCategory'] : ['creator', 'approver'];
+
+        $query = Expense::with($with)
             ->whereDate('date', '>=', $start)
             ->whereDate('date', '<=', $end)
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']), fn ($q) => $q->where('status', Expense::STATUS_POSTED))
-            ->when(! empty($filters['category_id']), fn ($q) => $q->where('expense_category_id', $filters['category_id']))
+            ->when(! empty($filters['category_id']) && $hasCatTable, fn ($q) => $q->where('expense_category_id', $filters['category_id']))
             ->orderByDesc('date');
 
         $expenses = $query->get();
@@ -71,7 +75,9 @@ class ExpensesByCategoryReport extends BaseReportDefinition
 
         foreach ($expenses as $e) {
             $totalAmount += (int) $e->amount;
-            $catName = $e->expenseCategory?->name ?? ucfirst($e->category);
+            $catName = ($hasCatTable && $e->relationLoaded('expenseCategory'))
+                ? ($e->expenseCategory?->name ?? ucfirst($e->category))
+                : ucfirst($e->category);
 
             $rows[] = [
                 $e->date ? $e->date->format('Y-m-d') : '—',

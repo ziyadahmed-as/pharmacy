@@ -89,7 +89,7 @@ class SalesSummaryReport extends BaseReportDefinition
             $salesQuery->where('user_id', $user->id);
         }
 
-        $sales = $salesQuery->with(['lines'])->get();   // No batch join needed — unit_cost is on sale_lines
+        $sales = $salesQuery->with($canCost ? ['lines.batch:id,unit_cost'] : ['lines'])->get();
 
         // Base query for refunds
         $refundsQuery = SaleReturn::query()
@@ -125,10 +125,7 @@ class SalesSummaryReport extends BaseReportDefinition
 
             if ($canCost) {
                 foreach ($sale->lines as $line) {
-                    // unit_cost is snapshotted onto sale_lines at time of sale (migration 2026_11_17_000003).
-                    // Using this avoids a JOIN to batches and is more accurate for historical reports
-                    // because batch unit_cost can be updated after the sale.
-                    $unitCost = (int) ($line->unit_cost ?? 0);
+                    $unitCost = (int) ($line->unit_cost ?? $line->batch?->unit_cost ?? 0);
                     $buckets[$periodKey]['cost'] += ($line->quantity * $unitCost);
                 }
             }

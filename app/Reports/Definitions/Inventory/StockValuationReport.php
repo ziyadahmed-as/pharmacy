@@ -60,7 +60,11 @@ class StockValuationReport extends BaseReportDefinition
     {
         $canCost = $this->canViewCost($user);
 
-        $products = Product::with(['category', 'batches.batchStocks' => fn ($q) => $q->where('status', 'sellable')])
+        $products = Product::with([
+            'category',
+            'latestPrice',
+            'batches.batchStocks' => fn ($q) => $q->where('status', 'sellable'),
+        ])
             ->when(! empty($filters['category_id']), fn ($q) => $q->where('category_id', $filters['category_id']))
             ->where('is_active', true)
             ->get();
@@ -75,7 +79,7 @@ class StockValuationReport extends BaseReportDefinition
             $prodRetail = 0;
 
             foreach ($p->batches as $batch) {
-                $bQty = (int) $batch->quantity_on_hand;   // SSOT
+                $bQty = $batch->sellableStockQuantity();
                 $qty += $bQty;
                 $cost = (int) ($batch->unit_cost ?? 0);
                 $retail = (int) ($p->latestPrice?->selling_price ?? $batch->unit_cost ?? 0);

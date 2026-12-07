@@ -7,6 +7,7 @@ use App\Models\SaleLine;
 use App\Models\User;
 use App\Reports\Definitions\BaseReportDefinition;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * FEFO allocation report — shows how the POS allocated stock batches
@@ -95,6 +96,11 @@ class SalesFEFOAllocationReport extends BaseReportDefinition
         [$start, $end] = $this->parseDateRange($filters);
         $canCost       = $this->canViewCost($user);
 
+        $hasBatchNoCol = Schema::hasColumn('sale_lines', 'batch_no');
+        $hasBatchExpCol = Schema::hasColumn('sale_lines', 'batch_expiry_date');
+        $batchNoExpr = $hasBatchNoCol ? 'COALESCE(sale_lines.batch_no, batches.batch_no)' : 'batches.batch_no';
+        $batchExpExpr = $hasBatchExpCol ? 'COALESCE(sale_lines.batch_expiry_date, batches.expiry_date)' : 'batches.expiry_date';
+
         $query = SaleLine::query()
             ->join('sales',   'sales.id',   '=', 'sale_lines.sale_id')
             ->join('users',   'users.id',   '=', 'sales.user_id')
@@ -108,10 +114,8 @@ class SalesFEFOAllocationReport extends BaseReportDefinition
                 'sales.completed_at',
                 'products.brand',
                 'products.generic_name',
-                // Use denormalised columns on sale_lines for speed (no extra join needed).
-                // Fall back to batches columns for rows inserted before the migration.
-                DB::raw('COALESCE(sale_lines.batch_no, batches.batch_no) AS resolved_batch_no'),
-                DB::raw('COALESCE(sale_lines.batch_expiry_date, batches.expiry_date) AS resolved_expiry'),
+                DB::raw("{$batchNoExpr} AS resolved_batch_no"),
+                DB::raw("{$batchExpExpr} AS resolved_expiry"),
                 'sale_lines.quantity',
                 'sale_lines.unit_price',
                 'sale_lines.subtotal',

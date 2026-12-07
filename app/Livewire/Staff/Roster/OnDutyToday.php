@@ -4,6 +4,7 @@ namespace App\Livewire\Staff\Roster;
 
 use App\Models\RosterEntry;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 
 /**
@@ -23,11 +24,13 @@ class OnDutyToday extends Component
             HTML;
         }
 
-        $onDuty = RosterEntry::query()
-            ->with(['staff.user', 'till'])
-            ->whereDate('date', business_date())
-            ->orderBy('start_time')
-            ->get();
+        $onDuty = Schema::hasTable('roster_entries')
+            ? RosterEntry::query()
+                ->with(['staff.user', 'till'])
+                ->whereDate('date', business_date())
+                ->orderBy('start_time')
+                ->get()
+            : collect();
 
         return view('livewire.staff.roster.on-duty-today', [
             'onDuty' => $onDuty,

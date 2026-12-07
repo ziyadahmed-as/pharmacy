@@ -531,6 +531,50 @@
         </div>
     @endif
 
+    {{-- On Duty Today (Staff Roster) --}}
+    @if ($user->canAccessBusinessData())
+        <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-base font-bold text-slate-900">{{ __('roster.on_duty_today') }}</h2>
+                    @if ($onDutyToday->isNotEmpty())
+                        <span class="inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-700 ring-1 ring-teal-600/20">
+                            {{ $onDutyToday->count() }}
+                        </span>
+                    @endif
+                </div>
+                @if (\Illuminate\Support\Facades\Route::has('roster.index'))
+                    <a href="{{ route('roster.index') }}" class="text-xs font-semibold text-teal-700 hover:text-teal-900">
+                        {{ __('roster.title') }} &rarr;
+                    </a>
+                @endif
+            </div>
+            @if ($onDutyToday->isNotEmpty())
+                <div class="divide-y divide-slate-100">
+                    @foreach ($onDutyToday as $entry)
+                        <div class="px-6 py-3 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/70 transition">
+                            <div>
+                                <div class="font-semibold text-slate-900">{{ $entry->staff?->name }}</div>
+                                <div class="text-slate-500 font-mono">{{ $entry->formatted_start_time }} &ndash; {{ $entry->formatted_end_time }}</div>
+                            </div>
+                            <div>
+                                @if ($entry->till)
+                                    <span class="inline-flex items-center rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-600/20">
+                                        {{ $entry->till->name }}
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 text-[11px]">{{ __('roster.no_till') }}</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="px-6 py-4 text-xs text-slate-500 italic">{{ __('roster.no_one_on_duty') }}</p>
+            @endif
+        </div>
+    @endif
+
     {{-- System Status & Capabilities --}}
     <div class="grid gap-4 md:grid-cols-3">
         @php

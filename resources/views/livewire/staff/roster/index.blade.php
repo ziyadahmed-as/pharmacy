@@ -2,10 +2,10 @@
     {{-- Header & Controls --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">
                 {{ __('roster.title') }}
             </h1>
-            <p class="text-sm text-gray-500 dark:text-gray-400">
+            <p class="text-sm text-slate-500">
                 @if ($canManage)
                     {{ __('roster.calendar_view') }} &mdash; {{ $periodTitle }}
                 @else
@@ -15,35 +15,61 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            @if (\Illuminate\Support\Facades\Route::has('staff.index'))
+                <a href="{{ route('staff.index') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:text-teal-800 transition">
+                    <span>{{ __('nav.staff') }}</span>
+                    <span>&rarr;</span>
+                </a>
+            @endif
             @if ($canManage)
                 <button
                     wire:click="openCreateModal"
                     type="button"
-                    class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                    class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-semibold rounded-xl shadow-sm text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition"
                 >
-                    <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="-ml-1 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
                     {{ __('roster.add_shift') }}
                 </button>
             @endif
 
-            <div class="inline-flex rounded-md shadow-sm" role="group">
+            <div class="inline-flex rounded-xl shadow-xs" role="group">
                 <button
                     wire:click="setViewMode('week')"
                     type="button"
-                    class="px-3 py-2 text-sm font-medium rounded-l-lg border {{ $viewMode === 'week' ? 'bg-primary-600 text-white border-primary-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700' }}"
+                    class="px-3 py-2 text-xs font-semibold rounded-l-xl border transition {{ $viewMode === 'week' ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}"
                 >
                     {{ __('roster.week_view') }}
                 </button>
                 <button
                     wire:click="setViewMode('month')"
                     type="button"
-                    class="px-3 py-2 text-sm font-medium rounded-r-lg border {{ $viewMode === 'month' ? 'bg-primary-600 text-white border-primary-600' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700' }}"
+                    class="px-3 py-2 text-xs font-semibold rounded-r-xl border-t border-b border-r transition {{ $viewMode === 'month' ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}"
                 >
                     {{ __('roster.month_view') }}
                 </button>
             </div>
+        </div>
+    </div>
+
+    {{-- Period Summary Strip --}}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('roster.calendar_view') }}</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900">{{ number_format($periodStats['total_shifts'] ?? 0) }}</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('roster.staff_member') }}</div>
+            <div class="mt-1 text-2xl font-bold text-teal-700">{{ number_format($periodStats['staff_count'] ?? 0) }}</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('roster.till') }}</div>
+            <div class="mt-1 text-2xl font-bold text-emerald-700">{{ number_format($periodStats['till_assigned'] ?? 0) }}</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('roster.no_till') }}</div>
+            <div class="mt-1 text-2xl font-bold text-slate-700">{{ number_format($periodStats['unassigned_till'] ?? 0) }}</div>
         </div>
     </div>
 
@@ -66,23 +92,23 @@
     @endif
 
     {{-- Tabs & Navigation Bar --}}
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-gray-200 dark:border-gray-700 pb-3">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-3">
         <div class="flex space-x-4">
             <button
                 wire:click="$set('activeTab', 'calendar')"
                 type="button"
-                class="px-3 py-2 text-sm font-medium border-b-2 {{ $activeTab === 'calendar' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400' }}"
+                class="px-3 py-2 text-sm font-semibold border-b-2 transition {{ $activeTab === 'calendar' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700' }}"
             >
                 {{ __('roster.calendar_view') }}
             </button>
             <button
                 wire:click="$set('activeTab', 'on_duty')"
                 type="button"
-                class="px-3 py-2 text-sm font-medium border-b-2 {{ $activeTab === 'on_duty' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400' }}"
+                class="px-3 py-2 text-sm font-semibold border-b-2 transition {{ $activeTab === 'on_duty' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700' }}"
             >
                 {{ __('roster.on_duty_today') }}
                 @if ($onDutyToday->isNotEmpty())
-                    <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800 dark:bg-primary-900/50 dark:text-primary-300">
+                    <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">
                         {{ $onDutyToday->count() }}
                     </span>
                 @endif
@@ -94,7 +120,7 @@
                 <div class="w-48">
                     <select
                         wire:model.live="selectedStaffId"
-                        class="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm text-sm focus:border-primary-500 focus:ring-primary-500"
+                        class="block w-full rounded-xl border border-slate-300 py-1.5 px-3 text-sm focus:border-teal-600 focus:ring-teal-500"
                     >
                         <option value="">{{ __('roster.all_staff') }}</option>
                         @foreach ($activeStaff as $staffMember)
@@ -109,7 +135,7 @@
                     <button
                         wire:click="previous"
                         type="button"
-                        class="p-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        class="p-2 border border-slate-200 bg-white rounded-xl text-slate-600 hover:bg-slate-50"
                         title="{{ __('roster.previous') }}"
                     >
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -119,14 +145,14 @@
                     <button
                         wire:click="today"
                         type="button"
-                        class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        class="px-3 py-2 border border-slate-200 bg-white rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
                         {{ __('roster.today') }}
                     </button>
                     <button
                         wire:click="next"
                         type="button"
-                        class="p-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        class="p-2 border border-slate-200 bg-white rounded-xl text-slate-600 hover:bg-slate-50"
                         title="{{ __('roster.next') }}"
                     >
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -286,12 +312,12 @@
 
     {{-- TAB 2: ON DUTY TODAY --}}
     @if ($activeTab === 'on_duty')
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-            <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center">
-                <svg class="mr-2 h-5 w-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center">
+                <svg class="mr-2 h-5 w-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
-                {{ __('roster.on_duty_today') }} &mdash; {{ today()->isoFormat('dddd, MMMM D, YYYY') }}
+                {{ __('roster.on_duty_today') }} &mdash; {{ now()->timezone(config('pms.timezone', 'Africa/Addis_Ababa'))->isoFormat('dddd, MMMM D, YYYY') }}
             </h2>
 
             @if ($onDutyToday->isNotEmpty())
@@ -337,11 +363,14 @@
                             </div>
 
                             @if ($canManage)
-                                <div class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-600 flex justify-end space-x-2">
+                                <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center space-x-2">
+                                    <a href="{{ route('staff.show', $entry->staff) }}" class="text-xs font-medium text-slate-600 hover:text-teal-700">
+                                        {{ __('common.view') }} &rarr;
+                                    </a>
                                     <button
                                         wire:click="openEditModal({{ $entry->id }})"
                                         type="button"
-                                        class="text-xs font-medium text-primary-600 hover:text-primary-800 dark:text-primary-400"
+                                        class="text-xs font-semibold text-teal-700 hover:text-teal-900"
                                     >
                                         {{ __('roster.edit_shift') }}
                                     </button>
@@ -395,6 +424,21 @@
                                 </div>
                             @enderror
                             @error('end_time')
+                                <div class="p-3 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs">
+                                    {{ $message }}
+                                </div>
+                            @enderror
+                            @error('date')
+                                <div class="p-3 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs">
+                                    {{ $message }}
+                                </div>
+                            @enderror
+                            @error('start_time')
+                                <div class="p-3 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs">
+                                    {{ $message }}
+                                </div>
+                            @enderror
+                            @error('repeat_until')
                                 <div class="p-3 rounded bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs">
                                     {{ $message }}
                                 </div>
@@ -548,17 +592,17 @@
                             @endif
                         </div>
 
-                        <div class="bg-gray-50 dark:bg-gray-700/50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
+                        <div class="bg-slate-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse gap-2">
                             <button
                                 type="submit"
-                                class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-base font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:w-auto sm:text-sm"
+                                class="w-full inline-flex justify-center rounded-xl border border-transparent shadow-sm px-4 py-2 bg-teal-600 text-base font-semibold text-white hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 sm:w-auto sm:text-sm"
                             >
                                 {{ $editingId ? __('roster.edit_shift') : __('roster.add_shift') }}
                             </button>
                             <button
                                 type="button"
                                 wire:click="closeModal"
-                                class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-gray-600 shadow-sm px-4 py-2 bg-white dark:bg-gray-800 text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm"
+                                class="mt-3 w-full inline-flex justify-center rounded-xl border border-slate-300 shadow-sm px-4 py-2 bg-white text-base font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none sm:mt-0 sm:w-auto sm:text-sm"
                             >
                                 {{ __('common.cancel') }}
                             </button>

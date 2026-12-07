@@ -9,7 +9,7 @@ return [
     'category_inventory' => 'Inventory & Stock',
     'category_compliance' => 'Compliance & Regulatory',
     'category_audit' => 'Audit & Governance',
-    'category_staff' => 'Staff & Attendance',
+    'category_staff' => 'Staff & Performance',
     'search_placeholder' => 'Search reports...',
     'run_report' => 'Run Report',
     'no_reports_found' => 'No reports found',
@@ -331,4 +331,7 @@ return [
     'col_transactions'        => 'Transactions',
     'allocation_auto_fefo'    => 'Auto (FEFO)',
     'allocation_manual_override' => 'Manual Override',
+    'staff_performance_name' => 'Staff Profit, Working Time & Products',
+    'staff_performance_desc' => 'Per-staff rostered and worked shift hours, units sold, top selling product, and Owner gross profit',
+    'col_top_product' => 'Top Selling Product',
 ];

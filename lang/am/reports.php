@@ -335,4 +335,7 @@ return [
     'col_transactions'           => 'ግብይቶች',
     'allocation_auto_fefo'       => 'ራስ-ሰር (FEFO)',
     'allocation_manual_override' => 'ዘፈቀደ ምርጫ',
+    'staff_performance_name' => 'የሠራተኛ ትርፍ፣ የስራ ሰዓት እና ሽያጭ',
+    'staff_performance_desc' => 'የእያንዳንዱ ሠራተኛ የታቀደ እና የሰራበት ሰዓት፣ የተሸጡ ምርቶች እና ለባለቤት የሚታይ ትርፍ',
+    'col_top_product' => 'ከፍተኛ የተሸጠ ምርት',
 ];

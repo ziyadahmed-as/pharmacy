@@ -7,6 +7,7 @@ use App\Models\SaleLine;
 use App\Models\User;
 use App\Reports\Definitions\BaseReportDefinition;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Sales report broken down at batch level (UC-30 §7.2).
@@ -95,17 +96,25 @@ class SalesByBatchReport extends BaseReportDefinition
         $isStaff       = $this->isStaffOnly($user);
         $canCost       = $this->canViewCost($user);
 
+        $hasLineUnitCost = Schema::hasColumn('sale_lines', 'unit_cost');
+        $hasQtyOnHand = Schema::hasColumn('batches', 'quantity_on_hand');
+
         // ── 1. Aggregate sale_lines by batch within the date range ────────────
         // Single SQL query: group by (batch_id, product_id), sum qty + revenue + cost.
+        $costExpr = $hasLineUnitCost
+            ? 'COALESCE(sale_lines.unit_cost, batches.unit_cost, 0)'
+            : 'COALESCE(batches.unit_cost, 0)';
+
         $agg = SaleLine::query()
             ->select([
                 'sale_lines.batch_id',
                 'sale_lines.product_id',
                 DB::raw('SUM(sale_lines.quantity)              AS total_qty'),
                 DB::raw('SUM(sale_lines.subtotal)              AS total_revenue'),
-                DB::raw('SUM(sale_lines.quantity * COALESCE(sale_lines.unit_cost, 0)) AS total_cost'),
+                DB::raw("SUM(sale_lines.quantity * {$costExpr}) AS total_cost"),
             ])
             ->join('sales', 'sales.id', '=', 'sale_lines.sale_id')
+            ->leftJoin('batches', 'batches.id', '=', 'sale_lines.batch_id')
             ->where('sales.status', 'completed')
             ->whereDate('sales.completed_at', '>=', $start)
             ->whereDate('sales.completed_at', '<=', $end)
@@ -123,8 +132,13 @@ class SalesByBatchReport extends BaseReportDefinition
             $agg->whereHas('product', fn ($q) => $q->where('category_id', (int) $filters['category_id']));
         }
 
+        $batchCols = array_values(array_intersect(
+            ['id', 'product_id', 'batch_no', 'expiry_date', 'unit_cost', 'supplier_name', 'quantity_on_hand', 'status'],
+            Schema::getColumnListing('batches')
+        ));
+
         $aggregated = $agg->with([
-            'batch:id,product_id,batch_no,expiry_date,unit_cost,supplier_name,quantity_on_hand,status',
+            'batch:'.implode(',', $batchCols),
             'product:id,brand,generic_name',
         ])->get();
 
@@ -160,7 +174,7 @@ class SalesByBatchReport extends BaseReportDefinition
             $cost    = $canCost ? (int) $row->total_cost : 0;
             $profit  = $rev - $cost;
             $margin  = $rev > 0 ? round(($profit / $rev) * 100, 1) : 0.0;
-            $remain  = $batch ? (int) $batch->quantity_on_hand : 0;   // SSOT
+            $remain  = $batch ? ($hasQtyOnHand ? (int) $batch->quantity_on_hand : $batch->sellableStockQuantity()) : 0;
 
             $totQty    += $qty;
             $totRev    += $rev;

@@ -31,7 +31,7 @@ class ReportExportController extends Controller
         $filters = $request->only([
             'start_date', 'end_date', 'group_by', 'search',
             'category_id', 'user_id', 'status', 'method', 'reason', 'threshold_days',
-            'till_id', 'product_id',
+            'till_id', 'product_id', 'batch_id', 'batch_no',
         ]);
 
         $result = $definition->query($filters, $user);
@@ -113,7 +113,7 @@ class ReportExportController extends Controller
         $filters = $request->only([
             'start_date', 'end_date', 'group_by', 'search',
             'category_id', 'user_id', 'status', 'method', 'reason', 'threshold_days',
-            'till_id', 'product_id',
+            'till_id', 'product_id', 'batch_id', 'batch_no',
         ]);
 
         $result = $definition->query($filters, $user);

@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -100,7 +101,7 @@ class Index extends Component
 
     public function today(): void
     {
-        $this->currentDate = now()->toDateString();
+        $this->currentDate = business_date();
     }
 
     public function setViewMode(string $mode): void
@@ -230,29 +231,42 @@ class Index extends Component
             $periodTitle = sprintf('%s - %s', $start->isoFormat('MMM D'), $end->isoFormat('MMM D, YYYY'));
         }
 
-        $entries = RosterEntry::query()
-            ->with(['staff.user', 'till'])
-            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-            ->when($filterStaffId, fn ($q) => $q->where('staff_id', $filterStaffId))
-            ->orderBy('date')
-            ->orderBy('start_time')
-            ->get();
+        $entries = Schema::hasTable('roster_entries')
+            ? RosterEntry::query()
+                ->with(['staff.user', 'till'])
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->when($filterStaffId, fn ($q) => $q->where('staff_id', $filterStaffId))
+                ->orderBy('date')
+                ->orderBy('start_time')
+                ->get()
+            : collect();
 
         $entriesByDate = $entries->groupBy(fn ($entry) => $entry->date->toDateString());
+        $todayStr = business_date();
 
-        $onDutyToday = RosterEntry::query()
-            ->with(['staff.user', 'till'])
-            ->whereDate('date', today())
-            ->orderBy('start_time')
-            ->get();
+        $onDutyToday = Schema::hasTable('roster_entries')
+            ? RosterEntry::query()
+                ->with(['staff.user', 'till'])
+                ->whereDate('date', $todayStr)
+                ->when(! $canManage && $user->staff, fn ($q) => $q->where('staff_id', $user->staff->id))
+                ->orderBy('start_time')
+                ->get()
+            : collect();
 
-        $activeStaff = $canManage
+        $activeStaff = ($canManage && Schema::hasTable('staff'))
             ? Staff::query()->where('status', Staff::ACTIVE)->orderBy('name')->get()
             : collect();
 
-        $activeTills = $canManage
+        $activeTills = ($canManage && Schema::hasTable('tills'))
             ? Till::query()->where('is_active', true)->orderBy('name')->get()
             : collect();
+
+        $periodStats = [
+            'total_shifts' => $entries->count(),
+            'staff_count' => $entries->pluck('staff_id')->unique()->count(),
+            'till_assigned' => $entries->whereNotNull('till_id')->count(),
+            'unassigned_till' => $entries->whereNull('till_id')->count(),
+        ];
 
         return view('livewire.staff.roster.index', [
             'canManage' => $canManage,
@@ -262,7 +276,8 @@ class Index extends Component
             'activeStaff' => $activeStaff,
             'activeTills' => $activeTills,
             'periodTitle' => $periodTitle,
-            'todayDateStr' => business_date(),
+            'periodStats' => $periodStats,
+            'todayDateStr' => $todayStr,
         ])->layout('layouts.app', ['title' => __('roster.title')]);
     }
 }

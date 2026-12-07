@@ -68,12 +68,7 @@
             </div>
             <div>
                 <label for="action" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.action') }}</label>
-                <input id="action" list="audit-actions" wire:model.live.debounce.400ms="action" placeholder="auth.login" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs font-mono focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                <datalist id="audit-actions">
-                    @foreach ($actionSuggestions as $actOpt)
-                        <option value="{{ $actOpt }}"></option>
-                    @endforeach
-                </datalist>
+                <input id="action" wire:model.live.debounce.400ms="action" placeholder="auth.login, sale., shift." class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs font-mono focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
             </div>
             <div>
                 <label for="from" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.from') }}</label>
@@ -85,12 +80,7 @@
             </div>
             <div>
                 <label for="subject" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.subject') }}</label>
-                <input id="subject" list="audit-subjects" wire:model.live.debounce.400ms="subject" placeholder="User" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                <datalist id="audit-subjects">
-                    @foreach ($subjectSuggestions as $subOpt)
-                        <option value="{{ $subOpt }}"></option>
-                    @endforeach
-                </datalist>
+                <input id="subject" wire:model.live.debounce.400ms="subject" placeholder="User, Sale, Product" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
             </div>
         </div>
         @if ($hasFilters)

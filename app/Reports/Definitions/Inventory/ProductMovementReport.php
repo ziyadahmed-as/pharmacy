@@ -6,6 +6,8 @@ use App\Models\Product;
 use App\Models\SaleLine;
 use App\Models\User;
 use App\Reports\Definitions\BaseReportDefinition;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Product movement report (Fast and slow movers).
@@ -60,19 +62,28 @@ class ProductMovementReport extends BaseReportDefinition
             ->when(! empty($filters['category_id']), fn ($q) => $q->where('category_id', $filters['category_id']))
             ->get();
 
+        // Single grouped aggregate instead of 2 queries per product (scalable for large catalogues).
+        $salesByProduct = Schema::hasTable('sale_lines') && Schema::hasTable('sales')
+            ? DB::table('sale_lines as sl')
+                ->join('sales as s', 's.id', '=', 'sl.sale_id')
+                ->where('s.status', 'completed')
+                ->whereDate('s.completed_at', '>=', $start)
+                ->whereDate('s.completed_at', '<=', $end)
+                ->selectRaw('sl.product_id, COALESCE(SUM(sl.quantity), 0) as qty_sold, COALESCE(SUM(sl.subtotal), 0) as rev')
+                ->groupBy('sl.product_id')
+                ->get()
+                ->keyBy('product_id')
+            : collect();
+
         $rows = [];
         $totalUnits = 0;
 
         foreach ($products as $p) {
-            $qtySold = (int) SaleLine::where('product_id', $p->id)
-                ->whereHas('sale', fn ($q) => $q->where('status', 'completed')->whereDate('completed_at', '>=', $start)->whereDate('completed_at', '<=', $end))
-                ->sum('quantity');
+            $agg = $salesByProduct->get($p->id);
+            $qtySold = (int) ($agg->qty_sold ?? 0);
+            $rev = (int) ($agg->rev ?? 0);
 
-            $rev = (int) SaleLine::where('product_id', $p->id)
-                ->whereHas('sale', fn ($q) => $q->where('status', 'completed')->whereDate('completed_at', '>=', $start)->whereDate('completed_at', '<=', $end))
-                ->sum('subtotal');
-
-            $stockOnHand = (int) $p->batches->sum('quantity_on_hand');   // SSOT
+            $stockOnHand = (int) $p->batches->sum(fn ($b) => $b->sellableStockQuantity());
             $totalUnits += $qtySold;
 
             $velocity = 'Slow / Dormant';

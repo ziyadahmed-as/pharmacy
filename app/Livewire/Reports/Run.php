@@ -102,6 +102,8 @@ class Run extends Component
 
     public float $renderDurationMs = 0.0;
 
+    public string $lastLoggedSignature = '';
+
     public function mount(string $type, ReportRegistry $registry): void
     {
         $this->type = $type;
@@ -191,6 +193,19 @@ class Run extends Component
         $this->visibleColumns[$index] = ! ($this->visibleColumns[$index] ?? true);
     }
 
+    public function updating(string $property): void
+    {
+        if (in_array($property, ['startDate', 'endDate', 'groupBy', 'search', 'categoryId', 'userId', 'tillId', 'productId', 'status', 'batchId', 'batchNo', 'pageSize'], true)) {
+            $this->page = 1;
+        }
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(['search', 'categoryId', 'userId', 'tillId', 'productId', 'status', 'batchId', 'batchNo']);
+        $this->page = 1;
+    }
+
     public function saveCurrentFilter(): void
     {
         if (trim($this->filterPresetName) === '' || ! Schema::hasTable('report_saved_filters')) {
@@ -259,6 +274,12 @@ class Run extends Component
 
     public function queueExport(string $format): void
     {
+        if (! Schema::hasTable('report_queued_exports')) {
+            $this->feedbackMessage = 'Background export queue is unavailable until migrations are complete.';
+
+            return;
+        }
+
         $userId = Auth::id();
         $filters = [
             'start_date'  => $this->startDate,
@@ -290,7 +311,7 @@ class Run extends Component
     public function createSchedule(): void
     {
         $user = Auth::user();
-        if (! $user || ! $user->hasRole(Role::Owner)) {
+        if (! $user || ! $user->hasRole(Role::Owner) || ! Schema::hasTable('report_schedules')) {
             return;
         }
 
@@ -365,8 +386,10 @@ class Run extends Component
         $result = $definition->query($filters, $user);
         $this->renderDurationMs = round((microtime(true) - $startTime) * 1000, 2);
 
-        // Record execution in log
-        if (Schema::hasTable('report_runs_log')) {
+        // Record execution in log once per distinct report/filter combination (avoid duplicate logs on sort/paginate/toggle)
+        $sig = md5($this->type.'|'.json_encode($filters));
+        if ($sig !== $this->lastLoggedSignature && Schema::hasTable('report_runs_log')) {
+            $this->lastLoggedSignature = $sig;
             ReportRunsLog::create([
                 'user_id' => $user->id,
                 'report_key' => $this->type,
@@ -385,8 +408,11 @@ class Run extends Component
                 $valA = $a[$this->sortCol] ?? '';
                 $valB = $b[$this->sortCol] ?? '';
 
-                if (is_numeric($valA) && is_numeric($valB)) {
-                    return $this->sortDir === 'asc' ? $valA <=> $valB : $valB <=> $valA;
+                $numA = is_string($valA) ? str_replace(',', '', $valA) : $valA;
+                $numB = is_string($valB) ? str_replace(',', '', $valB) : $valB;
+
+                if (is_numeric($numA) && is_numeric($numB)) {
+                    return $this->sortDir === 'asc' ? $numA <=> $numB : $numB <=> $numA;
                 }
 
                 return $this->sortDir === 'asc' ? strcmp((string) $valA, (string) $valB) : strcmp((string) $valB, (string) $valA);
@@ -399,14 +425,31 @@ class Run extends Component
         $this->page = max(1, min($this->page, $totalPages));
         $paginatedRows = array_slice($allRows, ($this->page - 1) * $this->pageSize, $this->pageSize);
 
-        // Reference lists
-        $categories = Category::orderBy('name')->get();
-        $staffUsers = User::whereHas('roles', fn ($q) => $q->where('slug', Role::PharmacyStaff->value))->get();
-        $tills = Till::where('is_active', true)->orderBy('name')->get();
-        $products = Product::where('is_active', true)->orderBy('brand')->take(100)->get();
+        // Reference lists (guarded for schema safety)
+        $categories = Schema::hasTable('categories') ? Category::orderBy('name')->get(['id', 'name']) : collect();
+        $staffUsers = Schema::hasTable('users')
+            ? User::whereHas('roles', fn ($q) => $q->whereIn('slug', [
+                Role::Owner->value,
+                Role::PharmacyManager->value,
+                Role::PharmacyStaff->value,
+            ]))->orderBy('name')->get(['id', 'name'])
+            : collect();
+        $tills = Schema::hasTable('tills') ? Till::where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect();
+        $products = Schema::hasTable('products') ? Product::where('is_active', true)->orderBy('brand')->take(150)->get(['id', 'brand']) : collect();
         $savedFilters = Schema::hasTable('report_saved_filters')
             ? ReportSavedFilter::where('user_id', $user->id)->where('report_key', $this->type)->get()
             : collect();
+        $recentExports = Schema::hasTable('report_queued_exports')
+            ? ReportQueuedExport::where('user_id', $user->id)->where('report_key', $this->type)->latest('id')->limit(3)->get()
+            : collect();
+        $hasActiveFilters = $this->search !== ''
+            || $this->categoryId !== ''
+            || $this->userId !== ''
+            || $this->tillId !== ''
+            || $this->productId !== ''
+            || $this->status !== ''
+            || $this->batchId !== ''
+            || $this->batchNo !== '';
 
         return view('livewire.reports.run', [
             'definition' => $definition,
@@ -420,6 +463,8 @@ class Run extends Component
             'tills' => $tills,
             'products' => $products,
             'savedFilters' => $savedFilters,
+            'recentExports' => $recentExports,
+            'hasActiveFilters' => $hasActiveFilters,
             'canViewCost' => $definition->canViewCost($user),
             'currency' => setting('profile.currency', 'ETB'),
             'isOwner' => $user->hasRole(Role::Owner),
