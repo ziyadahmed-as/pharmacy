@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /** Per-type validation and normalisation of setting values (UC-38 step 5, E1). */
@@ -76,6 +78,10 @@ final class SettingValidator
             case 'payment_methods':
                 $list = is_array($raw) ? $raw : preg_split('/[\s,]+/', trim((string) $raw), -1, PREG_SPLIT_NO_EMPTY);
                 $allowed = ['cash', 'mobile_money', 'card', 'bank_transfer'];
+                if (Schema::hasTable('payment_methods')) {
+                    $dbMethods = DB::table('payment_methods')->where('is_active', true)->pluck('code')->all();
+                    $allowed = array_values(array_unique(array_merge($allowed, $dbMethods)));
+                }
                 if ($list === [] || array_diff($list, $allowed) !== []) {
                     $fail('settings.error.payment_methods');
                 }

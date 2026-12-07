@@ -62,8 +62,32 @@
                 <tbody class="divide-y divide-slate-100 bg-white">
                     @forelse ($users as $u)
                         <tr wire:key="u-{{ $u->id }}" class="hover:bg-slate-50/70 transition">
-                            <td class="px-5 py-3.5 font-mono font-semibold text-slate-900">{{ $u->username }}</td>
-                            <td class="px-5 py-3.5 text-slate-700 font-medium">{{ $u->name }}</td>
+                            <td class="px-5 py-3.5 font-mono font-semibold text-slate-900">
+                                <div>{{ $u->username }}</div>
+                                @if ($u->two_factor_enabled)
+                                    <span class="mt-0.5 inline-flex items-center rounded px-1.5 py-0.5 font-sans text-[10px] font-semibold bg-teal-50 text-teal-700 ring-1 ring-teal-600/20">2FA</span>
+                                @endif
+                                @if ($u->must_change_password)
+                                    <span class="mt-0.5 inline-flex items-center rounded px-1.5 py-0.5 font-sans text-[10px] font-semibold bg-amber-50 text-amber-700 ring-1 ring-amber-600/20">Pwd Reset</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3.5 text-slate-700 font-medium">
+                                <div>{{ $u->name }}</div>
+                                @php $linkedStaff = $u->relationLoaded('staff') ? $u->staff : null; @endphp
+                                @if ($linkedStaff || $u->last_login_at)
+                                    <div class="mt-0.5 text-[11px] font-normal text-slate-400">
+                                        @if ($linkedStaff)
+                                            <span>{{ $linkedStaff->job_title ?? __('nav.staff') }}</span>
+                                        @endif
+                                        @if ($linkedStaff && $u->last_login_at)
+                                            <span> &middot; </span>
+                                        @endif
+                                        @if ($u->last_login_at)
+                                            <span>{{ local_time($u->last_login_at, 'Y-m-d H:i') }}</span>
+                                        @endif
+                                    </div>
+                                @endif
+                            </td>
                             <td class="px-5 py-3.5 text-slate-500 text-xs">{{ $u->email ?: '—' }}</td>
                             <td class="px-5 py-3.5 text-slate-600 text-xs">
                                 <span class="inline-flex flex-wrap gap-1">

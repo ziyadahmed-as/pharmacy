@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\EndUserSessions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /** Shared low-level writes used by the UC-35 approval handlers (run only after approval). */
 class UserAccountChanges
@@ -23,15 +24,17 @@ class UserAccountChanges
         $user->roles()->sync($ids);
         $user->unsetRelation('roles');
 
-        DB::table('role_assignment_history')->insert([
-            'user_id' => $user->id,
-            'old_roles' => json_encode($old),
-            'new_roles' => json_encode($new),
-            'actor_id' => $actor?->id,
-            'approver_id' => $approver?->id,
-            'reason' => $reason,
-            'created_at' => now(),
-        ]);
+        if (Schema::hasTable('role_assignment_history')) {
+            DB::table('role_assignment_history')->insert([
+                'user_id' => $user->id,
+                'old_roles' => json_encode($old),
+                'new_roles' => json_encode($new),
+                'actor_id' => $actor?->id,
+                'approver_id' => $approver?->id,
+                'reason' => $reason,
+                'created_at' => now(),
+            ]);
+        }
 
         if ($old !== $new) {
             AuditLogger::record('user.roles.updated', $user, ['roles' => $old], ['roles' => $new], ['reason' => $reason, 'approver_id' => $approver?->id]);

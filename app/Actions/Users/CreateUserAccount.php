@@ -66,7 +66,7 @@ class CreateUserAccount
             $user->roles()->sync(Role::whereIn('slug', $roles)->pluck('id'));
             $user->unsetRelation('roles');
 
-            AuditLogger::record('user.account.requested', $user, [], ['username' => $username, 'roles' => $roles, 'staff_id' => $staff->id], [], $sa);
+            AuditLogger::record('user.account.requested', $user, [], ['username' => $username, 'email' => $email, 'roles' => $roles, 'staff_id' => $staff->id], [], $sa);
 
             return $this->approvals->request(
                 'user.create',

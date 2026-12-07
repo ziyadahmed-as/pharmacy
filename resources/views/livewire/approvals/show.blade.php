@@ -4,12 +4,13 @@
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             {{ __('common.back') }}
         </a>
+        @php $displayStatus = ($r->status === 'pending' && $r->isExpired()) ? 'expired' : $r->status; @endphp
         <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold
-            @if($r->status === 'approved') bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20
-            @elseif($r->status === 'pending') bg-amber-50 text-amber-700 ring-1 ring-amber-600/20
-            @elseif($r->status === 'rejected') bg-rose-50 text-rose-700 ring-1 ring-rose-600/20
+            @if($displayStatus === 'approved') bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20
+            @elseif($displayStatus === 'pending') bg-amber-50 text-amber-700 ring-1 ring-amber-600/20
+            @elseif($displayStatus === 'rejected') bg-rose-50 text-rose-700 ring-1 ring-rose-600/20
             @else bg-slate-100 text-slate-700 ring-1 ring-slate-500/20 @endif">
-            {{ __('approvals.status.'.$r->status) }}
+            {{ __('approvals.status.'.$displayStatus) }}
         </span>
     </div>
 
@@ -32,6 +33,16 @@
                 <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('approvals.reason') }}</dt>
                 <dd class="mt-1 font-medium text-slate-800">{{ $r->initiator_comment ?: '—' }}</dd>
             </div>
+            @if (! empty($contextDetails))
+                <div class="sm:col-span-2 grid gap-3 sm:grid-cols-2 pt-2 border-t border-slate-100">
+                    @foreach ($contextDetails as $ctx)
+                        <div>
+                            <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ $ctx['label'] }}</dt>
+                            <dd class="mt-1 font-medium text-slate-800">{{ $ctx['value'] }}</dd>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
             @if ($r->decided_at)
                 <div>
                     <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('approvals.decided_by') }}</dt>

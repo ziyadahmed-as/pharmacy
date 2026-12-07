@@ -50,31 +50,66 @@ class BackupService
             'users',
             'password_histories',
             'roles',
-            'role_user',
+            'user_roles',
+            'role_assignment_history',
             'settings',
-            'products',
+            'setting_histories',
+            'staff',
+            'roster_entries',
+            'staff_documents',
+            'sales_targets',
             'categories',
+            'dosage_forms',
+            'routes_of_administration',
+            'therapeutic_classes',
+            'products',
+            'product_prices',
+            'product_units',
+            'product_active_ingredients',
+            'product_drug_information',
+            'product_substitutes',
+            'storage_locations',
             'batches',
             'batch_stocks',
             'stock_receipts',
             'stock_receipt_lines',
             'stock_movements',
+            'stock_alerts',
             'quarantine_records',
+            'recalls',
+            'recall_batches',
             'adjustment_requests',
             'stocktakes',
             'stocktake_lines',
             'disposals',
+            'payment_methods',
             'tills',
-            'cash_shifts',
+            'shifts',
+            'shift_cash_movements',
+            'held_sales',
             'sales',
-            'sale_items',
+            'sale_lines',
+            'payments',
+            'sale_voids',
+            'receipt_print_logs',
             'sale_returns',
-            'sale_return_items',
+            'sale_return_lines',
+            'daily_closings',
             'customers',
+            'customer_health_views',
+            'credit_accounts',
+            'credit_payments',
+            'prescribers',
             'prescriptions',
             'prescription_lines',
+            'prescription_status_histories',
             'dispensing_events',
             'controlled_drug_register',
+            'reminders',
+            'expense_categories',
+            'expenses',
+            'document_sequences',
+            'document_sequence_records',
             'approval_requests',
             'audit_logs',
         ];
@@ -379,15 +414,32 @@ class BackupService
 
         // Child-to-parent deletion order to respect foreign key integrity
         $deletionOrder = [
+            'reminders',
             'dispensing_events',
+            'prescription_status_histories',
             'prescription_lines',
             'prescriptions',
-            'sale_return_items',
+            'prescribers',
+            'sale_return_lines',
             'sale_returns',
-            'sale_items',
+            'sale_voids',
+            'receipt_print_logs',
+            'payments',
+            'credit_payments',
+            'credit_accounts',
+            'sale_lines',
             'sales',
+            'held_sales',
             'shift_cash_movements',
             'shifts',
+            'daily_closings',
+            'expenses',
+            'expense_categories',
+            'payment_methods',
+            'tills',
+            'recall_batches',
+            'recalls',
+            'stock_alerts',
             'disposals',
             'stocktake_lines',
             'stocktakes',
@@ -398,10 +450,23 @@ class BackupService
             'stock_receipt_lines',
             'stock_receipts',
             'batches',
+            'product_substitutes',
+            'product_drug_information',
+            'product_active_ingredients',
+            'product_units',
+            'product_prices',
             'products',
             'categories',
+            'dosage_forms',
+            'routes_of_administration',
+            'therapeutic_classes',
+            'storage_locations',
+            'customer_health_views',
             'customers',
-            'tills',
+            'sales_targets',
+            'staff_documents',
+            'roster_entries',
+            'staff',
         ];
 
         try {
@@ -423,11 +488,15 @@ class BackupService
             }
 
             // 3. Upsert user accounts & settings (never delete users to protect audit log FKs)
-            foreach ($databaseData['users'] ?? [] as $userRow) {
-                DB::table('users')->updateOrInsert(['id' => $userRow['id']], $userRow);
+            if (Schema::hasTable('users')) {
+                foreach ($databaseData['users'] ?? [] as $userRow) {
+                    DB::table('users')->updateOrInsert(['id' => $userRow['id']], $userRow);
+                }
             }
-            foreach ($databaseData['settings'] ?? [] as $settingRow) {
-                DB::table('settings')->updateOrInsert(['key' => $settingRow['key']], $settingRow);
+            if (Schema::hasTable('settings')) {
+                foreach ($databaseData['settings'] ?? [] as $settingRow) {
+                    DB::table('settings')->updateOrInsert(['key' => $settingRow['key']], $settingRow);
+                }
             }
 
             // 4. Controlled drug register is append-only: insert any missing rows from archive

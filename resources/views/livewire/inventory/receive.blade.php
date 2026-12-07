@@ -30,7 +30,7 @@
             <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-amber-50/60">
                 <div>
                     <h2 class="text-sm font-bold text-slate-900">{{ __('dashboard.stat_pending_receipts') }}</h2>
-                    <p class="text-xs text-slate-500">{{ $pendingReceipts->count() }} {{ __('catalogue.pending_receipts_note') ?? 'receipt(s) waiting confirmation or in draft' }}</p>
+                    <p class="text-xs text-slate-500">{{ __('catalogue.receive_stock_subtitle') }}</p>
                 </div>
                 <x-ui.badge variant="warning">{{ $pendingReceipts->count() }}</x-ui.badge>
             </div>

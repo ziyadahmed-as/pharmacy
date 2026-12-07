@@ -3,10 +3,23 @@
 namespace App\Livewire\Approvals;
 
 use App\Exceptions\ApprovalException;
+use App\Models\AdjustmentRequest;
 use App\Models\ApprovalRequest;
+use App\Models\Disposal;
+use App\Models\Expense;
+use App\Models\QuarantineRecord;
+use App\Models\Recall;
+use App\Models\RestoreRequest;
+use App\Models\Sale;
+use App\Models\SaleReturn;
+use App\Models\Staff;
+use App\Models\User;
 use App\Services\ApprovalService;
+use App\Services\AuditLogger;
+use App\Support\SettingsCatalogue;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -82,14 +95,118 @@ class Show extends Component
         $request = ApprovalRequest::with(['initiator', 'approver', 'concernedUser'])->findOrFail($this->requestId);
         Gate::authorize('view', $request);
 
-        $payload = $request->payload ?? [];
+        $payload = AuditLogger::mask($request->payload ?? []);
         unset($payload['password']);
 
         return view('livewire.approvals.show', [
             'r' => $request,
             'payload' => $payload,
+            'contextDetails' => $this->resolveContext($request, $payload),
             'canDecide' => Gate::allows('decide', $request),
             'canCancel' => Gate::allows('cancel', $request),
         ])->layout('layouts.app', ['title' => __('approvals.detail')]);
+    }
+
+    /**
+     * Resolve human-readable context from the linked updated-system models without leaking
+     * business data if an entity table is unavailable.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return list<array{label: string, value: string}>
+     */
+    private function resolveContext(ApprovalRequest $request, array $payload): array
+    {
+        $details = [];
+
+        if ($request->concernedUser) {
+            $details[] = [
+                'label' => __('users.username'),
+                'value' => trim($request->concernedUser->name.' (@'.$request->concernedUser->username.')'),
+            ];
+        }
+
+        if (! empty($payload['staff_id']) && Schema::hasTable('staff')) {
+            $staff = Staff::find($payload['staff_id']);
+            if ($staff) {
+                $details[] = ['label' => __('nav.staff'), 'value' => $staff->name];
+            }
+        }
+
+        if (! empty($payload['key']) && $request->type === 'settings.update') {
+            $def = SettingsCatalogue::find((string) $payload['key']);
+            if ($def) {
+                $details[] = ['label' => __('settings.key'), 'value' => ($def['label'] ?? $payload['key']).' ('.$payload['key'].')'];
+            }
+        }
+
+        if (! empty($payload['expense_id']) && Schema::hasTable('expenses')) {
+            $expense = Expense::find($payload['expense_id']);
+            if ($expense) {
+                $details[] = [
+                    'label' => __('nav.expenses'),
+                    'value' => ($expense->reference ?: '#'.$expense->id).' — '.number_format($expense->amount / 100, 2).' '.setting('profile.currency', 'ETB'),
+                ];
+            }
+        }
+
+        if (! empty($payload['restore_request_id']) && Schema::hasTable('restore_requests')) {
+            $restore = RestoreRequest::find($payload['restore_request_id']);
+            if ($restore) {
+                $details[] = ['label' => __('backup.archive_selected'), 'value' => $restore->backup_filename.' ('.strtoupper($restore->status).')'];
+            }
+        }
+
+        if (! empty($payload['sale_id']) && Schema::hasTable('sales')) {
+            $sale = Sale::find($payload['sale_id']);
+            if ($sale) {
+                $details[] = ['label' => __('nav.pos'), 'value' => $sale->receipt_no.' — '.number_format($sale->total / 100, 2).' '.setting('profile.currency', 'ETB')];
+            }
+        }
+
+        if (! empty($payload['sale_return_id']) && Schema::hasTable('sale_returns')) {
+            $ret = SaleReturn::find($payload['sale_return_id']);
+            if ($ret) {
+                $details[] = ['label' => __('approvals.type'), 'value' => $ret->refund_no.' — '.number_format($ret->total_refund / 100, 2).' '.setting('profile.currency', 'ETB')];
+            }
+        }
+
+        if (! empty($payload['adjustment_request_id']) && Schema::hasTable('adjustment_requests')) {
+            $adj = AdjustmentRequest::with('batch.product')->find($payload['adjustment_request_id']);
+            if ($adj?->batch?->product) {
+                $details[] = [
+                    'label' => __('nav.stock_adjustments'),
+                    'value' => $adj->batch->product->brand.' (Batch '.$adj->batch->batch_no.', Qty '.($adj->quantity > 0 ? '+'.$adj->quantity : $adj->quantity).')',
+                ];
+            }
+        }
+
+        if (! empty($payload['disposal_id']) && Schema::hasTable('disposals')) {
+            $disp = Disposal::with('batch.product')->find($payload['disposal_id']);
+            if ($disp?->batch?->product) {
+                $details[] = [
+                    'label' => __('nav.disposals'),
+                    'value' => $disp->batch->product->brand.' (Batch '.$disp->batch->batch_no.', Qty '.$disp->quantity.')',
+                ];
+            }
+        }
+
+        if (! empty($payload['quarantine_record_id']) && Schema::hasTable('quarantine_records')) {
+            $qr = QuarantineRecord::with('batch.product')->find($payload['quarantine_record_id']);
+            if ($qr?->batch?->product) {
+                $details[] = [
+                    'label' => __('nav.quarantine'),
+                    'value' => $qr->batch->product->brand.' (Batch '.$qr->batch->batch_no.', Qty '.$qr->quantity.')',
+                ];
+            }
+        }
+
+        if (! empty($payload['recall_id']) && Schema::hasTable('recalls')) {
+            $recall = Recall::find($payload['recall_id']);
+            if ($recall) {
+                $details[] = ['label' => __('nav.stock_alerts'), 'value' => $recall->recall_ref ?? ('Recall #'.$recall->id)];
+            }
+        }
+
+        return $details;
     }
 }

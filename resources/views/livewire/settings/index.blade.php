@@ -13,6 +13,34 @@
         @endif
     </div>
 
+    {{-- Related Configuration Modules --}}
+    <div class="flex flex-wrap items-center gap-2">
+        @if (\Illuminate\Support\Facades\Route::has('settings.locations'))
+            <a href="{{ route('settings.locations') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-800 shadow-xs transition">
+                <span>{{ __('locations.title') }}</span>
+                <span>&rarr;</span>
+            </a>
+        @endif
+        @if (\Illuminate\Support\Facades\Route::has('settings.payment-methods') && auth()->user()?->canAccessBusinessData() && auth()->user()?->hasAnyRole(['pharmacy_manager', 'owner']))
+            <a href="{{ route('settings.payment-methods') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-800 shadow-xs transition">
+                <span>{{ __('settings.payment_methods_title') }}</span>
+                <span>&rarr;</span>
+            </a>
+        @endif
+        @if (\Illuminate\Support\Facades\Route::has('settings.expense-categories') && auth()->user()?->canAccessBusinessData() && auth()->user()?->hasAnyRole(['pharmacy_manager', 'owner']))
+            <a href="{{ route('settings.expense-categories') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-800 shadow-xs transition">
+                <span>{{ __('settings.expense_categories_title') }}</span>
+                <span>&rarr;</span>
+            </a>
+        @endif
+        @if (\Illuminate\Support\Facades\Route::has('admin.backups') && auth()->user()?->hasPermission('backup.run'))
+            <a href="{{ route('admin.backups') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-800 shadow-xs transition">
+                <span>{{ __('nav.backups') }}</span>
+                <span>&rarr;</span>
+            </a>
+        @endif
+    </div>
+
     {{-- Category Navigation Pills --}}
     <div class="border-b border-slate-200 pb-3" role="tablist">
         <nav class="flex space-x-1.5 sm:space-x-2 overflow-x-auto pb-1 scrollbar-thin">
@@ -164,6 +192,34 @@
                             <label for="logo" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('settings.logo') }}</label>
                             <input id="logo" type="file" wire:model="logo" accept="image/*" class="mt-1 block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
                             @error('logo') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+                        </div>
+                    @elseif (($editDefinition['type'] ?? '') === 'bool')
+                        <div>
+                            <label for="value" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('settings.value') }}</label>
+                            <select id="value" wire:model="value" class="mt-1 w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                                <option value="1">{{ __('common.yes') }}</option>
+                                <option value="0">{{ __('common.no') }}</option>
+                            </select>
+                            @error('value') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                        </div>
+                    @elseif (($editDefinition['type'] ?? '') === 'locale')
+                        <div>
+                            <label for="value" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('settings.value') }}</label>
+                            <select id="value" wire:model="value" class="mt-1 w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                                <option value="en">English (en)</option>
+                                <option value="am">አማርኛ (am)</option>
+                            </select>
+                            @error('value') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                        </div>
+                    @elseif (($editDefinition['type'] ?? '') === 'receipt_language')
+                        <div>
+                            <label for="value" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('settings.value') }}</label>
+                            <select id="value" wire:model="value" class="mt-1 w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                                <option value="default">Default (System Locale)</option>
+                                <option value="en">English (en)</option>
+                                <option value="am">አማርኛ (am)</option>
+                            </select>
+                            @error('value') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
                         </div>
                     @else
                         <div>

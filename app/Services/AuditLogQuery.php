@@ -16,10 +16,15 @@ use Illuminate\Support\Carbon;
 class AuditLogQuery
 {
     /** Action prefixes the SA may see (technical entries only, E2). */
-    public const TECHNICAL_PREFIXES = ['auth.', 'user.', 'approval.', 'settings.', 'audit.'];
+    public const TECHNICAL_PREFIXES = ['auth.', 'user.', 'approval.', 'settings.', 'audit.', 'backup.'];
 
     /** Modules whose values hold patient, sales, cost or financial data: masked for the SA. */
-    public const BUSINESS_PREFIXES = ['sale.', 'stock.', 'price.', 'prescription.', 'dispense.', 'customer.', 'patient.', 'finance.', 'expense.', 'report.', 'controlled.', 'payroll.'];
+    public const BUSINESS_PREFIXES = [
+        'sale.', 'stock.', 'price.', 'catalogue.', 'prescription.', 'prescriptions.',
+        'dispense.', 'customer.', 'patient.', 'finance.', 'expense.', 'credit.',
+        'report.', 'controlled.', 'controlled_drugs.', 'reorder.', 'shift.',
+        'staff.', 'receipt.', 'recall.', 'payroll.',
+    ];
 
     /** @param  array{user?: ?int, role?: ?string, action?: ?string, from?: ?string, to?: ?string, subject?: ?string}  $filters */
     public function __construct(private array $filters = []) {}

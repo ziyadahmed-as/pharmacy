@@ -20,6 +20,7 @@ return [
     'actions' => 'ድርጊቶች',
     'status' => 'ሁኔታ',
     'name' => 'ስም',
+    'email' => 'ኢሜይል',
     'date' => 'ቀን',
     'time' => 'ሰዓት',
     'from_date' => 'ከቀን',

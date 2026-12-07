@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\CredentialRevealService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -80,7 +81,7 @@ class Index extends Component
             Gate::authorize('users.recover');
         }
         $this->resetErrorBag();
-        $this->reset(['staffId', 'username', 'reason', 'identityVerified', 'note', 'revealedPassword', 'revealedFor']);
+        $this->reset(['staffId', 'username', 'email', 'reason', 'identityVerified', 'note', 'revealedPassword', 'revealedFor']);
         $this->targetId = $targetId;
         $this->modal = $modal;
         $this->roles = $modal === 'roles' && $targetId ? User::findOrFail($targetId)->roles()->pluck('slug')->all() : [];
@@ -180,7 +181,12 @@ class Index extends Component
         Gate::authorize('users.view');
         $me = Auth::user();
 
-        $users = User::query()->with('roles')
+        $usersQuery = User::query()->with('roles');
+        if (Schema::hasTable('staff')) {
+            $usersQuery->with('staff');
+        }
+
+        $users = $usersQuery
             ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'like', "%{$this->search}%")->orWhere('name', 'like', "%{$this->search}%")->orWhere('email', 'like', "%{$this->search}%")))
             ->when($this->statusFilter === 'locked', fn ($q) => $q->whereNotNull('locked_at'))
             ->when($this->statusFilter === 'active', fn ($q) => $q->where('is_active', true)->where('account_status', 'active')->whereNull('locked_at'))
@@ -190,16 +196,18 @@ class Index extends Component
             ->orderBy('username')->paginate(15);
 
         // which accounts already have an approval waiting
-        $waiting = ApprovalRequest::pending()->whereNotNull('concerns_user_id')->pluck('concerns_user_id')->all();
+        $waiting = Schema::hasTable('approval_requests')
+            ? ApprovalRequest::pending()->whereNotNull('concerns_user_id')->pluck('concerns_user_id')->all()
+            : [];
 
         return view('livewire.users.index', [
             'users' => $users,
             'waiting' => $waiting,
             'canManage' => $me->hasPermission('users.manage'),
             'canRecover' => $me->hasPermission('users.recover'),
-            'availableStaff' => $this->modal === 'create' ? Staff::whereNull('user_id')->where('status', '!=', Staff::ENDED)->orderBy('name')->get() : collect(),
+            'availableStaff' => ($this->modal === 'create' && Schema::hasTable('staff')) ? Staff::whereNull('user_id')->where('status', '!=', Staff::ENDED)->orderBy('name')->get() : collect(),
             'allRoles' => RoleEnum::cases(),
-            'reveals' => $me->hasPermission('users.manage') ? CredentialReveal::where('for_user_id', $me->id)->where('expires_at', '>', now())->with([])->get() : collect(),
+            'reveals' => ($me->hasPermission('users.manage') && Schema::hasTable('credential_reveals')) ? CredentialReveal::where('for_user_id', $me->id)->where('expires_at', '>', now())->with([])->get() : collect(),
             'target' => $this->targetId ? User::find($this->targetId) : null,
         ])->layout('layouts.app', ['title' => __('nav.users')]);
     }

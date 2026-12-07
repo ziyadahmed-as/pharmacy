@@ -57,4 +57,6 @@ return [
     'expense_category_created' => 'የወጪ ምድብ በተሳካ ሁኔታ ተፈጥሯል።',
     'expense_category_updated' => 'የወጪ ምድብ በተሳካ ሁኔታ ተዘምኗል።',
     'expense_category_status_updated' => 'የወጪ ምድብ ሁኔታ ተዘምኗል።',
+    'payment_methods_title' => 'የክፍያ ዘዴዎች',
+    'expense_categories_title' => 'የወጪ ምድቦች',
 ];

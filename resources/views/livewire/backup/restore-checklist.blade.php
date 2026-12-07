@@ -86,6 +86,36 @@
                 {{ __('backup.pos_till_shifts_msg') }}
             </p>
         </div>
+
+        {{-- Pending Approvals & Stock Receipts --}}
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <span class="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
+                {{ __('nav.approvals') }} &amp; {{ __('nav.users') }}
+            </span>
+            <p class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
+                {{ number_format($pendingApprovals + $pendingReceipts) }}
+            </p>
+            <p class="text-xs text-slate-500">
+                {{ number_format($pendingApprovals) }} {{ __('nav.approvals') }} &middot; {{ number_format($pendingReceipts) }} {{ __('dashboard.stat_pending_receipts') }} &middot; {{ number_format($activeUsers) }} {{ __('common.active') }}
+            </p>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+        <a href="{{ route('approvals.index') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-800 shadow-xs transition">
+            <span>{{ __('nav.approvals') }}</span>
+            <span>&rarr;</span>
+        </a>
+        <a href="{{ route('audit.index') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-800 shadow-xs transition">
+            <span>{{ __('nav.audit') }}</span>
+            <span>&rarr;</span>
+        </a>
+        @if (\Illuminate\Support\Facades\Route::has('inventory.receive'))
+            <a href="{{ route('inventory.receive') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-800 shadow-xs transition">
+                <span>{{ __('nav.receive_stock') }}</span>
+                <span>&rarr;</span>
+            </a>
+        @endif
     </div>
 
     {{-- Verification Checklist --}}

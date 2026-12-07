@@ -25,42 +25,81 @@
         </div>
     @endif
 
+    {{-- Activity Summary Cards --}}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Matching Entries</div>
+            <div class="mt-1.5 text-2xl font-bold text-slate-900">{{ number_format($logs->total()) }}</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Events Today</div>
+            <div class="mt-1.5 text-2xl font-bold text-teal-700">{{ number_format($stats['today'] ?? 0) }}</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Security Alerts Today</div>
+            <div class="mt-1.5 text-2xl font-bold {{ ($stats['security_failures_today'] ?? 0) > 0 ? 'text-rose-600' : 'text-slate-900' }}">{{ number_format($stats['security_failures_today'] ?? 0) }}</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Active Users Today</div>
+            <div class="mt-1.5 text-2xl font-bold text-slate-900">{{ number_format($stats['active_users_today'] ?? 0) }}</div>
+        </div>
+    </div>
+
     {{-- Filters --}}
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div>
-            <label for="user" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.user') }}</label>
-            <select id="user" wire:model.live="user" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                <option value="">{{ __('common.all') }}</option>
-                @foreach ($users as $u)
-                    <option value="{{ $u->id }}">{{ $u->username }}</option>
-                @endforeach
-            </select>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+        <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div>
+                <label for="user" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.user') }}</label>
+                <select id="user" wire:model.live="user" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                    <option value="">{{ __('common.all') }}</option>
+                    @foreach ($users as $u)
+                        <option value="{{ $u->id }}">{{ $u->username }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="role" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.role_used') }}</label>
+                <select id="role" wire:model.live="role" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                    <option value="">{{ __('common.all') }}</option>
+                    @foreach (\App\Enums\Role::cases() as $r)
+                        <option value="{{ $r->value }}">{{ $r->label() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="action" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.action') }}</label>
+                <input id="action" list="audit-actions" wire:model.live.debounce.400ms="action" placeholder="auth.login" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs font-mono focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                <datalist id="audit-actions">
+                    @foreach ($actionSuggestions as $actOpt)
+                        <option value="{{ $actOpt }}"></option>
+                    @endforeach
+                </datalist>
+            </div>
+            <div>
+                <label for="from" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.from') }}</label>
+                <input id="from" type="date" wire:model.live="from" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+            </div>
+            <div>
+                <label for="to" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.to') }}</label>
+                <input id="to" type="date" wire:model.live="to" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+            </div>
+            <div>
+                <label for="subject" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.subject') }}</label>
+                <input id="subject" list="audit-subjects" wire:model.live.debounce.400ms="subject" placeholder="User" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                <datalist id="audit-subjects">
+                    @foreach ($subjectSuggestions as $subOpt)
+                        <option value="{{ $subOpt }}"></option>
+                    @endforeach
+                </datalist>
+            </div>
         </div>
-        <div>
-            <label for="role" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.role_used') }}</label>
-            <select id="role" wire:model.live="role" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                <option value="">{{ __('common.all') }}</option>
-                @foreach (\App\Enums\Role::cases() as $r)
-                    <option value="{{ $r->value }}">{{ $r->label() }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label for="action" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.action') }}</label>
-            <input id="action" wire:model.live.debounce.400ms="action" placeholder="auth.login" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs font-mono focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-        </div>
-        <div>
-            <label for="from" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.from') }}</label>
-            <input id="from" type="date" wire:model.live="from" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-        </div>
-        <div>
-            <label for="to" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.to') }}</label>
-            <input id="to" type="date" wire:model.live="to" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-        </div>
-        <div>
-            <label for="subject" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">{{ __('audit.subject') }}</label>
-            <input id="subject" wire:model.live.debounce.400ms="subject" placeholder="User" class="w-full rounded-xl border border-slate-300 py-1.5 px-2.5 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-        </div>
+        @if ($hasFilters)
+            <div class="flex justify-end pt-1">
+                <button type="button" wire:click="clearFilters" class="text-xs font-semibold text-teal-700 hover:text-teal-900 transition">
+                    {{ __('common.clear_filter') }} &times;
+                </button>
+            </div>
+        @endif
     </div>
 
     {{-- Modern Audit Log Table --}}
@@ -84,6 +123,7 @@
                         @php
                             $old = \App\Services\AuditLogQuery::visibleValues($log->old_values, $log->action, $viewer);
                             $new = \App\Services\AuditLogQuery::visibleValues($log->new_values, $log->action, $viewer);
+                            $meta = \App\Services\AuditLogQuery::visibleValues($log->metadata, $log->action, $viewer);
 
                             // Clean terminal parsing: IP + Client
                             $termParts = explode(' ', (string) $log->terminal, 2);
@@ -91,17 +131,33 @@
                             $termUa = $termParts[1] ?? '';
                             $termDevice = str_contains($termUa, 'Windows') ? 'Windows' : (str_contains($termUa, 'Mac') ? 'macOS' : (str_contains($termUa, 'Linux') ? 'Linux' : (str_contains($termUa, 'Android') ? 'Android' : (str_contains($termUa, 'iPhone') ? 'iOS' : 'Web'))));
 
-                            // Action badge category styling
+                            // Human-readable Action label (avoids single-word badges like "Idle" or "Manual")
                             $actionParts = explode('.', (string) $log->action);
                             $actionCategory = $actionParts[0] ?? '';
-                            $actionName = count($actionParts) > 1 ? end($actionParts) : $log->action;
+                            if (count($actionParts) >= 3 && $actionParts[0] === 'auth') {
+                                $labelParts = array_slice($actionParts, 1);
+                            } elseif (count($actionParts) >= 3 && in_array($actionParts[0], ['catalogue', 'stock', 'user', 'approval', 'settings'], true) && $actionParts[1] !== 'value') {
+                                $labelParts = array_slice($actionParts, 1);
+                            } elseif (count($actionParts) >= 3 && $actionParts[0] === $actionParts[1]) {
+                                $labelParts = array_slice($actionParts, 1);
+                            } else {
+                                $labelParts = $actionParts;
+                            }
+                            $actionLabel = ucwords(str_replace('_', ' ', implode(' ', $labelParts)));
+                            $subjectLabel = $log->auditable_type ? class_basename($log->auditable_type).($log->auditable_id ? ' #'.$log->auditable_id : '') : null;
                             $actionBadgeClass = match($actionCategory) {
-                                'auth' => str_contains($log->action, 'failed') ? 'bg-rose-50 text-rose-700 ring-rose-600/20' : 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+                                'auth' => str_contains($log->action, 'failed') || str_contains($log->action, 'denied') ? 'bg-rose-50 text-rose-700 ring-rose-600/20' : 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+                                'user' => 'bg-sky-50 text-sky-700 ring-sky-600/20',
+                                'approval' => 'bg-amber-50 text-amber-800 ring-amber-600/20',
+                                'backup' => str_contains($log->action, 'failed') || str_contains($log->action, 'stale') ? 'bg-rose-50 text-rose-700 ring-rose-600/20' : 'bg-cyan-50 text-cyan-800 ring-cyan-600/20',
                                 'settings' => 'bg-teal-50 text-teal-800 ring-teal-600/20',
-                                'catalogue' => 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
+                                'audit' => 'bg-slate-100 text-slate-800 ring-slate-400/30',
+                                'catalogue', 'price' => 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
                                 'staff' => 'bg-purple-50 text-purple-700 ring-purple-600/20',
-                                'sale' => 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
-                                'inventory', 'stock' => 'bg-amber-50 text-amber-800 ring-amber-600/20',
+                                'sale', 'shift', 'credit', 'finance', 'expense' => 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
+                                'prescription', 'prescriptions', 'dispense', 'controlled', 'controlled_drugs' => 'bg-violet-50 text-violet-800 ring-violet-600/20',
+                                'inventory', 'stock', 'reorder', 'recall' => 'bg-amber-50 text-amber-800 ring-amber-600/20',
+                                'customer', 'patient', 'report', 'receipt' => 'bg-blue-50 text-blue-700 ring-blue-600/20',
                                 default => 'bg-slate-100 text-slate-700 ring-slate-300/40',
                             };
 
@@ -145,9 +201,12 @@
                             {{-- Action --}}
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ring-1 {{ $actionBadgeClass }}">
-                                    {{ ucwords(str_replace('_', ' ', $actionName)) }}
+                                    {{ $actionLabel }}
                                 </span>
                                 <span class="block text-[10px] font-mono text-slate-400 mt-0.5">{{ $log->action }}</span>
+                                @if ($subjectLabel)
+                                    <span class="block text-[10px] text-slate-500 mt-0.5">{{ $subjectLabel }}</span>
+                                @endif
                             </td>
 
                             {{-- Terminal --}}
@@ -180,8 +239,8 @@
                                 @endif
                             </td>
 
-                            {{-- New Values --}}
-                            <td class="px-4 py-3 max-w-[15rem]">
+                            {{-- New Values / Context --}}
+                            <td class="px-4 py-3 max-w-[16rem]">
                                 @if ($new && is_array($new))
                                     <div class="space-y-1">
                                         @foreach (array_slice($new, 0, 3) as $k => $v)
@@ -196,6 +255,19 @@
                                             <span class="text-[10px] text-slate-400 font-medium">+{{ count($new) - 3 }} more</span>
                                         @endif
                                     </div>
+                                @elseif ($meta && is_array($meta))
+                                    <div class="space-y-1">
+                                        @foreach (array_slice($meta, 0, 2) as $k => $v)
+                                            <div class="flex items-center gap-1.5 text-[11px] font-mono leading-tight">
+                                                <span class="text-slate-400 shrink-0">{{ $k }}:</span>
+                                                <span class="text-slate-700 truncate max-w-[10rem]" title="{{ is_array($v) ? json_encode($v) : $v }}">
+                                                    {{ is_null($v) ? 'null' : (is_bool($v) ? ($v ? 'true' : 'false') : (is_array($v) ? json_encode($v) : (string)$v)) }}
+                                                </span>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @elseif ($log->description)
+                                    <span class="text-[11px] text-slate-600 line-clamp-2">{{ $log->description }}</span>
                                 @else
                                     <span class="text-slate-300">—</span>
                                 @endif
@@ -229,6 +301,7 @@
         @php
             $dOld = \App\Services\AuditLogQuery::visibleValues($detail->old_values, $detail->action, $viewer);
             $dNew = \App\Services\AuditLogQuery::visibleValues($detail->new_values, $detail->action, $viewer);
+            $dMeta = \App\Services\AuditLogQuery::visibleValues($detail->metadata, $detail->action, $viewer);
         @endphp
         <aside class="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto border-l border-slate-200 bg-white p-6 shadow-2xl space-y-5" aria-label="{{ __('common.details') }}">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -257,6 +330,12 @@
                     <dt class="font-semibold uppercase tracking-wider text-slate-400">{{ __('audit.subject') }}</dt>
                     <dd class="mt-0.5 font-medium text-slate-800">{{ $detail->auditable_type ? class_basename($detail->auditable_type).' #'.$detail->auditable_id : '—' }}</dd>
                 </div>
+                @if ($detail->description)
+                    <div>
+                        <dt class="font-semibold uppercase tracking-wider text-slate-400">{{ __('common.note') }}</dt>
+                        <dd class="mt-0.5 text-slate-700">{{ $detail->description }}</dd>
+                    </div>
+                @endif
                 <div>
                     <dt class="font-semibold uppercase tracking-wider text-slate-400">{{ __('audit.old') }}</dt>
                     <dd class="mt-1"><pre class="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-slate-700">{{ $dOld ? json_encode($dOld, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : '—' }}</pre></dd>
@@ -265,6 +344,12 @@
                     <dt class="font-semibold uppercase tracking-wider text-slate-400">{{ __('audit.new') }}</dt>
                     <dd class="mt-1"><pre class="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-slate-700">{{ $dNew ? json_encode($dNew, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) : '—' }}</pre></dd>
                 </div>
+                @if ($dMeta)
+                    <div>
+                        <dt class="font-semibold uppercase tracking-wider text-slate-400">{{ __('common.details') }}</dt>
+                        <dd class="mt-1"><pre class="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-slate-700">{{ json_encode($dMeta, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</pre></dd>
+                    </div>
+                @endif
             </dl>
         </aside>
     @endif

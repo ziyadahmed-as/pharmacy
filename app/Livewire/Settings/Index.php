@@ -10,6 +10,7 @@ use App\Support\SettingsCatalogue;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -117,7 +118,9 @@ class Index extends Component
     {
         Gate::authorize('settings.view');
 
-        $pending = ApprovalRequest::pending()->where('type', 'settings.update')->get()->keyBy(fn ($r) => $r->payload['key'] ?? '');
+        $pending = Schema::hasTable('approval_requests')
+            ? ApprovalRequest::pending()->where('type', 'settings.update')->get()->keyBy(fn ($r) => $r->payload['key'] ?? '')
+            : collect();
 
         $rows = [];
         foreach (SettingsCatalogue::all() as $key => $def) {
@@ -127,7 +130,7 @@ class Index extends Component
             $rows[$key] = $def + ['current' => $settings->get($key), 'notSet' => $settings->isNotSet($key), 'pending' => $pending->get($key)];
         }
 
-        $history = $this->historyKey
+        $history = ($this->historyKey && Schema::hasTable('setting_histories'))
             ? DB::table('setting_histories')->where('key', $this->historyKey)->orderByDesc('id')->limit(20)->get()
             : collect();
 

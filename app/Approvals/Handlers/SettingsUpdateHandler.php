@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\SettingsRepository;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class SettingsUpdateHandler implements ApprovalHandler
 {
@@ -32,14 +33,16 @@ class SettingsUpdateHandler implements ApprovalHandler
 
         $this->settings->put($key, $new, $approver->id);
 
-        DB::table('setting_histories')->insert([
-            'key' => $key,
-            'old_value' => json_encode($old),
-            'new_value' => json_encode($new),
-            'requested_by' => $request->initiator_id,
-            'approved_by' => $approver->id,
-            'created_at' => now(),
-        ]);
+        if (Schema::hasTable('setting_histories')) {
+            DB::table('setting_histories')->insert([
+                'key' => $key,
+                'old_value' => json_encode($old),
+                'new_value' => json_encode($new),
+                'requested_by' => $request->initiator_id,
+                'approved_by' => $approver->id,
+                'created_at' => now(),
+            ]);
+        }
 
         AuditLogger::record('settings.value.updated', null, [$key => $old], [$key => $new], ['approver_id' => $approver->id, 'requested_by' => $request->initiator_id], $approver);
     }

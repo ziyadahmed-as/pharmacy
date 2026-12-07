@@ -20,6 +20,7 @@ return [
     'actions' => 'Actions',
     'status' => 'Status',
     'name' => 'Name',
+    'email' => 'Email',
     'date' => 'Date',
     'time' => 'Time',
     'from_date' => 'From Date',

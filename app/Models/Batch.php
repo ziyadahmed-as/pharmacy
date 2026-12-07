@@ -114,12 +114,20 @@ class Batch extends Model
 
     public function sellableStockQuantity(): int
     {
-        return (int) $this->quantity_on_hand;
+        if (array_key_exists('quantity_on_hand', $this->attributes) && $this->attributes['quantity_on_hand'] !== null) {
+            return (int) $this->attributes['quantity_on_hand'];
+        }
+
+        return (int) $this->stocks()->where('status', 'sellable')->sum('quantity');
     }
 
     public function quarantineStockQuantity(): int
     {
-        return (int) $this->quarantine_qty;
+        if (array_key_exists('quarantine_qty', $this->attributes) && $this->attributes['quarantine_qty'] !== null) {
+            return (int) $this->attributes['quarantine_qty'];
+        }
+
+        return (int) $this->stocks()->where('status', 'quarantine')->sum('quantity');
     }
 
     public function isSellable(): bool

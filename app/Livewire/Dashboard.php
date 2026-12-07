@@ -17,6 +17,7 @@ use App\Models\StockAlert;
 use App\Models\StockReceipt;
 use App\Models\User;
 use App\Services\ActingRole;
+use App\Services\AuditLogQuery;
 use App\Services\CurrentShift;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -237,17 +238,12 @@ class Dashboard extends Component
                     ->count();
 
                 $recentAudits = AuditLog::with('user')
-                    ->whereIn('action', [
-                        'auth.login.success',
-                        'auth.login.failed',
-                        'auth.logout',
-                        'user.created',
-                        'user.approved',
-                        'user.deactivated',
-                        'settings.value.updated',
-                        'audit.exported',
-                    ])
-                    ->latest()
+                    ->where(function ($q) {
+                        foreach (AuditLogQuery::TECHNICAL_PREFIXES as $prefix) {
+                            $q->orWhere('action', 'like', $prefix.'%');
+                        }
+                    })
+                    ->orderByDesc('id')
                     ->take(6)
                     ->get();
             } else {

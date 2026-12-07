@@ -57,4 +57,6 @@ return [
     'expense_category_created' => 'Expense category created successfully.',
     'expense_category_updated' => 'Expense category updated successfully.',
     'expense_category_status_updated' => 'Expense category status updated.',
+    'payment_methods_title' => 'Payment Methods',
+    'expense_categories_title' => 'Expense Categories',
 ];
