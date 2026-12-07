@@ -36,6 +36,12 @@
                 'status' => $status,
                 'batch_id' => $batchId,
                 'batch_no' => $batchNo,
+                'method' => $method,
+                'threshold_days' => $thresholdDays,
+                'customer_id' => $customerId,
+                'reason' => $reason,
+                'action' => $action,
+                'month' => $month,
             ]);
         @endphp
         <div class="flex flex-wrap items-center gap-2">
@@ -128,45 +134,59 @@
 
     {{-- Common Filter Panel (STEP 3) --}}
     <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 space-y-4">
-        {{-- Quick Date Range Shortcuts --}}
+        {{-- Quick Date Range Shortcuts (shown only when report supports date_range) --}}
         <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
-                {{ __('reports.presets') }}:
-            </span>
+            @if (! empty($availableFilters['date_range']))
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
+                    {{ __('reports.presets') }}:
+                </span>
+                <button
+                    type="button"
+                    wire:click="setToday"
+                    class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'day' && $startDate === business_date() ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
+                >
+                    {{ __('reports.preset_today') }}
+                </button>
+                <button
+                    type="button"
+                    wire:click="setYesterday"
+                    class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'day' && $startDate !== business_date() ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
+                >
+                    {{ __('reports.preset_yesterday') }}
+                </button>
+                <button
+                    type="button"
+                    wire:click="setThisWeek"
+                    class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'week' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
+                >
+                    {{ __('reports.preset_this_week') }}
+                </button>
+                <button
+                    type="button"
+                    wire:click="setThisMonth"
+                    class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'month' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
+                >
+                    {{ __('reports.preset_this_month') }}
+                </button>
+                <button
+                    type="button"
+                    wire:click="setThisYear"
+                    class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'year' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
+                >
+                    {{ __('reports.preset_this_year') }}
+                </button>
+            @else
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
+                    Filters
+                </span>
+            @endif
+
             <button
                 type="button"
-                wire:click="setToday"
-                class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'day' && $startDate === business_date() ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
+                wire:click="applyFilters"
+                class="rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition"
             >
-                {{ __('reports.preset_today') }}
-            </button>
-            <button
-                type="button"
-                wire:click="setYesterday"
-                class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'day' && $startDate !== business_date() ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
-            >
-                {{ __('reports.preset_yesterday') }}
-            </button>
-            <button
-                type="button"
-                wire:click="setThisWeek"
-                class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'week' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
-            >
-                {{ __('reports.preset_this_week') }}
-            </button>
-            <button
-                type="button"
-                wire:click="setThisMonth"
-                class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'month' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
-            >
-                {{ __('reports.preset_this_month') }}
-            </button>
-            <button
-                type="button"
-                wire:click="setThisYear"
-                class="rounded-lg px-2.5 py-1 text-xs font-semibold transition {{ $mode === 'year' ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300' }}"
-            >
-                {{ __('reports.preset_this_year') }}
+                Apply
             </button>
 
             @if ($hasActiveFilters)
@@ -196,106 +216,273 @@
             @endif
         </div>
 
-        {{-- Dynamic filter inputs --}}
+        {{-- Dynamic filter inputs tailored to $availableFilters --}}
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-            <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    {{ __('reports.from_date') }}
-                </label>
-                <input
-                    type="date"
-                    wire:model.live="startDate"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-            </div>
+            @if (! empty($availableFilters['date_range']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        {{ __('reports.from_date') }}
+                    </label>
+                    <input
+                        type="date"
+                        wire:model.live="startDate"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                </div>
 
-            <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    {{ __('reports.to_date') }}
-                </label>
-                <input
-                    type="date"
-                    wire:model.live="endDate"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-            </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        {{ __('reports.to_date') }}
+                    </label>
+                    <input
+                        type="date"
+                        wire:model.live="endDate"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                </div>
+            @endif
 
-            {{-- Till selector --}}
-            <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Till
-                </label>
-                <select
-                    wire:model.live="tillId"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                >
-                    <option value="">All Tills</option>
-                    @foreach ($tills as $t)
-                        <option value="{{ $t->id }}">{{ $t->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if (! empty($availableFilters['month']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Month
+                    </label>
+                    <input
+                        type="month"
+                        wire:model.live="month"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                </div>
+            @endif
 
-            {{-- Staff selector --}}
-            <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    {{ __('reports.staff_member') }}
-                </label>
-                <select
-                    wire:model.live="userId"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                >
-                    <option value="">{{ __('reports.all_staff') }}</option>
-                    @foreach ($staffUsers as $sUser)
-                        <option value="{{ $sUser->id }}">{{ $sUser->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if (! empty($availableFilters['group_by']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        {{ __('reports.group_by') }}
+                    </label>
+                    <select
+                        wire:model.live="groupBy"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                        @foreach (is_array($availableFilters['group_by']) ? $availableFilters['group_by'] : ['day', 'week', 'month', 'year'] as $gb)
+                            <option value="{{ $gb }}">{{ ucfirst($gb) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
 
-            {{-- Category selector --}}
-            <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    {{ __('reports.category') }}
-                </label>
-                <select
-                    wire:model.live="categoryId"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                >
-                    <option value="">{{ __('reports.all_categories') }}</option>
-                    @foreach ($categories as $cat)
-                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if (! empty($availableFilters['till_id']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Till
+                    </label>
+                    <select
+                        wire:model.live="tillId"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                        <option value="">All Tills</option>
+                        @foreach ($tills as $t)
+                            <option value="{{ $t->id }}">{{ $t->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
 
-            {{-- Product selector --}}
-            <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Product
-                </label>
-                <select
-                    wire:model.live="productId"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                >
-                    <option value="">All Products</option>
-                    @foreach ($products as $pr)
-                        <option value="{{ $pr->id }}">{{ $pr->brand }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if (! empty($availableFilters['user_id']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        {{ __('reports.staff_member') }}
+                    </label>
+                    <select
+                        wire:model.live="userId"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                        <option value="">{{ __('reports.all_staff') }}</option>
+                        @foreach ($staffUsers as $sUser)
+                            <option value="{{ $sUser->id }}">{{ $sUser->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
 
-            {{-- Keyword Search --}}
-            <div class="sm:col-span-2 lg:col-span-4">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    {{ __('reports.search') }}
-                </label>
-                <input
-                    type="text"
-                    wire:model.live.debounce.300ms="search"
-                    placeholder="{{ __('reports.search_keyword') }}"
-                    class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                />
-            </div>
+            @if (! empty($availableFilters['category_id']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        {{ __('reports.category') }}
+                    </label>
+                    <select
+                        wire:model.live="categoryId"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                        <option value="">{{ __('reports.all_categories') }}</option>
+                        @foreach ($categories as $cat)
+                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['product_id']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Product
+                    </label>
+                    <select
+                        wire:model.live="productId"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                        <option value="">All Products</option>
+                        @foreach ($products as $pr)
+                            <option value="{{ $pr->id }}">{{ $pr->brand }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['customer_id']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Customer
+                    </label>
+                    <select
+                        wire:model.live="customerId"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                        <option value="">All Customers</option>
+                        @foreach ($customers as $cust)
+                            <option value="{{ $cust->id }}">{{ $cust->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['batch_no']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Batch #
+                    </label>
+                    <input
+                        type="text"
+                        wire:model.live.debounce.300ms="batchNo"
+                        placeholder="Batch number..."
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['method']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Payment Method
+                    </label>
+                    <select
+                        wire:model.live="method"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                        <option value="">All Methods</option>
+                        @foreach (is_array($availableFilters['method']) ? $availableFilters['method'] : ['cash', 'mobile_money', 'card', 'bank_transfer', 'credit'] as $m)
+                            <option value="{{ $m }}">{{ ucwords(str_replace('_', ' ', $m)) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['threshold_days']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Expiry Window
+                    </label>
+                    <select
+                        wire:model.live="thresholdDays"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                        <option value="">Default Window</option>
+                        @foreach (is_array($availableFilters['threshold_days']) ? $availableFilters['threshold_days'] : [30, 60, 90, 180] as $days)
+                            <option value="{{ $days }}">{{ $days }} Days</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['status']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Status
+                    </label>
+                    @if (is_array($availableFilters['status']))
+                        <select
+                            wire:model.live="status"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        >
+                            <option value="">All Statuses</option>
+                            @foreach ($availableFilters['status'] as $st)
+                                <option value="{{ $st }}">{{ ucwords(str_replace('_', ' ', $st)) }}</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <input
+                            type="text"
+                            wire:model.live.debounce.300ms="status"
+                            placeholder="Status..."
+                            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        />
+                    @endif
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['reason']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Reason
+                    </label>
+                    @if (is_array($availableFilters['reason']))
+                        <select
+                            wire:model.live="reason"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        >
+                            <option value="">All Reasons</option>
+                            @foreach ($availableFilters['reason'] as $rs)
+                                <option value="{{ $rs }}">{{ ucwords(str_replace('_', ' ', $rs)) }}</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <input
+                            type="text"
+                            wire:model.live.debounce.300ms="reason"
+                            placeholder="Reason..."
+                            class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                        />
+                    @endif
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['action']))
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        Action
+                    </label>
+                    <input
+                        type="text"
+                        wire:model.live.debounce.300ms="action"
+                        placeholder="Action filter..."
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                </div>
+            @endif
+
+            @if (! empty($availableFilters['search']))
+                <div class="sm:col-span-2 lg:col-span-2">
+                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                        {{ __('reports.search') }}
+                    </label>
+                    <input
+                        type="text"
+                        wire:model.live.debounce.300ms="search"
+                        placeholder="{{ __('reports.search_keyword') }}"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                </div>
+            @endif
 
             {{-- Save filter input --}}
             <div class="sm:col-span-2 lg:col-span-2 flex items-end gap-1.5">
@@ -396,6 +583,19 @@
             </div>
         </div>
     </div>
+
+    @if (! empty($chartData))
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                {{ $chartData['title'] }}
+            </h2>
+            @if ($chartData['type'] === 'line')
+                <x-charts.line :labels="$chartData['labels']" :series="$chartData['series']" />
+            @else
+                <x-charts.bar :labels="$chartData['labels']" :series="$chartData['series']" />
+            @endif
+        </div>
+    @endif
 
     {{-- Results Table --}}
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">

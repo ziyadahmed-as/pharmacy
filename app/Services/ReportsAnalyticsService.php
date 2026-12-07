@@ -1,0 +1,751 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\Role;
+use App\Models\Batch;
+use App\Models\Prescription;
+use App\Models\Staff;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Real-time database analytics aggregator for the Reports & Analytics Dashboard (UC-30).
+ * Respects role-based cost/profit visibility, configured timezone, and schema guards.
+ */
+final class ReportsAnalyticsService
+{
+    public function __construct(
+        private readonly StaffPerformanceReport $staffReport
+    ) {}
+
+    /**
+     * @return array{0: Carbon, 1: Carbon, 2: string, 3: string} [utcStart, utcEnd, startDateStr, endDateStr]
+     */
+    public function resolveBounds(string $period, ?string $startDate = null, ?string $endDate = null): array
+    {
+        $tz = config('pms.timezone', 'Africa/Addis_Ababa');
+        $now = Carbon::now($tz);
+
+        if ($period === 'custom' && $startDate && $endDate) {
+            $s = Carbon::parse($startDate, $tz)->startOfDay();
+            $e = Carbon::parse($endDate, $tz)->endOfDay();
+            if ($s->gt($e)) {
+                [$s, $e] = [$e->copy()->startOfDay(), $s->copy()->endOfDay()];
+            }
+
+            return [$s->copy()->utc(), $e->copy()->utc(), $s->toDateString(), $e->toDateString()];
+        }
+
+        [$s, $e] = match ($period) {
+            'today' => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],
+            'yesterday' => [$now->copy()->subDay()->startOfDay(), $now->copy()->subDay()->endOfDay()],
+            'week' => [$now->copy()->startOfWeek(), $now->copy()->endOfWeek()],
+            'year' => [$now->copy()->startOfYear(), $now->copy()->endOfDay()],
+            default => [$now->copy()->startOfMonth(), $now->copy()->endOfDay()],
+        };
+
+        return [$s->copy()->utc(), $e->copy()->utc(), $s->toDateString(), $e->toDateString()];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function buildDashboard(
+        User $viewer,
+        string $period = 'month',
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?int $categoryId = null,
+        string $topMeasure = 'revenue',
+        string $groupBy = 'day'
+    ): array {
+        [$utcStart, $utcEnd, $dateFrom, $dateTo] = $this->resolveBounds($period, $startDate, $endDate);
+
+        $isOwner = $viewer->hasRole(Role::Owner);
+        $isManager = $viewer->hasRole(Role::PharmacyManager);
+        $isStaffOnly = $viewer->hasRole(Role::PharmacyStaff) && ! $isOwner && ! $isManager;
+        $canViewCost = ! $viewer->isSystemAdmin() && ($isOwner || $isManager || $viewer->hasPermission('cost.view'));
+        $staffScopeUserId = $isStaffOnly ? (int) $viewer->id : null;
+
+        $salesStats = $this->computeSalesAndTrends($utcStart, $utcEnd, $dateFrom, $dateTo, $groupBy, $staffScopeUserId, $categoryId, $topMeasure, $canViewCost);
+        $inventoryStats = $this->computeInventoryAnalytics($categoryId, $canViewCost);
+        $financeStats = (! $isStaffOnly) ? $this->computeFinanceAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo, $salesStats, $canViewCost) : [];
+        $complianceStats = $this->computeComplianceAnalytics($utcStart, $utcEnd, $staffScopeUserId);
+        $staffStats = (! $isStaffOnly) ? $this->computeStaffAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo, $isOwner || $canViewCost) : [];
+
+        return [
+            'period_from' => $dateFrom,
+            'period_to' => $dateTo,
+            'can_view_cost' => $canViewCost,
+            'is_staff_only' => $isStaffOnly,
+            'is_owner' => $isOwner,
+            'kpis' => [
+                'gross_sales' => $salesStats['gross_sales'],
+                'net_sales' => $salesStats['net_sales'],
+                'sales_count' => $salesStats['sales_count'],
+                'refunds_total' => $salesStats['refunds_total'],
+                'refunds_count' => $salesStats['refunds_count'],
+                'rx_sales_count' => $salesStats['rx_sales_count'],
+                'cdr_transactions' => $complianceStats['cdr_total'],
+                'total_products' => $inventoryStats['total_products'],
+                'total_stock_units' => $inventoryStats['total_sellable_units'],
+                'near_expiry_products' => $inventoryStats['near_expiry_products'],
+                'expired_units' => $inventoryStats['expired_units'],
+                'inventory_cost_value' => $canViewCost ? $inventoryStats['purchase_value'] : null,
+                'inventory_selling_value' => $inventoryStats['selling_value'],
+                'gross_profit' => $canViewCost ? $salesStats['gross_profit'] : null,
+            ],
+            'sales' => $salesStats,
+            'inventory' => $inventoryStats,
+            'finance' => $financeStats,
+            'compliance' => $complianceStats,
+            'staff' => $staffStats,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function computeSalesAndTrends(
+        Carbon $utcStart,
+        Carbon $utcEnd,
+        string $dateFrom,
+        string $dateTo,
+        string $groupBy,
+        ?int $staffUserId,
+        ?int $categoryId,
+        string $topMeasure,
+        bool $canViewCost
+    ): array {
+        $tz = config('pms.timezone', 'Africa/Addis_Ababa');
+        $grossSales = 0;
+        $salesCount = 0;
+        $refundsTotal = 0;
+        $refundsCount = 0;
+        $rxSalesCount = 0;
+        $totalCogs = 0;
+        $totalLineRevenue = 0;
+        $trendBuckets = [];
+        $byCategory = [];
+        $topProducts = [];
+        $paymentMethods = [];
+
+        if (Schema::hasTable('sales')) {
+            $salesQ = DB::table('sales')
+                ->where('status', 'completed')
+                ->whereBetween('completed_at', [$utcStart, $utcEnd]);
+
+            if ($staffUserId !== null) {
+                $salesQ->where('user_id', $staffUserId);
+            }
+
+            $salesRows = $salesQ->get(['id', 'total', 'prescription_id', 'completed_at']);
+            $salesCount = $salesRows->count();
+            foreach ($salesRows as $s) {
+                $grossSales += (int) $s->total;
+                if ($s->prescription_id !== null) {
+                    $rxSalesCount++;
+                }
+                $local = Carbon::parse($s->completed_at)->timezone($tz);
+                $bKey = $this->bucketKey($local, $groupBy);
+                if (! isset($trendBuckets[$bKey])) {
+                    $trendBuckets[$bKey] = ['label' => $this->bucketLabel($local, $groupBy), 'gross' => 0, 'refunds' => 0, 'tx_count' => 0, 'return_qty' => 0];
+                }
+                $trendBuckets[$bKey]['gross'] += (int) $s->total;
+                $trendBuckets[$bKey]['tx_count']++;
+            }
+
+            if (Schema::hasTable('sale_returns')) {
+                $retQ = DB::table('sale_returns')
+                    ->where('status', 'completed')
+                    ->whereBetween('completed_at', [$utcStart, $utcEnd]);
+                if ($staffUserId !== null) {
+                    $retQ->where('user_id', $staffUserId);
+                }
+                $retRows = $retQ->get(['id', 'total_refund', 'completed_at']);
+                $refundsCount = $retRows->count();
+
+                $returnQtyByReturnId = [];
+                if ($retRows->isNotEmpty() && Schema::hasTable('sale_return_lines')) {
+                    $returnQtyByReturnId = DB::table('sale_return_lines')
+                        ->whereIn('sale_return_id', $retRows->pluck('id')->all())
+                        ->selectRaw('sale_return_id, COALESCE(SUM(quantity), 0) as qty')
+                        ->groupBy('sale_return_id')
+                        ->pluck('qty', 'sale_return_id')
+                        ->all();
+                }
+
+                foreach ($retRows as $r) {
+                    $refundsTotal += (int) $r->total_refund;
+                    $local = Carbon::parse($r->completed_at)->timezone($tz);
+                    $bKey = $this->bucketKey($local, $groupBy);
+                    if (! isset($trendBuckets[$bKey])) {
+                        $trendBuckets[$bKey] = ['label' => $this->bucketLabel($local, $groupBy), 'gross' => 0, 'refunds' => 0, 'tx_count' => 0, 'return_qty' => 0];
+                    }
+                    $trendBuckets[$bKey]['refunds'] += (int) $r->total_refund;
+                    $trendBuckets[$bKey]['return_qty'] += (int) ($returnQtyByReturnId[$r->id] ?? 0);
+                }
+            }
+
+            if (Schema::hasTable('payments')) {
+                $payQ = DB::table('payments as pay')
+                    ->join('sales as s', 's.id', '=', 'pay.sale_id')
+                    ->where('s.status', 'completed')
+                    ->whereBetween('s.completed_at', [$utcStart, $utcEnd]);
+                if ($staffUserId !== null) {
+                    $payQ->where('s.user_id', $staffUserId);
+                }
+                $payRows = $payQ
+                    ->selectRaw('pay.method, COUNT(*) as cnt, COALESCE(SUM(pay.amount), 0) as amount')
+                    ->groupBy('pay.method')
+                    ->orderByDesc('amount')
+                    ->get();
+
+                $totalPay = max(1, (int) $payRows->sum('amount'));
+                $palette = ['#0d9488', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#64748b'];
+                foreach ($payRows as $i => $pr) {
+                    $amt = (int) $pr->amount;
+                    $paymentMethods[] = [
+                        'method' => (string) $pr->method,
+                        'label' => ucwords(str_replace('_', ' ', (string) $pr->method)),
+                        'amount' => $amt,
+                        'count' => (int) $pr->cnt,
+                        'pct' => round(($amt / $totalPay) * 100, 1),
+                        'color' => $palette[$i % count($palette)],
+                    ];
+                }
+            }
+
+            if (Schema::hasTable('sale_lines') && Schema::hasTable('products')) {
+                $hasLineUnitCost = Schema::hasColumn('sale_lines', 'unit_cost');
+                $hasBatches = Schema::hasTable('batches');
+                $hasCategories = Schema::hasTable('categories');
+                $costExpr = $hasLineUnitCost
+                    ? ($hasBatches ? 'COALESCE(sl.unit_cost, b.unit_cost, 0)' : 'COALESCE(sl.unit_cost, 0)')
+                    : ($hasBatches ? 'COALESCE(b.unit_cost, 0)' : '0');
+
+                $lineBase = DB::table('sale_lines as sl')
+                    ->join('sales as s', 's.id', '=', 'sl.sale_id')
+                    ->join('products as p', 'p.id', '=', 'sl.product_id');
+
+                if ($hasBatches) {
+                    $lineBase->leftJoin('batches as b', 'b.id', '=', 'sl.batch_id');
+                }
+                if ($hasCategories) {
+                    $lineBase->leftJoin('categories as c', 'c.id', '=', 'p.category_id');
+                }
+
+                $lineBase->where('s.status', 'completed')
+                    ->whereBetween('s.completed_at', [$utcStart, $utcEnd]);
+
+                if ($staffUserId !== null) {
+                    $lineBase->where('s.user_id', $staffUserId);
+                }
+                if ($categoryId !== null) {
+                    $lineBase->where('p.category_id', $categoryId);
+                }
+
+                // Category breakdown
+                $catNameExpr = $hasCategories ? "COALESCE(c.name, 'Uncategorized')" : "'Uncategorized'";
+                $catRows = (clone $lineBase)
+                    ->selectRaw("{$catNameExpr} as cat_name, COALESCE(SUM(sl.quantity), 0) as qty, COALESCE(SUM(sl.subtotal), 0) as revenue")
+                    ->groupBy('cat_name')
+                    ->orderByDesc('revenue')
+                    ->get();
+
+                $catTotal = max(1, (int) $catRows->sum('revenue'));
+                $catPalette = ['#0d9488', '#6366f1', '#0ea5e9', '#f59e0b', '#ec4899', '#10b981', '#8b5cf6'];
+                foreach ($catRows as $idx => $cr) {
+                    $rev = (int) $cr->revenue;
+                    $byCategory[] = [
+                        'label' => (string) $cr->cat_name,
+                        'qty' => (int) $cr->qty,
+                        'revenue' => $rev,
+                        'pct' => round(($rev / $catTotal) * 100, 1),
+                        'color' => $catPalette[$idx % count($catPalette)],
+                    ];
+                }
+
+                // Top-selling products + COGS
+                $prodRows = (clone $lineBase)
+                    ->selectRaw("sl.product_id, p.brand, COALESCE(SUM(sl.quantity), 0) as qty, COALESCE(SUM(sl.subtotal), 0) as revenue, COALESCE(SUM(sl.quantity * ({$costExpr})), 0) as cogs")
+                    ->groupBy('sl.product_id', 'p.brand')
+                    ->get();
+
+                foreach ($prodRows as $pr) {
+                    $totalLineRevenue += (int) $pr->revenue;
+                    $totalCogs += (int) $pr->cogs;
+                }
+
+                $sortedProds = $prodRows->sortByDesc($topMeasure === 'quantity' ? 'qty' : 'revenue')->take(8);
+                foreach ($sortedProds as $pr) {
+                    $topProducts[] = [
+                        'product_id' => (int) $pr->product_id,
+                        'label' => (string) $pr->brand,
+                        'qty' => (int) $pr->qty,
+                        'revenue' => (int) $pr->revenue,
+                    ];
+                }
+            }
+        }
+
+        ksort($trendBuckets);
+        $trendSeries = array_values(array_map(function ($b) {
+            $b['net'] = max(0, $b['gross'] - $b['refunds']);
+
+            return $b;
+        }, $trendBuckets));
+
+        return [
+            'gross_sales' => $grossSales,
+            'refunds_total' => $refundsTotal,
+            'refunds_count' => $refundsCount,
+            'net_sales' => max(0, $grossSales - $refundsTotal),
+            'sales_count' => $salesCount,
+            'rx_sales_count' => $rxSalesCount,
+            'gross_profit' => $canViewCost ? ($totalLineRevenue - $totalCogs) : null,
+            'cogs' => $canViewCost ? $totalCogs : null,
+            'trend' => $trendSeries,
+            'by_category' => $byCategory,
+            'top_products' => $topProducts,
+            'payment_methods' => $paymentMethods,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function computeInventoryAnalytics(?int $categoryId, bool $canViewCost): array
+    {
+        $totalProducts = 0;
+        $totalSellableUnits = 0;
+        $nearExpiryProducts = 0;
+        $expiredUnits = 0;
+        $purchaseValue = 0;
+        $sellingValue = 0;
+        $statusCounts = ['in_stock' => 0, 'low_stock' => 0, 'out_of_stock' => 0, 'near_expiry' => 0, 'expired' => 0];
+        $expiryBuckets = ['expired' => 0, 'd30' => 0, 'd60' => 0, 'd90' => 0, 'gt90' => 0];
+        $movements = ['receipt' => 0, 'sale' => 0, 'return' => 0, 'supplier_return' => 0, 'adjustment' => 0, 'disposal' => 0];
+        $fastMovers = [];
+        $slowMovers = [];
+
+        $todayStr = business_date();
+        $tz = config('pms.timezone', 'Africa/Addis_Ababa');
+        $d30 = Carbon::parse($todayStr, $tz)->addDays(30)->toDateString();
+        $d60 = Carbon::parse($todayStr, $tz)->addDays(60)->toDateString();
+        $d90 = Carbon::parse($todayStr, $tz)->addDays(90)->toDateString();
+
+        if (Schema::hasTable('products')) {
+            $hasReorderCol = Schema::hasColumn('products', 'reorder_level');
+            $hasProdPriceCol = Schema::hasColumn('products', 'selling_price');
+            $prodCols = ['id', 'brand'];
+            if ($hasReorderCol) {
+                $prodCols[] = 'reorder_level';
+            }
+            if ($hasProdPriceCol) {
+                $prodCols[] = 'selling_price';
+            }
+
+            $prodQ = DB::table('products')->where('is_active', true);
+            if ($categoryId !== null) {
+                $prodQ->where('category_id', $categoryId);
+            }
+            $products = $prodQ->get($prodCols);
+            $totalProducts = $products->count();
+            $prodMap = $products->keyBy('id');
+
+            // Latest retail selling price per product
+            $priceMap = [];
+            if (Schema::hasTable('product_prices')) {
+                $ppCol = Schema::hasColumn('product_prices', 'price') ? 'price' : 'selling_price';
+                $priceRows = DB::table('product_prices')
+                    ->whereNull('unit_id')
+                    ->orderByDesc('effective_from')
+                    ->orderByDesc('id')
+                    ->get(['product_id', $ppCol.' as retail_price']);
+                foreach ($priceRows as $pr) {
+                    if (! isset($priceMap[$pr->product_id])) {
+                        $priceMap[$pr->product_id] = (int) $pr->retail_price;
+                    }
+                }
+            }
+            if ($hasProdPriceCol) {
+                foreach ($products as $p) {
+                    if (! isset($priceMap[$p->id]) && ! empty($p->selling_price)) {
+                        $priceMap[$p->id] = (int) $p->selling_price;
+                    }
+                }
+            }
+
+            $sellableByProd = [];
+            $nearExpByProd = [];
+            $expiredByProd = [];
+
+            if (Schema::hasTable('batches') && $products->isNotEmpty()) {
+                $hasQtyCol = Schema::hasColumn('batches', 'quantity_on_hand');
+                $hasSellPriceCol = Schema::hasColumn('batches', 'selling_price');
+
+                if ($hasQtyCol) {
+                    $bQ = DB::table('batches as b')
+                        ->whereIn('b.product_id', $products->pluck('id')->all())
+                        ->get(['b.id', 'b.product_id', 'b.expiry_date', 'b.unit_cost', 'b.status', 'b.quantity_on_hand', $hasSellPriceCol ? 'b.selling_price' : DB::raw('NULL as selling_price')]);
+
+                    foreach ($bQ as $b) {
+                        $qty = (int) $b->quantity_on_hand;
+                        $exp = $b->expiry_date ? (string) $b->expiry_date : null;
+                        if ($qty <= 0) {
+                            continue;
+                        }
+                        if ($exp && $exp <= $todayStr) {
+                            $expiredUnits += $qty;
+                            $expiryBuckets['expired'] += $qty;
+                            $expiredByProd[$b->product_id] = true;
+                            continue;
+                        }
+                        if ($b->status !== Batch::STATUS_SELLABLE) {
+                            continue;
+                        }
+                        $totalSellableUnits += $qty;
+                        $sellableByProd[$b->product_id] = ($sellableByProd[$b->product_id] ?? 0) + $qty;
+
+                        $unitCost = (int) ($b->unit_cost ?? 0);
+                        $unitSell = (int) ($b->selling_price ?? $priceMap[$b->product_id] ?? $unitCost);
+                        $purchaseValue += $qty * $unitCost;
+                        $sellingValue += $qty * $unitSell;
+
+                        if ($exp) {
+                            if ($exp <= $d30) {
+                                $expiryBuckets['d30'] += $qty;
+                                $nearExpByProd[$b->product_id] = true;
+                            } elseif ($exp <= $d60) {
+                                $expiryBuckets['d60'] += $qty;
+                                $nearExpByProd[$b->product_id] = true;
+                            } elseif ($exp <= $d90) {
+                                $expiryBuckets['d90'] += $qty;
+                                $nearExpByProd[$b->product_id] = true;
+                            } else {
+                                $expiryBuckets['gt90'] += $qty;
+                            }
+                        }
+                    }
+                } elseif (Schema::hasTable('batch_stocks')) {
+                    $bQ = DB::table('batches as b')
+                        ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
+                        ->whereIn('b.product_id', $products->pluck('id')->all())
+                        ->where('bs.status', 'sellable')
+                        ->selectRaw('b.id, b.product_id, b.expiry_date, b.unit_cost, SUM(bs.quantity) as qty')
+                        ->groupBy('b.id', 'b.product_id', 'b.expiry_date', 'b.unit_cost')
+                        ->get();
+
+                    foreach ($bQ as $b) {
+                        $qty = (int) $b->qty;
+                        $exp = $b->expiry_date ? (string) $b->expiry_date : null;
+                        if ($qty <= 0) {
+                            continue;
+                        }
+                        if ($exp && $exp <= $todayStr) {
+                            $expiredUnits += $qty;
+                            $expiryBuckets['expired'] += $qty;
+                            $expiredByProd[$b->product_id] = true;
+                            continue;
+                        }
+                        $totalSellableUnits += $qty;
+                        $sellableByProd[$b->product_id] = ($sellableByProd[$b->product_id] ?? 0) + $qty;
+
+                        $unitCost = (int) ($b->unit_cost ?? 0);
+                        $unitSell = (int) ($priceMap[$b->product_id] ?? $unitCost);
+                        $purchaseValue += $qty * $unitCost;
+                        $sellingValue += $qty * $unitSell;
+
+                        if ($exp) {
+                            if ($exp <= $d30) {
+                                $expiryBuckets['d30'] += $qty;
+                                $nearExpByProd[$b->product_id] = true;
+                            } elseif ($exp <= $d60) {
+                                $expiryBuckets['d60'] += $qty;
+                                $nearExpByProd[$b->product_id] = true;
+                            } elseif ($exp <= $d90) {
+                                $expiryBuckets['d90'] += $qty;
+                                $nearExpByProd[$b->product_id] = true;
+                            } else {
+                                $expiryBuckets['gt90'] += $qty;
+                            }
+                        }
+                    }
+                }
+            }
+
+            $nearExpiryProducts = count($nearExpByProd);
+            foreach ($products as $p) {
+                $qty = $sellableByProd[$p->id] ?? 0;
+                $reorder = (int) ($p->reorder_level ?? 0);
+                if ($qty <= 0) {
+                    $statusCounts['out_of_stock']++;
+                } elseif ($qty <= $reorder) {
+                    $statusCounts['low_stock']++;
+                } else {
+                    $statusCounts['in_stock']++;
+                }
+                if (isset($nearExpByProd[$p->id])) {
+                    $statusCounts['near_expiry']++;
+                }
+                if (isset($expiredByProd[$p->id])) {
+                    $statusCounts['expired']++;
+                }
+            }
+
+            // Velocity (Last 30 days)
+            if (Schema::hasTable('sale_lines') && Schema::hasTable('sales') && $products->isNotEmpty()) {
+                $velCutoff = Carbon::now($tz)->subDays(30)->utc();
+                $soldMap = DB::table('sale_lines as sl')
+                    ->join('sales as s', 's.id', '=', 'sl.sale_id')
+                    ->where('s.status', 'completed')
+                    ->where('s.completed_at', '>=', $velCutoff)
+                    ->whereIn('sl.product_id', $products->pluck('id')->all())
+                    ->selectRaw('sl.product_id, COALESCE(SUM(sl.quantity), 0) as qty')
+                    ->groupBy('sl.product_id')
+                    ->pluck('qty', 'sl.product_id')
+                    ->all();
+
+                $velList = [];
+                foreach ($products as $p) {
+                    $velList[] = [
+                        'product_id' => $p->id,
+                        'label' => $p->brand,
+                        'qty_sold' => (int) ($soldMap[$p->id] ?? 0),
+                        'stock' => (int) ($sellableByProd[$p->id] ?? 0),
+                    ];
+                }
+                usort($velList, fn ($a, $b) => $b['qty_sold'] <=> $a['qty_sold']);
+                $fastMovers = array_slice(array_filter($velList, fn ($v) => $v['qty_sold'] > 0), 0, 5);
+                $slowMovers = array_slice(array_reverse($velList), 0, 5);
+            }
+        }
+
+        if (Schema::hasTable('stock_movements')) {
+            $mRows = DB::table('stock_movements')
+                ->where('created_at', '>=', Carbon::now($tz)->subDays(30)->utc())
+                ->selectRaw('type, COALESCE(SUM(ABS(quantity)), 0) as qty')
+                ->groupBy('type')
+                ->pluck('qty', 'type')
+                ->all();
+
+            foreach ($movements as $k => $_) {
+                $movements[$k] = (int) ($mRows[$k] ?? 0);
+            }
+        }
+
+        return [
+            'total_products' => $totalProducts,
+            'total_sellable_units' => $totalSellableUnits,
+            'near_expiry_products' => $nearExpiryProducts,
+            'expired_units' => $expiredUnits,
+            'purchase_value' => $canViewCost ? $purchaseValue : null,
+            'selling_value' => $sellingValue,
+            'status_counts' => $statusCounts,
+            'expiry_buckets' => $expiryBuckets,
+            'movements' => $movements,
+            'fast_movers' => $fastMovers,
+            'slow_movers' => $slowMovers,
+        ];
+    }
+
+    /** @param array<string, mixed> $salesStats @return array<string, mixed> */
+    private function computeFinanceAnalytics(Carbon $utcStart, Carbon $utcEnd, string $dateFrom, string $dateTo, array $salesStats, bool $canViewCost): array
+    {
+        $expensesTotal = 0;
+        $expensesByCat = [];
+        if (Schema::hasTable('expenses')) {
+            $hasCat = Schema::hasTable('expense_categories');
+            $expQ = DB::table('expenses as e')
+                ->where('e.status', 'posted')
+                ->whereDate('e.date', '>=', $dateFrom)
+                ->whereDate('e.date', '<=', $dateTo);
+            if ($hasCat) {
+                $expQ->leftJoin('expense_categories as ec', 'ec.id', '=', 'e.expense_category_id');
+                $catExpr = "COALESCE(ec.name, e.category, 'Other')";
+            } else {
+                $catExpr = "COALESCE(e.category, 'Other')";
+            }
+            $expRows = $expQ->selectRaw("{$catExpr} as cat_name, COALESCE(SUM(e.amount), 0) as total")
+                ->groupBy('cat_name')
+                ->orderByDesc('total')
+                ->get();
+            foreach ($expRows as $er) {
+                $amt = (int) $er->total;
+                $expensesTotal += $amt;
+                $expensesByCat[] = ['label' => ucfirst((string) $er->cat_name), 'amount' => $amt];
+            }
+        }
+
+        $closingVariances = [];
+        if (Schema::hasTable('daily_closings')) {
+            $closings = DB::table('daily_closings')
+                ->whereDate('date', '>=', $dateFrom)
+                ->whereDate('date', '<=', $dateTo)
+                ->orderBy('date')
+                ->get(['date', 'variances_by_method']);
+            foreach ($closings as $c) {
+                $vars = json_decode((string) $c->variances_by_method, true) ?: [];
+                $sumVar = (int) array_sum(array_map('intval', $vars));
+                $closingVariances[] = ['date' => (string) $c->date, 'variance' => $sumVar];
+            }
+        }
+
+        $creditOutstanding = Schema::hasTable('credit_accounts')
+            ? (int) DB::table('credit_accounts')->sum('current_balance')
+            : 0;
+
+        $cashTotal = 0;
+        $otherPayTotal = 0;
+        foreach ($salesStats['payment_methods'] ?? [] as $pm) {
+            if ($pm['method'] === 'cash') {
+                $cashTotal += $pm['amount'];
+            } else {
+                $otherPayTotal += $pm['amount'];
+            }
+        }
+
+        return [
+            'net_sales' => $salesStats['net_sales'],
+            'refunds' => $salesStats['refunds_total'],
+            'expenses_total' => $expensesTotal,
+            'cogs' => $canViewCost ? ($salesStats['cogs'] ?? 0) : null,
+            'gross_profit' => $canViewCost ? ($salesStats['gross_profit'] ?? 0) : null,
+            'operating_surplus' => $salesStats['net_sales'] - $expensesTotal,
+            'expenses_by_category' => $expensesByCat,
+            'cash_total' => $cashTotal,
+            'other_payments_total' => $otherPayTotal,
+            'closing_variances' => $closingVariances,
+            'credit_outstanding' => $creditOutstanding,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function computeComplianceAnalytics(Carbon $utcStart, Carbon $utcEnd, ?int $staffUserId): array
+    {
+        $rxStatus = ['verified' => 0, 'partial' => 0, 'full' => 0, 'pending' => 0];
+        $rxUnitsSold = 0;
+        if (Schema::hasTable('prescriptions')) {
+            $rxQ = DB::table('prescriptions')->whereBetween('created_at', [$utcStart, $utcEnd]);
+            if ($staffUserId !== null) {
+                $rxQ->where(fn ($q) => $q->where('created_by', $staffUserId)->orWhere('dispensed_by', $staffUserId));
+            }
+            $rxCounts = $rxQ->selectRaw('status, COUNT(*) as cnt')->groupBy('status')->pluck('cnt', 'status')->all();
+            $rxStatus['verified'] = (int) ($rxCounts[Prescription::STATUS_VERIFIED] ?? 0);
+            $rxStatus['partial'] = (int) ($rxCounts[Prescription::STATUS_PARTIALLY_DISPENSED] ?? 0);
+            $rxStatus['full'] = (int) ($rxCounts[Prescription::STATUS_FULLY_DISPENSED] ?? 0);
+            $rxStatus['pending'] = (int) (($rxCounts[Prescription::STATUS_PENDING_VERIFICATION] ?? 0) + ($rxCounts[Prescription::STATUS_REGISTERED] ?? 0));
+        }
+
+        if (Schema::hasTable('sale_lines') && Schema::hasTable('sales') && Schema::hasTable('products') && Schema::hasColumn('products', 'prescription_required')) {
+            $rxUnitsSold = (int) DB::table('sale_lines as sl')
+                ->join('sales as s', 's.id', '=', 'sl.sale_id')
+                ->join('products as p', 'p.id', '=', 'sl.product_id')
+                ->where('s.status', 'completed')
+                ->whereBetween('s.completed_at', [$utcStart, $utcEnd])
+                ->where('p.prescription_required', true)
+                ->when($staffUserId !== null, fn ($q) => $q->where('s.user_id', $staffUserId))
+                ->sum('sl.quantity');
+        }
+
+        $cdrReceipts = 0;
+        $cdrSales = 0;
+        if (Schema::hasTable('controlled_drug_register')) {
+            $cdrRows = DB::table('controlled_drug_register')
+                ->whereBetween('created_at', [$utcStart, $utcEnd])
+                ->selectRaw('entry_type, COUNT(*) as cnt')
+                ->groupBy('entry_type')
+                ->pluck('cnt', 'entry_type')
+                ->all();
+            $cdrReceipts = (int) ($cdrRows['receipt'] ?? 0);
+            $cdrSales = (int) (($cdrRows['sale'] ?? 0) + ($cdrRows['dispense'] ?? 0));
+        }
+
+        $recalledBatches = Schema::hasTable('recall_batches') ? (int) DB::table('recall_batches')->count() : 0;
+        $openQuarantineQty = Schema::hasTable('quarantine_records')
+            ? (int) DB::table('quarantine_records')->where('status', 'open')->sum('quantity')
+            : 0;
+
+        $disposalsQty = 0;
+        if (Schema::hasTable('disposals')) {
+            $disposalsQty = (int) DB::table('disposals')
+                ->where('status', 'approved')
+                ->whereBetween('created_at', [$utcStart, $utcEnd])
+                ->sum('quantity');
+        }
+
+        return [
+            'rx_status' => $rxStatus,
+            'rx_units_sold' => $rxUnitsSold,
+            'cdr_receipts' => $cdrReceipts,
+            'cdr_sales' => $cdrSales,
+            'cdr_total' => $cdrReceipts + $cdrSales,
+            'recalled_batches' => $recalledBatches,
+            'open_quarantine_qty' => $openQuarantineQty,
+            'disposals_qty' => $disposalsQty,
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function computeStaffAnalytics(Carbon $utcStart, Carbon $utcEnd, string $dateFrom, string $dateTo, bool $includeProfit): array
+    {
+        if (! Schema::hasTable('staff')) {
+            return [];
+        }
+
+        $staffList = Staff::query()->where('status', '!=', Staff::ENDED)->orderBy('name')->get();
+        $perf = $this->staffReport->forStaffListRange($staffList, $utcStart, $utcEnd, $dateFrom, $dateTo, $includeProfit);
+
+        $dispenseCounts = [];
+        if (Schema::hasTable('prescriptions') && Schema::hasColumn('prescriptions', 'dispensed_by')) {
+            $dispenseCounts = DB::table('prescriptions')
+                ->whereNotNull('dispensed_by')
+                ->whereBetween('dispensed_at', [$utcStart, $utcEnd])
+                ->selectRaw('dispensed_by, COUNT(*) as cnt')
+                ->groupBy('dispensed_by')
+                ->pluck('cnt', 'dispensed_by')
+                ->all();
+        }
+
+        $rows = [];
+        foreach ($staffList as $s) {
+            $m = $perf[$s->id] ?? null;
+            if (! $m) {
+                continue;
+            }
+            $rows[] = [
+                'staff_id' => $s->id,
+                'name' => $s->name,
+                'worked_minutes' => $m['worked_minutes'],
+                'worked_label' => StaffPerformanceReport::formatDuration($m['worked_minutes']),
+                'sales_count' => $m['sales_count'],
+                'units_sold' => $m['units_sold'],
+                'net_sales' => $m['net_sales'],
+                'profit' => $includeProfit ? $m['profit'] : null,
+                'dispensed_count' => $s->user_id ? (int) ($dispenseCounts[$s->user_id] ?? 0) : 0,
+            ];
+        }
+
+        usort($rows, fn ($a, $b) => $b['net_sales'] <=> $a['net_sales']);
+
+        return $rows;
+    }
+
+    private function bucketKey(Carbon $local, string $groupBy): string
+    {
+        return match ($groupBy) {
+            'week' => $local->copy()->startOfWeek()->format('Y-m-d'),
+            'month' => $local->format('Y-m'),
+            default => $local->format('Y-m-d'),
+        };
+    }
+
+    private function bucketLabel(Carbon $local, string $groupBy): string
+    {
+        return match ($groupBy) {
+            'week' => 'Wk '.$local->copy()->startOfWeek()->format('M d'),
+            'month' => $local->format('M Y'),
+            default => $local->format('M d'),
+        };
+    }
+}

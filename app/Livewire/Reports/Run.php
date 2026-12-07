@@ -5,6 +5,7 @@ namespace App\Livewire\Reports;
 use App\Enums\Role;
 use App\Jobs\ProcessQueuedReportExport;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ReportQueuedExport;
 use App\Models\ReportRunsLog;
@@ -12,6 +13,7 @@ use App\Models\ReportSavedFilter;
 use App\Models\ReportSchedule;
 use App\Models\Till;
 use App\Models\User;
+use App\Reports\Contracts\ReportDefinition;
 use App\Reports\ReportRegistry;
 use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
@@ -73,6 +75,24 @@ class Run extends Component
 
     #[Url]
     public string $batchNo = '';     // batch_no search for FEFO allocation report
+
+    #[Url]
+    public string $method = '';
+
+    #[Url]
+    public string $thresholdDays = '';
+
+    #[Url]
+    public string $customerId = '';
+
+    #[Url]
+    public string $reason = '';
+
+    #[Url]
+    public string $action = '';
+
+    #[Url]
+    public string $month = '';
 
     public int $pageSize = 25;
 
@@ -200,9 +220,23 @@ class Run extends Component
         }
     }
 
+    public function applyFilters(): void
+    {
+        $this->page = 1;
+    }
+
+    public function resetFilters(): void
+    {
+        $this->clearFilters();
+    }
+
     public function clearFilters(): void
     {
-        $this->reset(['search', 'categoryId', 'userId', 'tillId', 'productId', 'status', 'batchId', 'batchNo']);
+        $this->reset([
+            'search', 'categoryId', 'userId', 'tillId', 'productId', 'status',
+            'batchId', 'batchNo', 'method', 'thresholdDays', 'customerId',
+            'reason', 'action', 'month',
+        ]);
         $this->page = 1;
     }
 
@@ -281,19 +315,7 @@ class Run extends Component
         }
 
         $userId = Auth::id();
-        $filters = [
-            'start_date'  => $this->startDate,
-            'end_date'    => $this->endDate,
-            'group_by'    => $this->groupBy,
-            'search'      => $this->search,
-            'category_id' => $this->categoryId,
-            'user_id'     => $this->userId,
-            'till_id'     => $this->tillId,
-            'product_id'  => $this->productId,
-            'status'      => $this->status,
-            'batch_id'    => $this->batchId,
-            'batch_no'    => $this->batchNo,
-        ];
+        $filters = $this->currentFilters();
 
         $export = ReportQueuedExport::create([
             'user_id' => $userId,
@@ -320,19 +342,7 @@ class Run extends Component
             $emails = [$user->email];
         }
 
-        $filters = [
-            'start_date'  => $this->startDate,
-            'end_date'    => $this->endDate,
-            'group_by'    => $this->groupBy,
-            'search'      => $this->search,
-            'category_id' => $this->categoryId,
-            'user_id'     => $this->userId,
-            'till_id'     => $this->tillId,
-            'product_id'  => $this->productId,
-            'status'      => $this->status,
-            'batch_id'    => $this->batchId,
-            'batch_no'    => $this->batchNo,
-        ];
+        $filters = $this->currentFilters();
 
         ReportSchedule::create([
             'report_key' => $this->type,
@@ -368,19 +378,8 @@ class Run extends Component
         $definition = $registry->get($this->type);
         abort_unless($definition && $definition->canView($user), 403);
 
-        $filters = [
-            'start_date'  => $this->startDate,
-            'end_date'    => $this->endDate,
-            'group_by'    => $this->groupBy,
-            'search'      => $this->search,
-            'category_id' => $this->categoryId,
-            'user_id'     => $this->userId,
-            'till_id'     => $this->tillId,
-            'product_id'  => $this->productId,
-            'status'      => $this->status,
-            'batch_id'    => $this->batchId,
-            'batch_no'    => $this->batchNo,
-        ];
+        $availableFilters = $definition->availableFilters();
+        $filters = $this->currentFilters();
 
         $startTime = microtime(true);
         $result = $definition->query($filters, $user);
@@ -436,6 +435,9 @@ class Run extends Component
             : collect();
         $tills = Schema::hasTable('tills') ? Till::where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect();
         $products = Schema::hasTable('products') ? Product::where('is_active', true)->orderBy('brand')->take(150)->get(['id', 'brand']) : collect();
+        $customers = (isset($availableFilters['customer_id']) && Schema::hasTable('customers'))
+            ? Customer::orderBy('name')->take(150)->get(['id', 'name'])
+            : collect();
         $savedFilters = Schema::hasTable('report_saved_filters')
             ? ReportSavedFilter::where('user_id', $user->id)->where('report_key', $this->type)->get()
             : collect();
@@ -449,10 +451,19 @@ class Run extends Component
             || $this->productId !== ''
             || $this->status !== ''
             || $this->batchId !== ''
-            || $this->batchNo !== '';
+            || $this->batchNo !== ''
+            || $this->method !== ''
+            || $this->thresholdDays !== ''
+            || $this->customerId !== ''
+            || $this->reason !== ''
+            || $this->action !== ''
+            || $this->month !== '';
+
+        $chartData = $this->buildReportChart($definition, $result['headers'], $allRows);
 
         return view('livewire.reports.run', [
             'definition' => $definition,
+            'availableFilters' => $availableFilters,
             'headers' => $result['headers'],
             'rows' => $paginatedRows,
             'allRowsCount' => $totalRows,
@@ -462,12 +473,135 @@ class Run extends Component
             'staffUsers' => $staffUsers,
             'tills' => $tills,
             'products' => $products,
+            'customers' => $customers,
             'savedFilters' => $savedFilters,
             'recentExports' => $recentExports,
             'hasActiveFilters' => $hasActiveFilters,
+            'chartData' => $chartData,
             'canViewCost' => $definition->canViewCost($user),
             'currency' => setting('profile.currency', 'ETB'),
             'isOwner' => $user->hasRole(Role::Owner),
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function currentFilters(): array
+    {
+        return [
+            'start_date' => $this->startDate,
+            'end_date' => $this->endDate,
+            'group_by' => $this->groupBy,
+            'search' => $this->search,
+            'category_id' => $this->categoryId,
+            'user_id' => $this->userId,
+            'till_id' => $this->tillId,
+            'product_id' => $this->productId,
+            'status' => $this->status,
+            'batch_id' => $this->batchId,
+            'batch_no' => $this->batchNo,
+            'method' => $this->method,
+            'threshold_days' => $this->thresholdDays,
+            'customer_id' => $this->customerId,
+            'reason' => $this->reason,
+            'action' => $this->action,
+            'month' => $this->month,
+        ];
+    }
+
+    /**
+     * Build a chart payload from up to 12 tabular report rows when numeric metrics are present.
+     *
+     * @param  list<string>  $headers
+     * @param  list<list<string|int|float|null>>  $allRows
+     * @return array<string, mixed>|null
+     */
+    private function buildReportChart(ReportDefinition $definition, array $headers, array $allRows): ?array
+    {
+        if (empty($allRows) || count($headers) < 2) {
+            return null;
+        }
+
+        $slice = array_slice($allRows, 0, 12);
+        $skipCols = ['id', 'date', 'time', 'phone', 'barcode', 'batch', 'receipt', 'refund', 'prescription', 'certificate', 'shift'];
+
+        $numericCols = [];
+        for ($col = 1; $col < count($headers); $col++) {
+            $hdr = strtolower((string) ($headers[$col] ?? ''));
+            $shouldSkip = false;
+            foreach ($skipCols as $kw) {
+                if (str_contains($hdr, $kw) && ! str_contains($hdr, 'amount') && ! str_contains($hdr, 'total') && ! str_contains($hdr, 'sales') && ! str_contains($hdr, 'count')) {
+                    $shouldSkip = true;
+                    break;
+                }
+            }
+            if ($shouldSkip) {
+                continue;
+            }
+
+            $values = [];
+            $nonZero = 0;
+            $validCount = 0;
+            foreach ($slice as $row) {
+                $raw = (string) ($row[$col] ?? '');
+                $clean = trim(str_replace([',', 'ETB', 'etb', '$', '%', 'units', 'mins', 'h', ' '], '', $raw));
+                if ($clean === '' || ! is_numeric($clean)) {
+                    continue;
+                }
+                $val = (float) $clean;
+                $values[] = max(0.0, $val);
+                $validCount++;
+                if ($val > 0) {
+                    $nonZero++;
+                }
+            }
+
+            if ($validCount >= max(1, (int) floor(count($slice) * 0.6)) && $nonZero > 0) {
+                $numericCols[] = [
+                    'col' => $col,
+                    'name' => (string) $headers[$col],
+                    'values' => $values,
+                ];
+            }
+            if (count($numericCols) >= 2) {
+                break;
+            }
+        }
+
+        if (empty($numericCols)) {
+            return null;
+        }
+
+        $labels = [];
+        foreach ($slice as $row) {
+            $labels[] = \Illuminate\Support\Str::limit((string) ($row[0] ?? '—'), 18);
+        }
+
+        $palette = ['#4F46E5', '#10B981'];
+        $series = [];
+        foreach ($numericCols as $i => $nc) {
+            $data = [];
+            foreach ($slice as $rIdx => $row) {
+                $raw = (string) ($row[$nc['col']] ?? '0');
+                $clean = trim(str_replace([',', 'ETB', 'etb', '$', '%', 'units', 'mins', 'h', ' '], '', $raw));
+                $data[] = is_numeric($clean) ? max(0.0, (float) $clean) : 0.0;
+            }
+            $series[] = [
+                'name' => $nc['name'],
+                'color' => $palette[$i % count($palette)],
+                'data' => $data,
+            ];
+        }
+
+        $firstHeader = strtolower((string) ($headers[0] ?? ''));
+        $isTimeSeries = str_contains($definition->key(), 'summary')
+            || str_contains($firstHeader, 'period')
+            || str_contains($firstHeader, 'date');
+
+        return [
+            'type' => $isTimeSeries && count($labels) > 1 ? 'line' : 'bar',
+            'title' => $definition->name() . ' — Visual Overview' . (count($allRows) > 12 ? ' (Top 12 rows)' : ''),
+            'labels' => $labels,
+            'series' => $series,
+        ];
     }
 }
