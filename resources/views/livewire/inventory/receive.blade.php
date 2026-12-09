@@ -15,13 +15,19 @@
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('catalogue.receive_stock') }}</h1>
             <p class="mt-1 text-sm text-slate-500">{{ __('catalogue.receive_stock_subtitle') }}</p>
         </div>
-        <a href="{{ route('catalogue.index') }}"
-           class="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-            </svg>
-            {{ __('common.back_to_list') }}
-        </a>
+        <div class="flex flex-wrap items-center gap-3 self-start">
+            <a href="{{ route('inventory.receipts.index') }}"
+               class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition">
+                {{ __('nav.stock_receipts') }} &rarr;
+            </a>
+            <a href="{{ route('catalogue.index') }}"
+               class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+                {{ __('common.back_to_list') }}
+            </a>
+        </div>
     </div>
 
     {{-- Draft & Pending Confirmation Receipts --}}

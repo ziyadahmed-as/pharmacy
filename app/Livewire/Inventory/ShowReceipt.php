@@ -13,6 +13,13 @@ class ShowReceipt extends Component
 
     public function mount(StockReceipt $receipt): void
     {
+        $user = Auth::user();
+        abort_unless(
+            $user && ! $user->isSystemAdmin()
+            && ($user->hasPermission('stock.receive') || $user->hasPermission('stock.view') || $user->hasPermission('stock.receipt.confirm')),
+            403
+        );
+
         $this->receipt = $receipt->load(['lines.product', 'creator', 'confirmer']);
     }
 

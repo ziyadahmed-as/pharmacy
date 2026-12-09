@@ -8,6 +8,7 @@ use App\Models\StorageLocation;
 use App\Services\AuditLogger;
 use App\Services\StockOnHandQuery;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -63,6 +64,12 @@ class Index extends Component
         } else {
             $this->expanded[$productId] = true;
         }
+    }
+
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'filter', 'category_id', 'location_id']);
+        $this->resetPage();
     }
 
     /** @return array<string, mixed> */
@@ -135,20 +142,57 @@ class Index extends Component
             $productMetrics[$product->id] = StockOnHandQuery::metrics($product, $canViewCost);
         }
 
+        // Compute summary totals across matching scope (capped to avoid loading huge catalogues into memory)
+        $summarySource = $products->total() <= 500 && $products->total() > count($products->items())
+            ? $query->builder($viewer)->get()
+            : $products->getCollection();
+
+        $stockSummary = [
+            'sku_count' => $products->total(),
+            'sellable_units' => 0,
+            'quarantine_units' => 0,
+            'low_or_out_count' => 0,
+            'expiring_count' => 0,
+            'total_valuation' => $canViewCost ? 0 : null,
+        ];
+
+        foreach ($summarySource as $sp) {
+            $sm = $productMetrics[$sp->id] ?? StockOnHandQuery::metrics($sp, $canViewCost);
+            $stockSummary['sellable_units'] += $sm['total_sellable'];
+            $stockSummary['quarantine_units'] += $sm['total_quarantine'];
+            if ($sm['total_sellable'] === 0 || ($sp->reorder_level > 0 && $sm['total_sellable'] <= $sp->reorder_level)) {
+                $stockSummary['low_or_out_count']++;
+            }
+            if ($sm['has_near_expiry'] || $sm['has_expired']) {
+                $stockSummary['expiring_count']++;
+            }
+            if ($canViewCost && $sm['total_valuation'] !== null) {
+                $stockSummary['total_valuation'] += $sm['total_valuation'];
+            }
+        }
+
         // Expiry-window thresholds from Settings (default [90,60,30]) — used by blade for colour coding.
         $rawWindows = setting('inventory.near_expiry_alert_days', [90, 60, 30]);
         $expiryWindows = is_array($rawWindows) ? $rawWindows : [90, 60, 30];
         rsort($expiryWindows); // ensure descending: [90, 60, 30]
 
+        $hasActiveFilters = trim($this->search) !== ''
+            || $this->filter !== ''
+            || $this->category_id !== null
+            || $this->location_id !== null;
+
         return view('livewire.stock.index', [
-            'products'       => $products,
-            'productMetrics' => $productMetrics,
-            'categories'     => Category::orderBy('name')->get(['id', 'name']),
-            'locations'      => StorageLocation::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
-            'canViewCost'    => $canViewCost,
-            'canExport'      => $canViewCost,
-            'exportQuery'    => http_build_query($this->filters()),
-            'expiryWindows'  => $expiryWindows,   // [90, 60, 30] descending
+            'products'         => $products,
+            'productMetrics'   => $productMetrics,
+            'stockSummary'     => $stockSummary,
+            'categories'       => Schema::hasTable('categories') ? Category::orderBy('name')->get(['id', 'name']) : collect(),
+            'locations'        => Schema::hasTable('storage_locations') ? StorageLocation::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']) : collect(),
+            'canViewCost'      => $canViewCost,
+            'canExport'        => $canViewCost,
+            'canReceiveStock'  => $viewer->hasPermission('stock.receive'),
+            'hasActiveFilters' => $hasActiveFilters,
+            'exportQuery'      => http_build_query($this->filters()),
+            'expiryWindows'    => $expiryWindows,   // [90, 60, 30] descending
         ])->layout('layouts.app', ['title' => __('nav.stock_on_hand')]);
     }
 }

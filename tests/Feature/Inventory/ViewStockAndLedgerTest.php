@@ -280,3 +280,41 @@ test('system administrator is denied all inventory and ledger screens', function
     $this->get('/inventory/stock/export/csv')->assertForbidden();
     $this->get('/inventory/ledger/export/csv')->assertForbidden();
 });
+
+test('stock on hand displays summary cards, nearest expiry, resetFilters, and falls back to batch_stocks', function () {
+    $pm = pm();
+    $product = makeStockProduct(['brand' => 'Azithromycin 500mg', 'reorder_level' => 10, 'unit' => 'tablet']);
+    $expDate = now()->addMonths(6)->format('Y-m-d');
+
+    $batch = Batch::create([
+        'product_id' => $product->id,
+        'batch_no' => 'AZ-101',
+        'expiry_date' => $expDate,
+        'unit_cost' => 1200,
+    ]);
+    StockMovementService::post($batch, 25, 'receipt', $product, $pm, 'sellable');
+
+    // Also verify fallback when quantity_on_hand is not present in loaded attributes (legacy schema)
+    $legacyProduct = $product->fresh(['batches.stocks']);
+    $legacyBatch = $legacyProduct->batches->first();
+    $legacyBatch->offsetUnset('quantity_on_hand');
+    $legacyBatch->offsetUnset('quarantine_qty');
+
+    $metrics = StockOnHandQuery::metrics($legacyProduct, true);
+    expect($metrics['total_sellable'])->toBe(25)
+        ->and($metrics['nearest_expiry'])->toBe($expDate)
+        ->and($metrics['total_valuation'])->toBe(25 * 1200);
+
+    actAs($pm);
+    Livewire::test(StockIndex::class)
+        ->assertOk()
+        ->assertSee('Active SKUs')
+        ->assertSee('Stock Alerts')
+        ->assertSee('Azithromycin 500mg')
+        ->assertSee($expDate)
+        ->assertSee('300.00 ETB')
+        ->set('search', 'Azithromycin')
+        ->assertSee(__('common.clear_filter'))
+        ->call('resetFilters')
+        ->assertSet('search', '');
+});

@@ -143,7 +143,10 @@ it('displays live till status and sidebar shift badges for POS, Open Shift, Clos
         ->assertSee('Till 2 - OTC Counter')
         ->assertSee('Ready for shift')
         ->assertSee('No Open Shift')
-        ->assertDontSee(__('nav.close_shift'));
+        ->assertDontSee(__('nav.close_shift'))
+        ->assertDontSee(__('nav.job.money'))
+        ->assertDontSee("Today's Sales Revenue")
+        ->assertDontSee('Revenue Summary');
 
     // Owner with open shift sees POS, Close Shift, and Till 2 available
     actAs($owner);

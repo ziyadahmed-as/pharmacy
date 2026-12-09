@@ -345,7 +345,7 @@
 
             {{-- Pending Receipts --}}
             @if ($user->hasPermission('stock.receipt.confirm'))
-                <a href="{{ route('inventory.receive') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
+                <a href="{{ route('inventory.receipts.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
                     <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_pending_receipts') }}</dt>
                     <dd class="mt-2 text-2xl font-extrabold text-teal-600 group-hover:text-teal-700 transition">{{ number_format($stats['pending_receipts_count'] ?? 0) }}</dd>
                     <p class="mt-1 text-xs text-slate-400">Goods receipts to confirm</p>
@@ -481,8 +481,8 @@
         </div>
     @endif
 
-    {{-- 7-Day Sales Revenue Trend Graph --}}
-    @if ($user->canAccessBusinessData())
+    {{-- 7-Day Sales Revenue Trend Graph (Owner & Manager only) --}}
+    @if ($user->canAccessBusinessData() && $user->hasAnyRole(['owner', 'pharmacy_manager']))
         @php
             $salesByDay = \App\Models\Sale::where('status', 'completed')
                 ->where('created_at', '>=', now()->subDays(6)->startOfDay())
@@ -528,11 +528,16 @@
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
                 <h2 class="text-base font-bold text-slate-900">{{ __('dashboard.recent_sales_title') }}</h2>
-                @if ($user->hasPermission('shifts.open'))
-                    <a href="{{ route('pos.sale') }}" class="text-xs font-medium text-teal-600 hover:text-teal-700">
-                        {{ __('dashboard.btn_pos') }} &rarr;
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('sales.index') }}" class="text-xs font-semibold text-slate-600 hover:text-slate-900">
+                        {{ __('nav.sales_receipts') }} &rarr;
                     </a>
-                @endif
+                    @if ($user->hasPermission('shifts.open'))
+                        <a href="{{ route('pos.sale') }}" class="text-xs font-medium text-teal-600 hover:text-teal-700">
+                            {{ __('dashboard.btn_pos') }} &rarr;
+                        </a>
+                    @endif
+                </div>
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
@@ -574,7 +579,10 @@
                                 <td class="px-6 py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">
                                     {{ $sale->completed_at ? $sale->completed_at->format('H:i') : 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â' }}
                                 </td>
-                                <td class="px-6 py-3.5 text-right text-xs whitespace-nowrap">
+                                <td class="px-6 py-3.5 text-right text-xs whitespace-nowrap space-x-2">
+                                    <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="text-indigo-600 hover:text-indigo-800 font-semibold">
+                                        Receipt
+                                    </a>
                                     <a href="{{ route('sales.show', $sale) }}" class="text-teal-600 hover:text-teal-800 font-medium">
                                         View &rarr;
                                     </a>

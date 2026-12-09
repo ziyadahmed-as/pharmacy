@@ -153,7 +153,7 @@ class Dashboard extends Component
                         ->first();
                 }
 
-                if (! $target) {
+                if (! $target && $user->hasAnyRole(['owner', 'pharmacy_manager'])) {
                     $target = SalesTarget::whereNull('staff_id')
                         ->where('period', $currentPeriod)
                         ->first();

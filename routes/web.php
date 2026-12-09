@@ -129,7 +129,8 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
             // UC-04: Stock Receipts
             Route::get('/inventory/receive', Receive::class)->middleware('can:stock.receive')->name('inventory.receive');
-            Route::get('/inventory/receipts/{receipt}', ShowReceipt::class)->middleware('can:stock.receive')->name('inventory.receipts.show');
+            Route::get('/inventory/receipts', App\Livewire\Inventory\ReceiptsIndex::class)->middleware('can:stock.view')->name('inventory.receipts.index');
+            Route::get('/inventory/receipts/{receipt}', ShowReceipt::class)->middleware('can:stock.view')->name('inventory.receipts.show');
 
             // UC-06: Stock Adjustments
             Route::get('/inventory/adjustments', AdjustmentsUi\Index::class)->middleware('can:stock.adjust.request')->name('inventory.adjustments.index');
@@ -169,10 +170,11 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
             // UC-13: POS Sales & Receipts
             Route::get('/pos', PosUi\Sale::class)->middleware('can:shifts.open')->name('pos.sale');
-            Route::get('/sales/{sale}/receipt', [ReceiptController::class, 'show'])->middleware('can:shifts.open')->name('sales.receipt');
+            Route::get('/sales', SalesUi\Index::class)->middleware('can:shifts.view')->name('sales.index');
+            Route::get('/sales/{sale}/receipt', [ReceiptController::class, 'show'])->middleware('can:shifts.view')->name('sales.receipt');
 
             // UC-15: Sale detail & Void request
-            Route::get('/sales/{sale}', SalesUi\Show::class)->middleware('can:shifts.open')->name('sales.show');
+            Route::get('/sales/{sale}', SalesUi\Show::class)->middleware('can:shifts.view')->name('sales.show');
 
             // UC-16: Customer returns & refunds
             Route::get('/returns', ReturnsUi\Process::class)->middleware('can:shifts.open')->name('returns.process');

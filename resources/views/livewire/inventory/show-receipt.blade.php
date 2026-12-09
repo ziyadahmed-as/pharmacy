@@ -25,9 +25,9 @@
                     ✓ {{ __('catalogue.confirm_receipt') }}
                 </button>
             @endif
-            <a href="{{ route('catalogue.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+            <a href="{{ route('inventory.receipts.index') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                {{ __('common.back_to_list') }}
+                {{ __('nav.stock_receipts') }}
             </a>
         </div>
     </div>
@@ -39,8 +39,46 @@
         </div>
     @endif
 
+    {{-- Receipt Metadata Audit Summary --}}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Delivery Note</div>
+            <div class="mt-1 font-mono text-sm font-bold text-slate-900">{{ $receipt->delivery_note_no ?: '—' }}</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Submitted By</div>
+            <div class="mt-1 text-sm font-semibold text-slate-900">{{ $receipt->creator?->name ?? '—' }}</div>
+            <div class="text-xs font-mono text-slate-400">{{ $receipt->created_at?->format('Y-m-d H:i') }}</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Checked / Confirmed By</div>
+            <div class="mt-1 text-sm font-semibold text-slate-900">{{ $receipt->confirmer?->name ?? 'Pending' }}</div>
+            <div class="text-xs font-mono text-slate-400">{{ $receipt->confirmed_at?->format('Y-m-d H:i') ?? '—' }}</div>
+        </div>
+        @if ($canViewCost)
+            @php
+                $receiptTotalCost = $receipt->lines->sum(fn ($l) => (int) ($l->quantity * ($l->unit_cost ?? 0)));
+            @endphp
+            <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-xs">
+                <div class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Total Receipt Value</div>
+                <div class="mt-1 font-mono text-sm font-bold text-indigo-950">{{ number_format($receiptTotalCost / 100, 2) }} ETB</div>
+            </div>
+        @endif
+    </div>
+
+    @if ($receipt->notes)
+        <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+            <span class="font-semibold text-slate-900">Notes:</span> {{ $receipt->notes }}
+        </div>
+    @endif
+
     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-        <h3 class="text-base font-bold text-slate-900">{{ __('catalogue.receipt_items') }}</h3>
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">{{ __('catalogue.receipt_items') }}</h3>
+            <button type="button" onclick="window.print()" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                {{ __('reports.print') }}
+            </button>
+        </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="min-w-full divide-y divide-slate-200 text-xs">
@@ -53,6 +91,7 @@
                         <th class="px-4 py-2.5 text-left">{{ __('catalogue.quantity') }}</th>
                         @if ($canViewCost)
                             <th class="px-4 py-2.5 text-left">{{ __('catalogue.unit_cost') }}</th>
+                            <th class="px-4 py-2.5 text-right">Line Total</th>
                         @endif
                         <th class="px-4 py-2.5 text-left">{{ __('catalogue.condition_flag') }}</th>
                     </tr>
@@ -68,6 +107,9 @@
                             @if ($canViewCost)
                                 <td class="px-4 py-3 text-slate-700 font-mono">
                                     {{ $line->unit_cost ? number_format($line->unit_cost / 100, 2) . ' ETB' : '—' }}
+                                </td>
+                                <td class="px-4 py-3 text-right text-slate-900 font-mono font-semibold">
+                                    {{ $line->unit_cost ? number_format(($line->quantity * $line->unit_cost) / 100, 2) . ' ETB' : '—' }}
                                 </td>
                             @endif
                             <td class="px-4 py-3">

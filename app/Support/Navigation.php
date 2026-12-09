@@ -59,6 +59,7 @@ final class Navigation
             // Job Group 1: Sell
             ['key' => 'sell', 'label' => 'nav.job.sell', 'items' => [
                 ['label' => 'nav.pos', 'route' => 'pos.sale', 'any' => ['shifts.open']],
+                ['label' => 'nav.sales_receipts', 'route' => 'sales.index', 'any' => ['shifts.view', 'shifts.open']],
                 ['label' => 'nav.open_shift', 'route' => 'shifts.open', 'any' => ['shifts.open']],
                 ['label' => 'nav.close_shift', 'route' => 'shifts.close', 'any' => ['shifts.open']],
                 ['label' => 'nav.tills', 'route' => 'tills.index', 'any' => ['tills.manage']],
@@ -71,6 +72,7 @@ final class Navigation
             // Job Group 2b: Stock Management
             ['key' => 'stock', 'label' => 'nav.job.stock', 'items' => [
                 ['label' => 'nav.receive_stock', 'route' => 'inventory.receive', 'any' => ['stock.receive']],
+                ['label' => 'nav.stock_receipts', 'route' => 'inventory.receipts.index', 'any' => ['stock.receive', 'stock.view']],
                 ['label' => 'nav.stock_on_hand', 'route' => 'inventory.stock', 'any' => ['stock.view']],
                 ['label' => 'nav.expiry_stock', 'route' => 'inventory.expiry-stock', 'any' => ['stock.view']],
                 ['label' => 'nav.stock_ledger', 'route' => 'inventory.ledger', 'any' => ['stock.view']],
@@ -81,16 +83,16 @@ final class Navigation
             // Job Group 3: Customers and Prescriptions
             ['key' => 'customers_prescriptions', 'label' => 'nav.job.customers_prescriptions', 'items' => [
                 ['label' => 'nav.customers', 'route' => 'customers.index', 'any' => ['customers.view']],
+                ['label' => 'nav.credits', 'route' => 'credits.index', 'any' => ['customers.manage']],
                 ['label' => 'nav.prescriptions', 'route' => 'prescriptions.index', 'any' => ['prescriptions.view']],
                 ['label' => 'nav.prescriptions_search', 'route' => 'prescriptions.search', 'any' => ['prescriptions.view']],
                 ['label' => 'nav.prescribers', 'route' => 'prescribers.index', 'any' => ['prescriptions.view']],
                 ['label' => 'nav.controlled_drug_register', 'route' => 'controlled-drugs.register', 'any' => ['controlled_drugs.view']],
             ]],
-            // Job Group 4: Money
+            // Job Group 4: Money (Finance & Accounts — Owner & Manager only)
             ['key' => 'money', 'label' => 'nav.job.money', 'items' => [
                 ['label' => 'nav.cash_revenue', 'route' => 'finance.cash-revenue', 'any' => ['finance.expense.view']],
                 ['label' => 'nav.expenses', 'route' => 'finance.expenses.index', 'any' => ['finance.expense.view']],
-                ['label' => 'nav.credits', 'route' => 'credits.index', 'any' => ['customers.manage']],
             ]],
             // Job Group 5: Staff
             ['key' => 'staff', 'label' => 'nav.job.staff', 'items' => [

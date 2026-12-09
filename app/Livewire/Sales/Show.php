@@ -39,7 +39,8 @@ class Show extends Component
 
     public function mount(Sale $sale): void
     {
-        Gate::authorize('shifts.open');
+        $user = Auth::user();
+        abort_unless($user && ! $user->isSystemAdmin() && ($user->hasPermission('shifts.open') || $user->hasPermission('shifts.view')), 403);
         $this->saleId = $sale->id;
         $this->sale = $sale->load(['lines.product', 'lines.batch', 'payments', 'shift.till', 'user', 'voidRecord.approver', 'voidRecord.requester']);
     }

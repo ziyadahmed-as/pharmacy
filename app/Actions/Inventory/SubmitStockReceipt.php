@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -119,10 +120,18 @@ class SubmitStockReceipt
                 foreach ($data['lines'] as $line) {
                     $prod = Product::find($line['product_id']);
                     if ($prod && $prod->max_level !== null && $prod->max_level > 0) {
-                        $currentSellable = (int) \Illuminate\Support\Facades\DB::table('batches')
-                            ->where('product_id', $prod->id)
-                            ->where('status', \App\Models\Batch::STATUS_SELLABLE)
-                            ->sum('quantity_on_hand');   // SSOT
+                        if (Schema::hasColumn('batches', 'quantity_on_hand') && Schema::hasColumn('batches', 'status')) {
+                            $currentSellable = (int) DB::table('batches')
+                                ->where('product_id', $prod->id)
+                                ->where('status', \App\Models\Batch::STATUS_SELLABLE)
+                                ->sum('quantity_on_hand');
+                        } else {
+                            $currentSellable = (int) DB::table('batches')
+                                ->join('batch_stocks', 'batch_stocks.batch_id', '=', 'batches.id')
+                                ->where('batches.product_id', $prod->id)
+                                ->where('batch_stocks.status', 'sellable')
+                                ->sum('batch_stocks.quantity');
+                        }
 
                         $resulting = $currentSellable + (int) $line['quantity'];
                         if ($resulting > $prod->max_level) {

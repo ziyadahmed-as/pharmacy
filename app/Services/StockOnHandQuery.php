@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Query object for Stock on Hand (UC-11 Step 1).
@@ -79,42 +80,69 @@ class StockOnHandQuery
             $query->whereHas('batches.stocks', fn ($sQ) => $sQ->where('location_id', $f['location_id'])->where('quantity', '>', 0));
         }
 
+        $hasBatchSsot = Schema::hasColumn('batches', 'quantity_on_hand')
+            && Schema::hasColumn('batches', 'quarantine_qty')
+            && Schema::hasColumn('batches', 'status');
+
         // Status filters
         if (! empty($f['filter'])) {
             switch ($f['filter']) {
                 case 'low_stock':
-                    $query->where(function (Builder $q) use ($today) {
-                        $q->whereRaw('(
-                            SELECT COALESCE(SUM(blo.quantity_on_hand), 0)
+                    if ($hasBatchSsot) {
+                        $query->where(function (Builder $q) use ($today) {
+                            $q->whereRaw('(
+                                SELECT COALESCE(SUM(blo.quantity_on_hand), 0)
+                                FROM batches blo
+                                WHERE blo.product_id  = products.id
+                                  AND blo.expiry_date > ?
+                                  AND blo.status       = "SELLABLE"
+                            ) <= products.reorder_level', [$today]);
+                        });
+                    } else {
+                        $query->whereRaw('(
+                            SELECT COALESCE(SUM(bs_lo.quantity), 0)
                             FROM batches blo
-                            WHERE blo.product_id  = products.id
+                            INNER JOIN batch_stocks bs_lo ON bs_lo.batch_id = blo.id
+                            WHERE blo.product_id = products.id
                               AND blo.expiry_date > ?
-                              AND blo.status       = "SELLABLE"
+                              AND bs_lo.status = "sellable"
                         ) <= products.reorder_level', [$today]);
-                    });
+                    }
                     break;
 
                 case 'near_expiry':
-                    $query->whereHas('batches', function ($bQ) use ($today, $nearExpiryThreshold) {
+                    $query->whereHas('batches', function ($bQ) use ($today, $nearExpiryThreshold, $hasBatchSsot) {
                         $bQ->where('expiry_date', '>', $today)
-                            ->where('expiry_date', '<=', $nearExpiryThreshold)
-                            ->where('quantity_on_hand', '>', 0);    // SSOT
+                            ->where('expiry_date', '<=', $nearExpiryThreshold);
+                        if ($hasBatchSsot) {
+                            $bQ->where('quantity_on_hand', '>', 0);
+                        } else {
+                            $bQ->whereHas('stocks', fn ($s) => $s->where('status', 'sellable')->where('quantity', '>', 0));
+                        }
                     });
                     break;
 
                 case 'expired':
-                    $query->whereHas('batches', function ($bQ) use ($today) {
-                        $bQ->where('expiry_date', '<=', $today)
-                            ->where(function ($q) {
+                    $query->whereHas('batches', function ($bQ) use ($today, $hasBatchSsot) {
+                        $bQ->where('expiry_date', '<=', $today);
+                        if ($hasBatchSsot) {
+                            $bQ->where(function ($q) {
                                 $q->where('quantity_on_hand', '>', 0)
-                                  ->orWhere('quarantine_qty', '>', 0);
+                                    ->orWhere('quarantine_qty', '>', 0);
                             });
+                        } else {
+                            $bQ->whereHas('stocks', fn ($s) => $s->where('quantity', '>', 0));
+                        }
                     });
                     break;
 
                 case 'quarantine':
-                    $query->whereHas('batches', function ($bQ) {
-                        $bQ->where('quarantine_qty', '>', 0);    // SSOT
+                    $query->whereHas('batches', function ($bQ) use ($hasBatchSsot) {
+                        if ($hasBatchSsot) {
+                            $bQ->where('quarantine_qty', '>', 0);
+                        } else {
+                            $bQ->whereHas('stocks', fn ($s) => $s->where('status', 'quarantine')->where('quantity', '>', 0));
+                        }
                     });
                     break;
             }
@@ -124,11 +152,31 @@ class StockOnHandQuery
         //   1. Products with sellable stock first  (has_stock DESC)
         //   2. Among in-stock: earliest expiry first  (min_expiry ASC, NULLs last)
         //   3. Tiebreak by brand name  (brand ASC)
-        //
-        // The two correlated sub-queries are intentionally simple; they re-use the
-        // same indexes (idx_batches_expiry_product, idx_bstocks_batch_status_qty)
-        // that NearestExpiryQuery uses, so the planner produces an index-only scan.
         $today = Carbon::today()->toDateString();
+
+        if (! $hasBatchSsot) {
+            $minExpiryLegacy = <<<'SQL'
+                SELECT MIN(bne.expiry_date)
+                FROM batches AS bne
+                INNER JOIN batch_stocks AS bsne ON bsne.batch_id = bne.id
+                WHERE bne.product_id = products.id
+                  AND bne.expiry_date > ?
+                  AND bsne.status = 'sellable'
+                  AND bsne.quantity > 0
+            SQL;
+
+            $totalSellableLegacy = <<<'SQL'
+                SELECT COALESCE(SUM(bsnts.quantity), 0)
+                FROM batches AS bnts
+                INNER JOIN batch_stocks AS bsnts ON bsnts.batch_id = bnts.id
+                WHERE bnts.product_id = products.id
+                  AND bnts.expiry_date > ?
+                  AND bsnts.status = 'sellable'
+                  AND bsnts.quantity > 0
+            SQL;
+
+            return $query->orderByRaw("(({$totalSellableLegacy}) > 0) DESC, ({$minExpiryLegacy}) ASC, products.brand ASC", [$today, $today]);
+        }
 
         $minExpirySql = <<<'SQL'
             SELECT MIN(bne.expiry_date)
@@ -148,13 +196,7 @@ class StockOnHandQuery
               AND bnts.quantity_on_hand > 0
         SQL;
 
-        if (! \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand')
-            || ! \Illuminate\Support\Facades\Schema::hasColumn('batches', 'status')) {
-            return $query->orderBy('products.brand');
-        }
-
-        $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
-        $hasSqlExpr   = "({$totalSellableSql}) > 0";
+        $hasSqlExpr = "({$totalSellableSql}) > 0";
         $orderRaw = "({$hasSqlExpr}) DESC, ({$minExpirySql}) ASC, products.brand ASC";
 
         return $query
@@ -169,7 +211,9 @@ class StockOnHandQuery
      *     total_quarantine: int,
      *     total_valuation: ?int,
      *     has_near_expiry: bool,
-     *     has_expired: bool
+     *     has_expired: bool,
+     *     nearest_expiry: ?string,
+     *     active_batches: int
      * }
      */
     public static function metrics(Product $product, bool $canViewCost): array
@@ -185,16 +229,36 @@ class StockOnHandQuery
 
         $hasNearExpiry = false;
         $hasExpired = false;
+        $nearestExpiry = null;
+        $activeBatches = 0;
 
         foreach ($product->batches as $batch) {
             $exp = $batch->expiry_date?->format('Y-m-d');
+            $attrs = $batch->getAttributes();
 
-            $batchSellable   = (int) $batch->quantity_on_hand;   // SSOT
-            $batchQuarantine = (int) $batch->quarantine_qty;     // SSOT
-            $batchQty        = $batchSellable + $batchQuarantine;
+            if (array_key_exists('quantity_on_hand', $attrs) && $attrs['quantity_on_hand'] !== null) {
+                $batchSellable = (int) $attrs['quantity_on_hand'];
+                $batchQuarantine = (int) ($attrs['quarantine_qty'] ?? 0);
+            } else {
+                $stocks = $batch->relationLoaded('stocks') ? $batch->stocks : $batch->stocks()->get();
+                $batchSellable = (int) $stocks->where('status', 'sellable')->sum('quantity');
+                $batchQuarantine = (int) $stocks->where('status', 'quarantine')->sum('quantity');
+            }
 
-            $totalSellable   += $batchSellable;
+            $batchQty = $batchSellable + $batchQuarantine;
+            if ($batchQty > 0) {
+                $activeBatches++;
+            }
+
+            $totalSellable += $batchSellable;
             $totalQuarantine += $batchQuarantine;
+
+            if ($batchSellable > 0 && $exp && $exp > $today) {
+                $isSellableStatus = ! array_key_exists('status', $attrs) || $attrs['status'] === 'SELLABLE';
+                if ($isSellableStatus && ($nearestExpiry === null || $exp < $nearestExpiry)) {
+                    $nearestExpiry = $exp;
+                }
+            }
 
             if ($batchQty > 0 && $exp) {
                 if ($exp <= $today) {
@@ -215,6 +279,8 @@ class StockOnHandQuery
             'total_valuation' => $totalValuation,
             'has_near_expiry' => $hasNearExpiry,
             'has_expired' => $hasExpired,
+            'nearest_expiry' => $nearestExpiry,
+            'active_batches' => $activeBatches,
         ];
     }
 }
