@@ -87,7 +87,7 @@ class PrescriptionExportController extends Controller
             fputcsv($out, self::HEADER);
             foreach ($rows as $row) {
                 // Neutralise spreadsheet formulas in exported text
-                fputcsv($out, array_map(fn ($c) => preg_match('/^[=+\-@]/', (string) $c) ? "'".$c : $c, $row));
+                fputcsv($out, array_map(fn ($c) => preg_match('/^[=+\-@\t\r]/', (string) $c) ? "'".$c : $c, $row));
             }
             fclose($out);
         }, 200, [

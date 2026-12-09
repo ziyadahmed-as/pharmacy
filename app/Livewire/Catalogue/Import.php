@@ -7,6 +7,7 @@ use App\Actions\Catalogue\PreviewImport;
 use App\Models\ProductImport;
 use App\Models\ProductImportRow;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -48,7 +49,7 @@ class Import extends Component
 
         $originalName = $this->file->getClientOriginalName();
         $storedPath = $this->file->store('imports', 'local');
-        $fullPath = storage_path('app/'.$storedPath);
+        $fullPath = Storage::disk('local')->path($storedPath);
 
         try {
             $import = $action->execute($fullPath, $originalName, null, $user);
@@ -95,12 +96,18 @@ class Import extends Component
 
     public function downloadErrorsCsv()
     {
+        $user = Auth::user();
+        if (! $user || ! $user->hasPermission('catalogue.manage')) {
+            abort(403);
+        }
+
         $import = ProductImport::findOrFail($this->importId);
         $errorRows = $import->rows()->where('status', 'error')->get();
 
         $headers = [
-            'Content-Type' => 'text/csv',
+            'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="import_errors_'.$import->id.'.csv"',
+            'X-Content-Type-Options' => 'nosniff',
         ];
 
         $callback = function () use ($errorRows) {
@@ -110,13 +117,18 @@ class Import extends Component
             foreach ($errorRows as $row) {
                 $raw = $row->raw_data;
                 $errs = implode('; ', $row->errors ?? []);
-                fputcsv($handle, [
+                $cells = [
                     $row->row_number,
                     $raw['brand'] ?? '',
                     $raw['generic_name'] ?? '',
                     $raw['barcode'] ?? '',
                     $errs,
-                ]);
+                ];
+                fputcsv($handle, array_map(function ($val) {
+                    $str = (string) $val;
+
+                    return preg_match('/^[=+\-@\t\r]/', $str) ? "'".$str : $str;
+                }, $cells));
             }
             fclose($handle);
         };

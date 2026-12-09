@@ -9,6 +9,7 @@ use App\Models\QuarantineRecord;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -85,6 +86,10 @@ class Index extends Component
 
     public function openCreateModal(): void
     {
+        $user = Auth::user();
+        abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
+        abort_unless($user->hasPermission('stock.dispose'), 403);
+
         $this->resetCreateForm();
         $this->showCreateModal = true;
     }
@@ -134,8 +139,18 @@ class Index extends Component
         if (! $user) {
             abort(401);
         }
+        abort_if($user->hasRole(Role::SystemAdmin), 403);
+        abort_unless($user->hasPermission('stock.dispose'), 403);
 
         $this->errorMessage = null;
+
+        $this->validate([
+            'quarantine_record_id' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', 'min:1'],
+            'reason' => ['required', 'string', 'in:'.implode(',', Disposal::REASONS)],
+            'method' => ['required', 'string', 'in:'.implode(',', Disposal::METHODS)],
+            'evidenceFile' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+        ]);
 
         $evidencePath = null;
         if ($this->evidenceFile) {
@@ -163,8 +178,11 @@ class Index extends Component
             return $this->redirect(route('inventory.disposals.show', $disposal), navigate: true);
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->getMessageBag());
-        } catch (\Throwable $e) {
+        } catch (\RuntimeException|\InvalidArgumentException $e) {
             $this->errorMessage = $e->getMessage();
+        } catch (\Throwable $e) {
+            Log::error('Disposal submission failed', ['exception' => $e->getMessage()]);
+            $this->errorMessage = __('common.error');
         }
     }
 

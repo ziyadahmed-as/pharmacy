@@ -25,6 +25,8 @@ class Index extends Component
 
     public function createTill(): void
     {
+        abort_unless(Auth::user()?->hasPermission('tills.manage'), 403);
+
         $this->errorMessage = null;
 
         $this->validate([
@@ -51,6 +53,8 @@ class Index extends Component
 
     public function toggleActive(int $tillId): void
     {
+        abort_unless(Auth::user()?->hasPermission('tills.manage'), 403);
+
         $till = Till::findOrFail($tillId);
 
         // Cannot deactivate a till that has an active open shift

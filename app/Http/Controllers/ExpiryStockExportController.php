@@ -99,7 +99,7 @@ class ExpiryStockExportController extends Controller
             fputcsv($out, $header);
             foreach ($data as $row) {
                 fputcsv($out, array_map(
-                    fn ($c) => preg_match('/^[=+\-@]/', (string) $c) ? "'" . $c : $c,
+                    fn ($c) => preg_match('/^[=+\-@\t\r]/', (string) $c) ? "'" . $c : $c,
                     $row
                 ));
             }

@@ -5,8 +5,10 @@ namespace App\Livewire\Stock;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StorageLocation;
+use App\Services\AuditLogger;
 use App\Services\StockOnHandQuery;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -74,12 +76,14 @@ class Index extends Component
         ]);
     }
 
+    #[Locked]
     public ?int $editingBatchId = null;
     public string $editingUnitCost = '';
 
     public function startEditCost(int $batchId, ?int $currentCostSantim = null): void
     {
-        abort_unless(Auth::user()?->hasPermission('cost.view'), 403);
+        $user = Auth::user();
+        abort_unless($user && ! $user->isSystemAdmin() && $user->hasPermission('cost.view'), 403);
         $this->editingBatchId = $batchId;
         $this->editingUnitCost = $currentCostSantim !== null ? number_format($currentCostSantim / 100, 2, '.', '') : '';
     }
@@ -92,15 +96,25 @@ class Index extends Component
 
     public function saveBatchCost(): void
     {
-        abort_unless(Auth::user()?->hasPermission('cost.view'), 403);
+        $user = Auth::user();
+        abort_unless($user && ! $user->isSystemAdmin() && $user->hasPermission('cost.view'), 403);
         $this->validate([
-            'editingUnitCost' => ['required', 'numeric', 'min:0'],
+            'editingUnitCost' => ['required', 'numeric', 'min:0', 'max:100000000'],
         ]);
 
         $batch = \App\Models\Batch::findOrFail($this->editingBatchId);
-        $batch->update([
-            'unit_cost' => (int) round((float) $this->editingUnitCost * 100),
-        ]);
+        $oldCost = $batch->unit_cost;
+        $newCost = (int) round((float) $this->editingUnitCost * 100);
+        $batch->update(['unit_cost' => $newCost]);
+
+        AuditLogger::record(
+            action: 'stock.batch_cost.updated',
+            subject: $batch,
+            old: ['unit_cost' => $oldCost],
+            new: ['unit_cost' => $newCost],
+            metadata: ['product_id' => $batch->product_id, 'batch_no' => $batch->batch_no],
+            user: $user,
+        );
 
         $this->cancelEditCost();
         session()->flash('message', __('catalogue.price_updated_success') ?? 'Batch unit cost updated.');

@@ -25,6 +25,7 @@ class Show extends Component
     #[Locked]
     public int $saleId;
 
+    #[Locked]
     public Sale $sale;
 
     // Void modal state
@@ -69,9 +70,10 @@ class Show extends Component
         ]);
 
         try {
+            $sale = Sale::findOrFail($this->saleId);
             $action->execute(
                 initiator: Auth::user(),
-                receiptNo: $this->sale->receipt_no,
+                receiptNo: $sale->receipt_no,
                 reason: $this->voidReason,
             );
 

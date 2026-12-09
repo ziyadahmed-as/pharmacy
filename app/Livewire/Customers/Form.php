@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -17,6 +18,7 @@ use Livewire\Component;
 #[Title('Customer Form')]
 class Form extends Component
 {
+    #[Locked]
     public ?Customer $customer = null;
 
     public string $name = '';

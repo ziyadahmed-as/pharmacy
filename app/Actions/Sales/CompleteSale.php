@@ -170,8 +170,14 @@ class CompleteSale
                     }
 
                     $unit = ! empty($item['unit_id']) ? ProductUnit::findOrFail($item['unit_id']) : null;
+                    if ($unit && $unit->product_id !== $product->id) {
+                        throw new InvalidArgumentException(__('sales.invalid_product_unit'));
+                    }
                     $factor = $unit ? $unit->factor : 1;
-                    $quantityInUnit = max(1, (int) $item['quantity']);
+                    $quantityInUnit = (int) ($item['quantity'] ?? 0);
+                    if ($quantityInUnit <= 0) {
+                        throw new InvalidArgumentException(__('sales.quantity_must_be_positive'));
+                    }
                     $quantityInBaseUnits = $quantityInUnit * $factor;
 
                     // FR-1.4: loose / split-pack sale only for products flagged loose_allowed.
@@ -182,11 +188,12 @@ class CompleteSale
                         ]));
                     }
 
-                    // Price resolution — prefer per-batch selling_price when set,
+                    // Price resolution — prefer per-batch selling_price when set (only on a batch belonging to this product),
                     // fall back to product_prices for the standard case.
-                    $batchSellingPrice = ! empty($item['batch_id'])
-                        ? (\App\Models\Batch::find((int) $item['batch_id'])?->selling_price)
+                    $overrideBatch = ! empty($item['batch_id'])
+                        ? \App\Models\Batch::where('product_id', $product->id)->find((int) $item['batch_id'])
                         : null;
+                    $batchSellingPrice = $overrideBatch?->selling_price;
 
                     if ($batchSellingPrice === null) {
                         // Standard path: resolve from product_prices table

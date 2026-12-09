@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -20,6 +21,7 @@ use Livewire\Component;
 #[Title('Stocktake')]
 class Show extends Component
 {
+    #[Locked]
     public Stocktake $stocktake;
 
     // Count entry
@@ -66,9 +68,14 @@ class Show extends Component
     {
         $this->errorMessage = null;
         $user = Auth::user();
-        if (! $user || ! $this->selectedLineId) {
+        abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
+        abort_unless($user->hasPermission('stock.stocktake'), 403);
+
+        if (! $this->selectedLineId) {
             return;
         }
+
+        StocktakeLine::where('stocktake_id', $this->stocktake->id)->findOrFail($this->selectedLineId);
 
         try {
             $action->execute($user, [
@@ -84,7 +91,7 @@ class Show extends Component
             $this->successMessage = __('stocktake.count_saved');
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->getMessageBag());
-        } catch (\Throwable $e) {
+        } catch (\RuntimeException|\InvalidArgumentException $e) {
             $this->errorMessage = $e->getMessage();
         }
     }
@@ -102,12 +109,15 @@ class Show extends Component
     {
         $this->errorMessage = null;
         $user = Auth::user();
-        if (! $user || ! $this->recountLineId) {
+        abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
+        abort_unless($user->hasPermission('stock.stocktake'), 403);
+
+        if (! $this->recountLineId) {
             return;
         }
 
         try {
-            $line = StocktakeLine::findOrFail($this->recountLineId);
+            $line = StocktakeLine::where('stocktake_id', $this->stocktake->id)->findOrFail($this->recountLineId);
             $action->recordRecount($user, $line, (int) $this->recountQty);
 
             $this->recountLineId = null;

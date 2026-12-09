@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -53,6 +54,7 @@ class Index extends Component
     // Reverse Modal state
     public bool $showReverseModal = false;
 
+    #[Locked]
     public ?int $reversingExpenseId = null;
 
     public string $reversalReason = '';

@@ -79,6 +79,12 @@ class AppServiceProvider extends ServiceProvider
         // Patient, prescription, sales, cost and financial data: never the SA.
         Gate::define('access-business-data', fn (User $user) => $user->canAccessBusinessData());
 
+        // Audit view gate (either business audit or technical audit, never staff).
+        Gate::define('audit.access', fn (User $user) => $user->hasPermission('audit.view') || $user->hasPermission('audit.view.technical'));
+
+        // Financial settings (Payment Methods & Expense Categories): Owner or PM only.
+        Gate::define('settings.finance.manage', fn (User $user) => $user->canAccessBusinessData() && $user->hasAnyRole([Role::Owner, Role::PharmacyManager]));
+
         // Technical administration.
         Gate::define('manage-system', fn (User $user) => $user->hasRole(Role::SystemAdmin));
 

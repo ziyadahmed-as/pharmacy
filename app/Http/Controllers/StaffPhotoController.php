@@ -13,8 +13,13 @@ class StaffPhotoController extends Controller
     public function __invoke(Staff $staff): StreamedResponse
     {
         Gate::authorize('view', $staff);
-        abort_unless($staff->photo_path && Storage::disk('local')->exists($staff->photo_path), 404);
+        $path = (string) $staff->photo_path;
+        abort_if($path === '' || str_contains($path, '..') || ! Storage::disk('local')->exists($path), 404);
 
-        return Storage::disk('local')->response($staff->photo_path);
+        return Storage::disk('local')->response(
+            $path,
+            basename($path),
+            ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'no-store, private']
+        );
     }
 }

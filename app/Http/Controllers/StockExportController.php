@@ -138,7 +138,7 @@ class StockExportController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, $header);
             foreach ($rows as $row) {
-                fputcsv($out, array_map(fn ($c) => preg_match('/^[=+\-@]/', (string) $c) ? "'".$c : $c, $row));
+                fputcsv($out, array_map(fn ($c) => preg_match('/^[=+\-@\t\r]/', (string) $c) ? "'".$c : $c, $row));
             }
             fclose($out);
         }, 200, [
@@ -208,7 +208,7 @@ class StockExportController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, $header);
             foreach ($rows as $row) {
-                fputcsv($out, array_map(fn ($c) => preg_match('/^[=+\-@]/', (string) $c) ? "'".$c : $c, $row));
+                fputcsv($out, array_map(fn ($c) => preg_match('/^[=+\-@\t\r]/', (string) $c) ? "'".$c : $c, $row));
             }
             fclose($out);
         }, 200, [
@@ -272,7 +272,7 @@ class StockExportController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, $header);
             foreach ($rows as $row) {
-                fputcsv($out, array_map(fn ($c) => preg_match('/^[=+\-@]/', (string) $c) ? "'".$c : $c, $row));
+                fputcsv($out, array_map(fn ($c) => preg_match('/^[=+\-@\t\r]/', (string) $c) ? "'".$c : $c, $row));
             }
             fclose($out);
         }, 200, [

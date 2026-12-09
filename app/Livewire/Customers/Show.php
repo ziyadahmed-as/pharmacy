@@ -9,6 +9,7 @@ use App\Models\Customer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -16,6 +17,7 @@ use Livewire\Component;
 #[Title('Customer Details')]
 class Show extends Component
 {
+    #[Locked]
     public Customer $customer;
 
     public string $activeTab = 'profile';

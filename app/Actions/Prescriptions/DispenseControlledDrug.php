@@ -88,6 +88,10 @@ class DispenseControlledDrug
             throw new AuthorizationException(__('prescriptions.unauthorized_to_dispense'));
         }
 
+        if ($quantity <= 0) {
+            throw new InvalidArgumentException(__('sales.quantity_must_be_positive'));
+        }
+
         // 2. LicenceGate: valid unexpired licence required for controlled dispensing (BR-12, AC-13)
         if (! $this->licenceGate->allows($user, 'controlled.dispense')) {
             throw new PrescriptionNotDispensableException(__('controlled_drugs.unauthorized_to_dispense_licence'));

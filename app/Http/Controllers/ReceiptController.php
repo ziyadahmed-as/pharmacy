@@ -16,9 +16,10 @@ class ReceiptController extends Controller
      */
     public function show(Request $request, Sale $sale): View
     {
-        $sale->load(['lines.product', 'lines.batch', 'lines.unit', 'payments', 'shift.till', 'user']);
-
         $user = $request->user();
+        abort_unless($user && ! $user->isSystemAdmin() && ($user->hasPermission('shifts.open') || $user->hasPermission('shifts.view')), 403);
+
+        $sale->load(['lines.product', 'lines.batch', 'lines.unit', 'payments', 'shift.till', 'user']);
 
         $hasPrintLogTable = \Illuminate\Support\Facades\Schema::hasTable('receipt_print_logs');
 
@@ -28,7 +29,7 @@ class ReceiptController extends Controller
         $isReprint = $sale->reprintCount() > 0 || $existingPrintsCount > 0 || $isReprintRequested;
 
         if ($isReprintRequested) {
-            $reason = trim((string) $request->input('reason', $request->input('reprint_reason', 'Customer requested duplicate copy')));
+            $reason = mb_substr(trim((string) $request->input('reason', $request->input('reprint_reason', 'Customer requested duplicate copy'))), 0, 255);
             if ($reason === '') {
                 $reason = 'Customer requested duplicate copy';
             }

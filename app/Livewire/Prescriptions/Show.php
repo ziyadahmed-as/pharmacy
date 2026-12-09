@@ -11,6 +11,7 @@ use App\Services\AuditLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -18,6 +19,7 @@ use Livewire\Component;
 #[Title('Prescription Details')]
 class Show extends Component
 {
+    #[Locked]
     public Prescription $prescription;
 
     // Patient health fields state

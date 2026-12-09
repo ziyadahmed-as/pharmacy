@@ -36,11 +36,13 @@ class StaffDocumentController extends Controller
         }
 
         abort_unless($document->staff_id === $staff->id, 404);
-        abort_unless($document->file_path && Storage::disk('local')->exists($document->file_path), 404);
+        $path = (string) $document->file_path;
+        abort_if($path === '' || str_contains($path, '..') || ! Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->response(
-            $document->file_path,
-            $document->file_name ?: basename($document->file_path)
+            $path,
+            $document->file_name ?: basename($path),
+            ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'no-store, private']
         );
     }
 }

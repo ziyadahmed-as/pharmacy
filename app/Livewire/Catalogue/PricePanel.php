@@ -57,7 +57,11 @@ class PricePanel extends Component
         ]);
 
         $product = Product::findOrFail($this->productId);
-        $unit = $this->selectedUnitId ? ProductUnit::find($this->selectedUnitId) : null;
+        $unit = null;
+        if ($this->selectedUnitId) {
+            $unit = ProductUnit::where('product_id', $product->id)->find($this->selectedUnitId);
+            abort_unless($unit !== null, 404);
+        }
         $minorPrice = (int) round(((float) $this->price) * 100);
 
         try {

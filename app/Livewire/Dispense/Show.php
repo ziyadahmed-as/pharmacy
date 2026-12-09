@@ -10,9 +10,12 @@ use App\Models\Prescription;
 use App\Models\PrescriptionLine;
 use App\Services\FefoBatchResolver;
 use App\Services\PriceResolver;
+use App\Enums\Role;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -27,6 +30,7 @@ use Livewire\Component;
  */
 class Show extends Component
 {
+    #[Locked]
     public Prescription $prescription;
 
     // Dispensing form
@@ -76,6 +80,10 @@ class Show extends Component
 
     public function mount(Prescription $prescription): void
     {
+        $user = Auth::user();
+        abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
+        abort_unless($user->hasPermission('prescriptions.dispense'), 403);
+
         $this->prescription = $prescription->load(['lines.product', 'customer', 'prescriber']);
         // Pre-select first dispensable line
         $first = $this->prescription->lines->first(fn ($l) => ! $l->isFullyDispensed());
@@ -156,11 +164,14 @@ class Show extends Component
 
     public function dispense(DispensePartially $partiallyAction): void
     {
+        $user = Auth::user();
+        abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
+        abort_unless($user->hasPermission('prescriptions.dispense'), 403);
+
         $this->validate();
         $this->errorMessage = '';
         $this->successMessage = '';
 
-        $user = auth()->user();
         $totalSantim = $this->computeTotal();
 
         if ($totalSantim <= 0) {

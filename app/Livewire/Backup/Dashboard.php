@@ -8,6 +8,7 @@ use App\Models\RestoreRequest;
 use App\Services\BackupService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -38,6 +39,9 @@ class Dashboard extends Component
 
     public function runBackupNow(BackupService $service): void
     {
+        $user = Auth::user();
+        abort_unless($user && $user->isSystemAdmin() && $user->hasPermission('backup.run'), 403);
+
         $this->errorMessage = null;
         $this->successMessage = null;
 
@@ -45,13 +49,17 @@ class Dashboard extends Component
             $run = $service->createBackup(BackupRun::TYPE_FULL);
             $this->successMessage = __('backup.backup_created_success', ['file' => $run->filename]);
         } catch (\Throwable $e) {
-            $this->errorMessage = __('backup.backup_failed_msg', ['error' => $e->getMessage()]);
+            Log::error('Manual backup execution failed', ['exception' => $e->getMessage()]);
+            $this->errorMessage = __('backup.backup_failed_msg', ['error' => 'Backup failed. Check server logs.']);
         }
     }
 
     public function openRestoreModal(string $filename): void
     {
-        $this->selectedFilename = $filename;
+        $user = Auth::user();
+        abort_unless($user && $user->isSystemAdmin() && $user->hasPermission('backup.run'), 403);
+
+        $this->selectedFilename = basename($filename);
         $this->restoreReason = '';
         $this->errorMessage = null;
         $this->showRestoreModal = true;
@@ -68,15 +76,13 @@ class Dashboard extends Component
     public function submitRestoreRequest(RequestRestore $action): void
     {
         $user = Auth::user();
-        if (! $user) {
-            abort(401);
-        }
+        abort_unless($user && $user->isSystemAdmin() && $user->hasPermission('backup.run'), 403);
 
         $this->errorMessage = null;
 
         try {
             $restore = $action->execute($user, [
-                'backup_filename' => $this->selectedFilename,
+                'backup_filename' => basename($this->selectedFilename),
                 'reason' => $this->restoreReason,
             ]);
 
@@ -84,8 +90,11 @@ class Dashboard extends Component
             $this->successMessage = __('backup.restore_requested_success', ['id' => $restore->id]);
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->getMessageBag());
-        } catch (\Throwable $e) {
+        } catch (\RuntimeException|\InvalidArgumentException $e) {
             $this->errorMessage = $e->getMessage();
+        } catch (\Throwable $e) {
+            Log::error('Restore request failed', ['exception' => $e->getMessage()]);
+            $this->errorMessage = __('common.error');
         }
     }
 

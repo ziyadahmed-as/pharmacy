@@ -77,6 +77,10 @@ class DispensePrescriptionLine
             throw new AuthorizationException(__('prescriptions.unauthorized_to_dispense'));
         }
 
+        if ($quantity <= 0) {
+            throw new InvalidArgumentException(__('sales.quantity_must_be_positive'));
+        }
+
         // 2. LicenceGate (BR-12, FR-10.3, AC-13)
         if (! $this->licenceGate->allows($user, 'prescription.dispense')) {
             throw new PrescriptionNotDispensableException(__('prescriptions.dispense_refused_licence'));
