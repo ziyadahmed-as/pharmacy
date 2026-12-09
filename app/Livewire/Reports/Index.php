@@ -207,8 +207,8 @@ class Index extends Component
             $this->analyticsTab = 'sales';
         }
 
-        $showOverviewDashboard = $this->selectedCategory === 'all' && trim($this->search) === '';
-        $analytics = $showOverviewDashboard
+        $showAnalyticsCharts = $this->selectedCategory === 'all' && trim($this->search) === '';
+        $analytics = $showAnalyticsCharts
             ? $analyticsService->buildDashboard(
                 viewer: $user,
                 period: $this->period,
@@ -234,7 +234,7 @@ class Index extends Component
             'favKeys' => $favKeys,
             'audienceMap' => $audienceMap,
             'isStaff' => $isStaff,
-            'showOverviewDashboard' => $showOverviewDashboard,
+            'showAnalyticsCharts' => $showAnalyticsCharts,
             'analytics' => $analytics,
             'categoriesList' => $categoriesList,
         ]);

@@ -269,7 +269,7 @@
                             @endphp
 
                             <div x-data="{ activeCat: '{{ $activeReportCat }}' }" class="space-y-0.5">
-                                {{-- Overview Dashboard --}}
+                                {{-- All Reports --}}
                                 <a href="{{ route('reports.index') }}"
                                    @class([
                                        'flex items-center gap-2 rounded-md px-2 py-1 text-xs font-medium transition',
@@ -279,7 +279,7 @@
                                     <svg class="h-3.5 w-3.5 shrink-0 {{ $isOverviewActive ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
                                     </svg>
-                                    <span class="truncate">Overview Dashboard</span>
+                                    <span class="truncate">{{ __('reports.cat_all') }}</span>
                                 </a>
 
                                 {{-- Single-open Collapsible Report Categories --}}

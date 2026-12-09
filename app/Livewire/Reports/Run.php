@@ -460,6 +460,7 @@ class Run extends Component
             || $this->month !== '';
 
         $chartData = $this->buildReportChart($definition, $result['headers'], $allRows);
+        $breakdownChart = $this->buildBreakdownChart($definition, $result['headers'], $allRows, $chartData);
 
         return view('livewire.reports.run', [
             'definition' => $definition,
@@ -478,6 +479,7 @@ class Run extends Component
             'recentExports' => $recentExports,
             'hasActiveFilters' => $hasActiveFilters,
             'chartData' => $chartData,
+            'breakdownChart' => $breakdownChart,
             'canViewCost' => $definition->canViewCost($user),
             'currency' => setting('profile.currency', 'ETB'),
             'isOwner' => $user->hasRole(Role::Owner),
@@ -522,36 +524,46 @@ class Run extends Component
         }
 
         $slice = array_slice($allRows, 0, 12);
-        $skipCols = ['id', 'date', 'time', 'phone', 'barcode', 'batch', 'receipt', 'refund', 'prescription', 'certificate', 'shift'];
+        $skipCols = ['id', 'date', 'time', 'phone', 'barcode', 'batch', 'receipt', 'refund', 'prescription', 'certificate', 'shift', 'reference', 'note', 'reason', 'expiry'];
+        $metricKeywords = ['amount', 'total', 'sales', 'count', 'qty', 'quantity', 'units', 'revenue', 'profit', 'cost', 'price', 'value', 'balance', 'variance', 'loss', 'margin', 'hours', 'dispensed', 'verified', 'cancelled', 'lines', 'impact', '0-30', '31-60', '61-90', '90+'];
 
         $numericCols = [];
         for ($col = 1; $col < count($headers); $col++) {
             $hdr = strtolower((string) ($headers[$col] ?? ''));
-            $shouldSkip = false;
-            foreach ($skipCols as $kw) {
-                if (str_contains($hdr, $kw) && ! str_contains($hdr, 'amount') && ! str_contains($hdr, 'total') && ! str_contains($hdr, 'sales') && ! str_contains($hdr, 'count')) {
-                    $shouldSkip = true;
+            $hasMetricKeyword = false;
+            foreach ($metricKeywords as $mk) {
+                if (str_contains($hdr, $mk)) {
+                    $hasMetricKeyword = true;
                     break;
+                }
+            }
+            $shouldSkip = false;
+            if (! $hasMetricKeyword) {
+                foreach ($skipCols as $kw) {
+                    if (str_contains($hdr, $kw)) {
+                        $shouldSkip = true;
+                        break;
+                    }
                 }
             }
             if ($shouldSkip) {
                 continue;
             }
 
-            $values = [];
             $nonZero = 0;
             $validCount = 0;
+            $hasNegativeOnly = true;
             foreach ($slice as $row) {
-                $raw = (string) ($row[$col] ?? '');
-                $clean = trim(str_replace([',', 'ETB', 'etb', '$', '%', 'units', 'mins', 'h', ' '], '', $raw));
-                if ($clean === '' || ! is_numeric($clean)) {
+                $val = $this->parseNumericCell($row[$col] ?? null);
+                if ($val === null) {
                     continue;
                 }
-                $val = (float) $clean;
-                $values[] = max(0.0, $val);
                 $validCount++;
-                if ($val > 0) {
+                if (abs($val) > 0) {
                     $nonZero++;
+                }
+                if ($val > 0) {
+                    $hasNegativeOnly = false;
                 }
             }
 
@@ -559,7 +571,7 @@ class Run extends Component
                 $numericCols[] = [
                     'col' => $col,
                     'name' => (string) $headers[$col],
-                    'values' => $values,
+                    'useAbs' => $hasNegativeOnly,
                 ];
             }
             if (count($numericCols) >= 2) {
@@ -571,19 +583,31 @@ class Run extends Component
             return null;
         }
 
+        $firstHeader = strtolower((string) ($headers[0] ?? ''));
+        $secondHeader = strtolower((string) ($headers[1] ?? ''));
+        $isTimeSeries = str_contains($definition->key(), 'summary')
+            || str_contains($firstHeader, 'period')
+            || (str_contains($firstHeader, 'date') && $numericCols[0]['col'] === 1);
+
+        // When col 0 is Date/Time and col 1 is a non-numeric entity (e.g. Product, User, Receipt), label bars with col 1
+        $labelCol = 0;
+        if (! $isTimeSeries && (str_contains($firstHeader, 'date') || str_contains($firstHeader, 'time')) && $numericCols[0]['col'] > 1 && ! str_contains($secondHeader, 'id')) {
+            $labelCol = 1;
+        }
+
         $labels = [];
         foreach ($slice as $row) {
-            $labels[] = \Illuminate\Support\Str::limit((string) ($row[0] ?? '—'), 18);
+            $lbl = (string) ($row[$labelCol] ?? '—');
+            $labels[] = \Illuminate\Support\Str::limit($lbl !== '' ? $lbl : '—', 18);
         }
 
         $palette = ['#4F46E5', '#10B981'];
         $series = [];
         foreach ($numericCols as $i => $nc) {
             $data = [];
-            foreach ($slice as $rIdx => $row) {
-                $raw = (string) ($row[$nc['col']] ?? '0');
-                $clean = trim(str_replace([',', 'ETB', 'etb', '$', '%', 'units', 'mins', 'h', ' '], '', $raw));
-                $data[] = is_numeric($clean) ? max(0.0, (float) $clean) : 0.0;
+            foreach ($slice as $row) {
+                $val = $this->parseNumericCell($row[$nc['col']] ?? null) ?? 0.0;
+                $data[] = $nc['useAbs'] ? abs($val) : max(0.0, $val);
             }
             $series[] = [
                 'name' => $nc['name'],
@@ -592,16 +616,131 @@ class Run extends Component
             ];
         }
 
-        $firstHeader = strtolower((string) ($headers[0] ?? ''));
-        $isTimeSeries = str_contains($definition->key(), 'summary')
-            || str_contains($firstHeader, 'period')
-            || str_contains($firstHeader, 'date');
-
         return [
             'type' => $isTimeSeries && count($labels) > 1 ? 'line' : 'bar',
             'title' => $definition->name() . ' — Visual Overview' . (count($allRows) > 12 ? ' (Top 12 rows)' : ''),
             'labels' => $labels,
             'series' => $series,
         ];
+    }
+
+    /**
+     * Build a categorical distribution chart (doughnut or horizontal bar) across all rows.
+     * Ensures non-numeric reports (Audit, Compliance, FEFO, Approvals) still render a clear visual breakdown.
+     *
+     * @param  list<string>  $headers
+     * @param  list<list<string|int|float|null>>  $allRows
+     * @param  array<string, mixed>|null  $primaryChart
+     * @return array<string, mixed>|null
+     */
+    private function buildBreakdownChart(ReportDefinition $definition, array $headers, array $allRows, ?array $primaryChart): ?array
+    {
+        if (empty($allRows) || count($headers) < 2) {
+            return null;
+        }
+
+        $priorityKeywords = [
+            'status', 'allocation type', 'movement type', 'movement', 'action',
+            'method', 'reason', 'category', 'type', 'role', 'velocity',
+            'cashier', 'staff', 'user', 'product', 'drug',
+        ];
+        $excludedKeywords = ['date', 'time', 'note', 'reference', 'receipt', 'refund', 'batch', 'expiry', 'phone', 'barcode', 'certificate', 'details', 'turnaround', 'id'];
+
+        $chosenCol = null;
+        foreach ($priorityKeywords as $kw) {
+            foreach ($headers as $idx => $hdr) {
+                $h = strtolower((string) $hdr);
+                $excluded = false;
+                foreach ($excludedKeywords as $ex) {
+                    if ($h === $ex || (str_contains($h, $ex) && $kw !== $h)) {
+                        $excluded = true;
+                        break;
+                    }
+                }
+                if ($excluded) {
+                    continue;
+                }
+                if (str_contains($h, $kw)) {
+                    $chosenCol = $idx;
+                    break 2;
+                }
+            }
+        }
+
+        // If no priority column found and no primary numeric chart exists, fall back to first non-date text column
+        if ($chosenCol === null && $primaryChart === null) {
+            foreach ($headers as $idx => $hdr) {
+                $h = strtolower((string) $hdr);
+                if (str_contains($h, 'date') || str_contains($h, 'time')) {
+                    continue;
+                }
+                $chosenCol = $idx;
+                break;
+            }
+        }
+
+        if ($chosenCol === null) {
+            return null;
+        }
+
+        // If primary chart already plots per-row labels using the exact same column as its X-axis (e.g. Sales by Category),
+        // avoid duplicating an identical chart unless there are >1 rows and it adds value by status/category grouping.
+        $counts = [];
+        foreach ($allRows as $row) {
+            $val = trim((string) ($row[$chosenCol] ?? ''));
+            if ($val === '' || $val === '-' || $val === '—') {
+                $val = 'Unspecified';
+            }
+            $counts[$val] = ($counts[$val] ?? 0) + 1;
+        }
+
+        if (empty($counts)) {
+            return null;
+        }
+
+        // Skip redundant 1-to-1 breakdown when every single row has a unique label and primary chart already shows them
+        if ($primaryChart !== null && count($counts) === count($allRows) && count($allRows) > 1) {
+            return null;
+        }
+
+        arsort($counts);
+        $topCounts = array_slice($counts, 0, 8, true);
+        $totalCount = array_sum($counts);
+        $palette = ['#4F46E5', '#0D9488', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#3B82F6', '#EC4899'];
+
+        $items = [];
+        $i = 0;
+        foreach ($topCounts as $label => $cnt) {
+            $pct = $totalCount > 0 ? round(($cnt / $totalCount) * 100, 1) : 0.0;
+            $items[] = [
+                'label' => \Illuminate\Support\Str::limit((string) $label, 28),
+                'value' => $cnt,
+                'display' => number_format($cnt) . ($cnt === 1 ? ' record' : ' records'),
+                'pct' => $pct,
+                'color' => $palette[$i % count($palette)],
+            ];
+            $i++;
+        }
+
+        return [
+            'type' => count($items) <= 6 ? 'doughnut' : 'horizontal_bar',
+            'title' => 'Breakdown by ' . ($headers[$chosenCol] ?? 'Category'),
+            'center_label' => 'Records',
+            'center_value' => number_format($totalCount),
+            'items' => $items,
+        ];
+    }
+
+    private function parseNumericCell(mixed $raw): ?float
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $clean = trim(str_replace([',', 'ETB', 'etb', '$', '%', 'units', 'mins', 'h', ' '], '', (string) $raw));
+        if ($clean === '' || ! is_numeric($clean)) {
+            return null;
+        }
+
+        return (float) $clean;
     }
 }

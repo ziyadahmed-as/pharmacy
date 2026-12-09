@@ -2,22 +2,16 @@
 
 use App\Livewire\Reports\Index;
 use App\Livewire\Reports\Run;
+use App\Models\AuditLog;
 use App\Models\Batch;
-use App\Models\BatchStock;
-use App\Models\Category;
 use App\Models\Customer;
 use App\Models\DispensingEvent;
 use App\Models\Prescription;
 use App\Models\PrescriptionLine;
 use App\Models\Product;
-use App\Models\ProductPrice;
-use App\Models\Sale;
-use App\Models\SaleLine;
-use App\Models\SalePayment;
-use App\Models\Shift;
-use App\Models\Till;
+use App\Models\QuarantineRecord;
 use App\Reports\ReportRegistry;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 beforeEach(fn () => seedRoles());
@@ -43,17 +37,17 @@ test('reports registry registers all 36 categorized reports across all 6 busines
         ->and(count($byCategory['staff']['reports']))->toBe(1);
 });
 
-test('sidebar renders collapsible Reports & Analytics structure with Overview Dashboard and category counts', function () {
+test('sidebar renders collapsible Reports & Analytics structure with All Reports link and category counts', function () {
     $owner = owner();
     actAs($owner);
 
-    // Overview Dashboard: icon-only toggle support + all categories collapsed by default
+    // All Reports index: icon-only toggle support + all categories collapsed by default
     $this->get(route('reports.index'))
         ->assertOk()
         ->assertSee('md:w-14', false)
         ->assertSee('md:w-56', false)
         ->assertSee('activeCat: \'\'', false)
-        ->assertSee('Overview Dashboard')
+        ->assertSee(__('reports.cat_all'))
         ->assertSee(__('reports.category_sales'))
         ->assertSee(__('reports.category_inventory'))
         ->assertSee(__('reports.category_finance'))
@@ -69,68 +63,18 @@ test('sidebar renders collapsible Reports & Analytics structure with Overview Da
         ->assertDontSee('Toggle '.__('reports.category_audit'), false);
 });
 
-test('reports overview dashboard computes real KPIs and enforces cost/finance visibility by role', function () {
+test('reports index renders interactive analytics charts without KPI summary cards and enforces role visibility', function () {
     $owner = owner();
     $staff = ps();
 
-    $cat = Category::create(['name' => 'Antibiotics']);
-    $product = Product::create([
-        'brand' => 'Augmentin 625mg',
-        'generic_name' => 'Amoxicillin/Clavulanate',
-        'unit' => 'tablet',
-        'classification' => 'rx',
-        'category_id' => $cat->id,
-        'is_active' => true,
-        'prescription_required' => true,
-    ]);
-    ProductPrice::create([
-        'product_id' => $product->id,
-        'price' => 2500,
-        'effective_from' => now()->subDay(),
-        'reason' => 'Initial price',
-        'set_by' => $owner->id,
-    ]);
-    $batch = Batch::create([
-        'product_id' => $product->id,
-        'batch_no' => 'AUG-01',
-        'expiry_date' => now()->addMonths(8)->toDateString(),
-        'unit_cost' => 1500,
-        'supplier_name' => 'Supplier A',
-    ]);
-    BatchStock::create(['batch_id' => $batch->id, 'quantity' => 10, 'status' => 'sellable']);
-
-    $till = Till::create(['name' => 'Main Till', 'is_active' => true]);
-    $shift = Shift::create([
-        'till_id' => $till->id,
-        'user_id' => $owner->id,
-        'opened_at' => now()->subHours(2),
-        'opening_float' => 10000,
-        'status' => 'open',
-    ]);
-    $sale = Sale::create([
-        'receipt_no' => 'REC-'.Str::random(6),
-        'shift_id' => $shift->id,
-        'user_id' => $owner->id,
-        'status' => 'completed',
-        'total' => 5000,
-        'idempotency_key' => Str::uuid()->toString(),
-        'completed_at' => now(),
-    ]);
-    SaleLine::create([
-        'sale_id' => $sale->id,
-        'product_id' => $product->id,
-        'batch_id' => $batch->id,
-        'quantity' => 2,
-        'unit_price' => 2500,
-        'subtotal' => 5000,
-    ]);
-    \App\Models\Payment::create(['sale_id' => $sale->id, 'method' => 'cash', 'amount' => 5000]);
-
-    // Owner sees cost/profit KPIs and can switch all analytics tabs
     actAs($owner);
     Livewire::test(Index::class)
-        ->assertSee('50.00 ETB')
-        ->assertSee('Inventory Purchase Value')
+        ->assertOk()
+        ->assertSee(__('reports.title'))
+        ->assertDontSee('Total Sales Revenue')
+        ->assertDontSee('Inventory Purchase Value')
+        ->assertDontSee('Total Stock on Hand')
+        ->assertSee('Sales Revenue Trend')
         ->assertSee('Finance & Cash')
         ->assertSee('Staff & Performance')
         ->call('setAnalyticsTab', 'inventory')
@@ -139,19 +83,23 @@ test('reports overview dashboard computes real KPIs and enforces cost/finance vi
         ->assertSee('Cash vs Non-Cash Collection')
         ->call('setAnalyticsTab', 'compliance')
         ->assertSee('Prescription Dispensing Status')
+        ->assertSee('Recalls, Quarantine & Disposals')
         ->call('setAnalyticsTab', 'staff')
-        ->assertSee('Net Sales by Staff Member');
+        ->assertSee('Net Sales by Staff Member')
+        ->call('selectCategory', 'sales')
+        ->assertSee('Back to '.__('reports.cat_all'));
 
-    // Pharmacy Staff cannot see purchase value / profit or restricted finance/staff tabs
     actAs($staff);
     Livewire::test(Index::class)
+        ->assertOk()
+        ->assertDontSee('Total Sales Revenue')
         ->assertDontSee('Inventory Purchase Value')
         ->assertDontSee('Finance & Cash')
         ->assertDontSee('Net Sales by Staff Member')
         ->call('setAnalyticsTab', 'staff')
         ->assertDontSee('Net Sales by Staff Member')
         ->call('selectCategory', 'sales')
-        ->assertSee('Back to Overview Dashboard');
+        ->assertSee('Back to '.__('reports.cat_all'));
 });
 
 test('report runner displays only report-specific filters and renders charts on numeric reports', function () {
@@ -226,12 +174,65 @@ test('dispensing_by_staff report runs from dispensing_events without dispensed_b
         ->assertOk()
         ->assertSee('Pharmacist Selam')
         ->assertSee('1');
+});
 
-    // Staff overview dashboard compliance analytics must also run without prescriptions.dispensed_by
-    $staff = ps();
-    actAs($staff);
-    Livewire::test(Index::class)
-        ->call('setAnalyticsTab', 'compliance')
+test('compliance_recalls report falls back to quarantine_records when recalls table does not exist', function () {
+    $owner = owner();
+    $product = Product::create([
+        'brand' => 'Recalled Syrup',
+        'generic_name' => 'Ambroxol',
+        'unit' => 'bottle',
+        'classification' => 'otc',
+        'is_active' => true,
+    ]);
+    $batch = Batch::create([
+        'product_id' => $product->id,
+        'batch_no' => 'RCL-99',
+        'expiry_date' => now()->addMonths(6)->toDateString(),
+        'unit_cost' => 500,
+        'supplier_name' => 'Supplier R',
+    ]);
+    QuarantineRecord::create([
+        'batch_id' => $batch->id,
+        'quantity' => 12,
+        'reason' => QuarantineRecord::REASON_RECALLED,
+        'status' => QuarantineRecord::STATUS_OPEN,
+        'created_by' => $owner->id,
+        'note' => 'Manufacturer recall notice',
+    ]);
+
+    Schema::dropIfExists('recall_batches');
+    Schema::dropIfExists('recalls');
+
+    actAs($owner);
+    Livewire::test(Run::class, ['type' => 'compliance_recalls'])
         ->assertOk()
-        ->assertSee('Prescription Dispensing Status');
+        ->assertSee('Recalled Syrup')
+        ->assertSee('RCL-99')
+        ->assertSee('12')
+        ->assertSee('Visual Overview');
+});
+
+test('categorical audit reports render breakdown charts in report runner', function () {
+    $owner = owner();
+    AuditLog::create([
+        'user_id' => $owner->id,
+        'role_used' => 'owner',
+        'action' => 'auth.login',
+        'terminal' => '127.0.0.1',
+        'created_at' => now(),
+    ]);
+    AuditLog::create([
+        'user_id' => $owner->id,
+        'role_used' => 'owner',
+        'action' => 'report.exported',
+        'terminal' => '127.0.0.1',
+        'created_at' => now(),
+    ]);
+
+    actAs($owner);
+    Livewire::test(Run::class, ['type' => 'audit_user_activity'])
+        ->assertOk()
+        ->assertSee('Breakdown by')
+        ->assertSee('Distribution doughnut chart');
 });

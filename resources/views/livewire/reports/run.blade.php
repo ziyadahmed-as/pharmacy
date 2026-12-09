@@ -584,7 +584,31 @@
         </div>
     </div>
 
-    @if (! empty($chartData))
+    {{-- Graphs & Charts Representation --}}
+    @if (! empty($chartData) && ! empty($breakdownChart))
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
+                <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    {{ $chartData['title'] }}
+                </h2>
+                @if ($chartData['type'] === 'line')
+                    <x-charts.line :labels="$chartData['labels']" :series="$chartData['series']" />
+                @else
+                    <x-charts.bar :labels="$chartData['labels']" :series="$chartData['series']" />
+                @endif
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
+                <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    {{ $breakdownChart['title'] }}
+                </h2>
+                @if ($breakdownChart['type'] === 'doughnut')
+                    <x-charts.doughnut :items="$breakdownChart['items']" :center-label="$breakdownChart['center_label']" :center-value="$breakdownChart['center_value']" />
+                @else
+                    <x-charts.horizontal-bar :items="$breakdownChart['items']" />
+                @endif
+            </div>
+        </div>
+    @elseif (! empty($chartData))
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
                 {{ $chartData['title'] }}
@@ -594,6 +618,24 @@
             @else
                 <x-charts.bar :labels="$chartData['labels']" :series="$chartData['series']" />
             @endif
+        </div>
+    @elseif (! empty($breakdownChart))
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                {{ $breakdownChart['title'] }}
+            </h2>
+            @if ($breakdownChart['type'] === 'doughnut')
+                <x-charts.doughnut :items="$breakdownChart['items']" :center-label="$breakdownChart['center_label']" :center-value="$breakdownChart['center_value']" />
+            @else
+                <x-charts.horizontal-bar :items="$breakdownChart['items']" />
+            @endif
+        </div>
+    @else
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+                {{ $definition->name() }} — Visual Overview
+            </h2>
+            <x-charts.bar :labels="[]" :series="[]" empty-text="No chart data available for the selected filters." />
         </div>
     @endif
 

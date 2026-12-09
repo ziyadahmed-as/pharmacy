@@ -7,6 +7,7 @@ use App\Models\QuarantineRecord;
 use App\Models\Recall;
 use App\Models\User;
 use App\Reports\Definitions\BaseReportDefinition;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Recall traceability compliance report (UC-10, UC-30).
@@ -71,83 +72,87 @@ class ComplianceRecallsReport extends BaseReportDefinition
     {
         [$start, $end] = $this->parseDateRange($filters);
 
-        $recalls = Recall::query()
-            ->with(['product', 'batches.batch.quarantineRecords.disposals', 'creator'])
-            ->whereDate('recall_date', '>=', $start)
-            ->whereDate('recall_date', '<=', $end)
-            ->orderByDesc('id')
-            ->get();
-
         $rows = [];
         $totRecalled = 0;
         $totDisposed = 0;
         $processedBatchIds = [];
 
-        foreach ($recalls as $recall) {
-            foreach ($recall->batches as $recallBatch) {
-                $batch = $recallBatch->batch;
-                $processedBatchIds[] = $recallBatch->batch_id;
+        if (Schema::hasTable('recalls') && Schema::hasTable('recall_batches')) {
+            $recalls = Recall::query()
+                ->with(['product', 'batches.batch.quarantineRecords.disposals', 'creator'])
+                ->whereDate('recall_date', '>=', $start)
+                ->whereDate('recall_date', '<=', $end)
+                ->orderByDesc('id')
+                ->get();
 
-                $disposedQty = 0;
-                $quarantinedQty = $recallBatch->quantity_quarantined;
+            foreach ($recalls as $recall) {
+                foreach ($recall->batches as $recallBatch) {
+                    $batch = $recallBatch->batch;
+                    $processedBatchIds[] = $recallBatch->batch_id;
 
-                if ($batch) {
-                    $disposedQty = (int) $batch->quarantineRecords
-                        ->flatMap->disposals
-                        ->where('status', 'approved')
-                        ->sum('quantity');
+                    $disposedQty = 0;
+                    $quarantinedQty = $recallBatch->quantity_quarantined;
+
+                    if ($batch) {
+                        $disposedQty = (int) $batch->quarantineRecords
+                            ->flatMap->disposals
+                            ->where('status', 'approved')
+                            ->sum('quantity');
+                    }
+
+                    $remaining = max(0, $quarantinedQty - $disposedQty);
+
+                    $totRecalled += $quarantinedQty;
+                    $totDisposed += $disposedQty;
+
+                    $rows[] = [
+                        $this->formatDate($recall->recall_date),
+                        $recall->recall_no,
+                        $recall->product?->brand ?? 'Unknown',
+                        $batch?->batch_no ?? '-',
+                        $this->formatDate($batch?->expiry_date, 'Y-m-d'),
+                        (string) $quarantinedQty,
+                        (string) $disposedQty,
+                        (string) $remaining,
+                        ucfirst($recall->status),
+                        $recall->reason ?? '-',
+                    ];
                 }
-
-                $remaining = max(0, $quarantinedQty - $disposedQty);
-
-                $totRecalled += $quarantinedQty;
-                $totDisposed += $disposedQty;
-
-                $rows[] = [
-                    $this->formatDate($recall->recall_date),
-                    $recall->recall_no,
-                    $recall->product?->brand ?? 'Unknown',
-                    $batch?->batch_no ?? '-',
-                    $this->formatDate($batch?->expiry_date, 'Y-m-d'),
-                    (string) $quarantinedQty,
-                    (string) $disposedQty,
-                    (string) $remaining,
-                    ucfirst($recall->status),
-                    $recall->reason ?? '-',
-                ];
             }
         }
 
         // Also include any legacy QuarantineRecord entries with reason = 'recalled'
         // that were not initiated through the Recall model
-        $legacyRecords = QuarantineRecord::query()
-            ->with(['batch.product', 'disposals'])
-            ->where('reason', QuarantineRecord::REASON_RECALLED)
-            ->whereNotIn('batch_id', $processedBatchIds)
-            ->whereDate('created_at', '>=', $start)
-            ->whereDate('created_at', '<=', $end)
-            ->orderByDesc('id')
-            ->get();
+        if (Schema::hasTable('quarantine_records')) {
+            $legacyRecords = QuarantineRecord::query()
+                ->with(['batch.product', 'disposals'])
+                ->where('reason', QuarantineRecord::REASON_RECALLED)
+                ->when($processedBatchIds !== [], fn ($q) => $q->whereNotIn('batch_id', $processedBatchIds))
+                ->whereDate('created_at', '>=', $start)
+                ->whereDate('created_at', '<=', $end)
+                ->orderByDesc('id')
+                ->get();
 
-        foreach ($legacyRecords as $rec) {
-            $disposedQty = (int) $rec->disposals->where('status', 'approved')->sum('quantity');
-            $remaining = max(0, $rec->quantity - $disposedQty);
+            foreach ($legacyRecords as $rec) {
+                $disposedQty = (int) $rec->disposals->where('status', 'approved')->sum('quantity');
+                $remaining = max(0, $rec->quantity - $disposedQty);
 
-            $totRecalled += $rec->quantity;
-            $totDisposed += $disposedQty;
+                $totRecalled += $rec->quantity;
+                $totDisposed += $disposedQty;
 
-            $rows[] = [
-                $this->formatDate($rec->created_at),
-                '-',
-                $rec->batch?->product?->brand ?? 'Unknown',
-                $rec->batch?->batch_no ?? '-',
-                $this->formatDate($rec->batch?->expiry_date, 'Y-m-d'),
-                (string) $rec->quantity,
-                (string) $disposedQty,
-                (string) $remaining,
-                ucfirst($rec->status),
-                $rec->note ?? '-',
-            ];
+                $rows[] = [
+                    $this->formatDate($rec->created_at),
+                    '-',
+                    $rec->batch?->product?->brand ?? 'Unknown',
+                    $rec->batch?->batch_no ?? '-',
+                    $this->formatDate($rec->batch?->expiry_date, 'Y-m-d'),
+                    (string) $rec->quantity,
+                    (string) $disposedQty,
+                    (string) $remaining,
+                    ucfirst($rec->status),
+                    $rec->note ?? '-',
+                ];
+            }
         }
 
         $summary = [

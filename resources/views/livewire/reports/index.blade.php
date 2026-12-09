@@ -67,7 +67,7 @@
         <button type="button"
                 wire:click="selectCategory('all')"
                 class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition {{ $selectedCategory === 'all' ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50' }}">
-            <span>Overview &amp; {{ __('reports.cat_all') }}</span>
+            <span>{{ __('reports.cat_all') }}</span>
             <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $selectedCategory === 'all' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600' }}">{{ $totalReportCount }}</span>
         </button>
 
@@ -83,12 +83,10 @@
     </div>
 
     {{-- =====================================================================
-         REPORTS OVERVIEW DASHBOARD (visible on Overview / All without search)
+         ANALYTICS GRAPHS & CHARTS (visible on All Reports without search, no KPI cards)
          ===================================================================== --}}
-    @if ($showOverviewDashboard && $analytics)
-        @php $kpis = $analytics['kpis']; @endphp
-
-        {{-- Dashboard Filter Bar --}}
+    @if ($showAnalyticsCharts && $analytics)
+        {{-- Analytics Filter Bar --}}
         <div class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
             <div class="flex flex-wrap items-center gap-1.5">
                 @foreach (['today' => __('reports.today'), 'yesterday' => __('reports.yesterday'), 'week' => __('reports.this_week'), 'month' => __('reports.this_month'), 'year' => __('reports.this_year'), 'custom' => 'Custom'] as $pKey => $pLabel)
@@ -128,139 +126,6 @@
             </div>
         </div>
 
-        {{-- A. KPI Summary Cards --}}
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {{-- 1. Total Sales Revenue --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Total Sales Revenue</span>
-                    <span class="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">Gross</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-gray-900">{{ $fmtEtb($kpis['gross_sales']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">{{ number_format($kpis['sales_count']) }} completed sales</div>
-            </div>
-
-            {{-- 2. Net Sales Revenue --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Net Sales Revenue</span>
-                    <span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">After Returns</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-emerald-700">{{ $fmtEtb($kpis['net_sales']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">{{ $analytics['period_from'] }} – {{ $analytics['period_to'] }}</div>
-            </div>
-
-            {{-- 3. Total Sales Transactions --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Total Sales Transactions</span>
-                    <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">POS</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-gray-900">{{ number_format($kpis['sales_count']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">Avg ticket: {{ $kpis['sales_count'] > 0 ? $fmtEtb((int) round($kpis['gross_sales'] / $kpis['sales_count'])) : '0.00 ETB' }}</div>
-            </div>
-
-            {{-- 4. Total Returns and Refunds --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Returns &amp; Refunds</span>
-                    <span class="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">{{ number_format($kpis['refunds_count']) }} tx</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-rose-600">{{ $fmtEtb($kpis['refunds_total']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">Approved &amp; completed returns</div>
-            </div>
-
-            {{-- 5. Total Products --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Total Products</span>
-                    <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700">Catalogue</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-gray-900">{{ number_format($kpis['total_products']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">Active SKUs in scope</div>
-            </div>
-
-            {{-- 6. Total Stock on Hand --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Total Stock on Hand</span>
-                    <span class="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700">Sellable</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-gray-900">{{ number_format($kpis['total_stock_units']) }} units</div>
-                <div class="mt-1 text-xs text-gray-500">Unexpired sellable inventory</div>
-            </div>
-
-            {{-- 7. Near-Expiry Products --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Near-Expiry Products</span>
-                    <span class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">&le; 90 Days</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-amber-700">{{ number_format($kpis['near_expiry_products']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">
-                    <a href="{{ route('reports.run', ['type' => 'inventory_near_expiry']) }}" class="text-indigo-600 hover:underline">View near-expiry report &rarr;</a>
-                </div>
-            </div>
-
-            {{-- 8. Expired Stock --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Expired Stock</span>
-                    <span class="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">Quarantine</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-rose-700">{{ number_format($kpis['expired_units']) }} units</div>
-                <div class="mt-1 text-xs text-gray-500">
-                    <a href="{{ route('reports.run', ['type' => 'inventory_expired']) }}" class="text-indigo-600 hover:underline">View expired stock &rarr;</a>
-                </div>
-            </div>
-
-            {{-- 9. Total Inventory Selling Value --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Inventory Selling Value</span>
-                    <span class="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700">Retail</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-gray-900">{{ $fmtEtb($kpis['inventory_selling_value']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">Sellable batch valuation</div>
-            </div>
-
-            {{-- 10. Prescription Sales --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Prescription Sales</span>
-                    <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">Rx</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-gray-900">{{ number_format($kpis['rx_sales_count']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">Completed Rx orders/lines</div>
-            </div>
-
-            {{-- 11. Controlled Drug Transactions --}}
-            <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-medium text-gray-500">
-                    <span>Controlled Drug Tx</span>
-                    <span class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">Statutory</span>
-                </div>
-                <div class="mt-2 text-lg font-bold text-gray-900">{{ number_format($kpis['cdr_transactions']) }}</div>
-                <div class="mt-1 text-xs text-gray-500">
-                    <a href="{{ route('reports.run', ['type' => 'compliance_controlled_drugs']) }}" class="text-indigo-600 hover:underline">Controlled register &rarr;</a>
-                </div>
-            </div>
-
-            {{-- 12. Inventory Purchase Value & Gross Profit (Cost-authorized roles only) --}}
-            @if ($analytics['can_view_cost'])
-                <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-xs">
-                    <div class="flex items-center justify-between text-xs font-medium text-indigo-800">
-                        <span>Inventory Purchase Value</span>
-                        <span class="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800">Cost</span>
-                    </div>
-                    <div class="mt-2 text-lg font-bold text-indigo-950">{{ $fmtEtb($kpis['inventory_cost_value']) }}</div>
-                    <div class="mt-1 text-xs text-indigo-700">
-                        Gross Profit (period): <strong>{{ $fmtEtb($kpis['gross_profit']) }}</strong>
-                    </div>
-                </div>
-            @endif
-        </div>
-
         {{-- Interactive Analytics Domain Tabs --}}
         <div class="rounded-xl border border-gray-200 bg-white shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-5 py-3">
@@ -290,7 +155,7 @@
                         </button>
                     @endif
                 </div>
-                <span class="text-xs text-gray-400">Live database figures</span>
+                <span class="text-xs text-gray-400">Live database graphs</span>
             </div>
 
             <div class="p-5">
@@ -561,6 +426,16 @@
                             'color' => '#D97706',
                             'data' => [(int) ($comp['cdr_receipts'] ?? 0), (int) ($comp['cdr_sales'] ?? 0)],
                         ]];
+                        $safetyLabels = ['Recalled Batches', 'Open Quarantine (units)', 'Approved Disposals (units)'];
+                        $safetySeries = [[
+                            'name' => 'Count / Units',
+                            'color' => '#EF4444',
+                            'data' => [
+                                (int) ($comp['recalled_batches'] ?? 0),
+                                (int) ($comp['open_quarantine_qty'] ?? 0),
+                                (int) ($comp['disposals_qty'] ?? 0),
+                            ],
+                        ]];
                     @endphp
                     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
                         <div class="rounded-lg border border-gray-200 p-4 lg:col-span-6">
@@ -585,19 +460,15 @@
                             <x-charts.bar :labels="$cdrLabels" :series="$cdrSeries" />
                         </div>
 
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-12">
-                            <div class="rounded-lg border border-amber-200 bg-amber-50/40 p-3.5">
-                                <div class="text-xs font-medium text-amber-800">Recalled Batches Tracked</div>
-                                <div class="mt-1 text-lg font-bold text-gray-900">{{ number_format($comp['recalled_batches'] ?? 0) }}</div>
+                        <div class="rounded-lg border border-gray-200 p-4 lg:col-span-12">
+                            <div class="mb-3 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-gray-900">Recalls, Quarantine &amp; Disposals</h3>
+                                    <p class="text-xs text-gray-500">Compliance stock holds and approved disposal volume</p>
+                                </div>
+                                <a href="{{ route('reports.run', ['type' => 'compliance_disposals']) }}" class="text-xs font-medium text-amber-700 hover:underline">Disposal Loss Report &rarr;</a>
                             </div>
-                            <div class="rounded-lg border border-rose-200 bg-rose-50/40 p-3.5">
-                                <div class="text-xs font-medium text-rose-800">Open Quarantine Quantity</div>
-                                <div class="mt-1 text-lg font-bold text-gray-900">{{ number_format($comp['open_quarantine_qty'] ?? 0) }} units</div>
-                            </div>
-                            <div class="rounded-lg border border-gray-200 bg-gray-50 p-3.5">
-                                <div class="text-xs font-medium text-gray-600">Approved Disposals (Period)</div>
-                                <div class="mt-1 text-lg font-bold text-gray-900">{{ number_format($comp['disposals_qty'] ?? 0) }} units</div>
-                            </div>
+                            <x-charts.bar :labels="$safetyLabels" :series="$safetySeries" />
                         </div>
                     </div>
 
@@ -670,7 +541,7 @@
     {{-- =====================================================================
          FAVOURITES & RECENTLY RUN STRIP
          ===================================================================== --}}
-    @if ($showOverviewDashboard && (! empty($starredReports) || ! empty($recentReports)))
+    @if ($selectedCategory === 'all' && trim($search) === '' && (! empty($starredReports) || ! empty($recentReports)))
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             @if (! empty($starredReports))
                 <div class="rounded-xl border border-amber-200/80 bg-white p-4 shadow-xs">
@@ -723,7 +594,7 @@
                 </span>
             </div>
             <button type="button" wire:click="selectCategory('all')" class="text-xs font-semibold text-indigo-700 hover:underline">
-                &larr; Back to Overview Dashboard
+                &larr; Back to {{ __('reports.cat_all') }}
             </button>
         </div>
     @endif
