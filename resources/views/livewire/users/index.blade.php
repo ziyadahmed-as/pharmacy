@@ -113,9 +113,9 @@
                                         @if ($u->is_active && $u->id !== auth()->id())
                                             <x-ui.button type="button" variant="danger" size="sm" wire:click="open('deactivate', {{ $u->id }})">{{ __('users.deactivate') }}</x-ui.button>
                                         @endif
-                                        @if (! $u->is_active)
-                                            <x-ui.button type="button" variant="success" size="sm" wire:click="open('reactivate', {{ $u->id }})">{{ __('users.reactivate') }}</x-ui.button>
-                                        @endif
+                                    @endif
+                                    @if ($canActivate && $u->id !== auth()->id() && $u->status !== 'pending_approval' && $u->status !== 'rejected' && (! $u->is_active || $u->isLocked()))
+                                        <x-ui.button type="button" variant="success" size="sm" wire:click="open('activate', {{ $u->id }})">{{ __('users.activate') }}</x-ui.button>
                                     @endif
                                     @if ($canRecover && $u->id !== auth()->id() && $u->is_active)
                                         @if ($u->isLocked())
@@ -201,6 +201,19 @@
                     <div class="mt-6 flex justify-end gap-2.5 pt-4 border-t border-slate-100">
                         <button type="button" wire:click="closeModal" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">{{ __('common.cancel') }}</button>
                         <button type="button" wire:click="{{ $modal }}" class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition">{{ __('users.send_request') }}</button>
+                    </div>
+                @elseif ($modal === 'activate')
+                    <h2 class="text-lg font-bold text-slate-900 pb-3 border-b border-slate-100">{{ __('users.activate_title') }} — {{ $target?->username }}</h2>
+                    <p class="mt-3 text-xs text-slate-600">{{ __('users.activate_help') }}</p>
+                    <div class="mt-4">
+                        <label for="activate-reason" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('users.activate_reason') }}</label>
+                        <input id="activate-reason" wire:model="reason" class="mt-1 w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        @error('reason') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                        @error('target') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="mt-6 flex justify-end gap-2.5 pt-4 border-t border-slate-100">
+                        <button type="button" wire:click="closeModal" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">{{ __('common.cancel') }}</button>
+                        <button type="button" wire:click="activate" class="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition">{{ __('users.activate') }}</button>
                     </div>
                 @elseif (in_array($modal, ['unlock', 'reset']))
                     <h2 class="text-lg font-bold text-slate-900 pb-3 border-b border-slate-100">{{ __('users.'.($modal === 'unlock' ? 'unlock' : 'reset_password')) }} — {{ $target?->username }}</h2>
