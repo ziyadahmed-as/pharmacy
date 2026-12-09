@@ -109,6 +109,15 @@
         : 0;
     $initials = $authUser ? collect(explode(' ', $authUser->name))->map(fn($w) => strtoupper(substr($w,0,1)))->take(2)->implode('') : '?';
     $currentShift = $authUser ? \App\Services\CurrentShift::forUser($authUser) : null;
+    $activeTillsCount = 0;
+    $availableTillsCount = 0;
+    if ($authUser && ($authUser->hasPermission('shifts.open') || $authUser->hasPermission('tills.manage')) && \Illuminate\Support\Facades\Schema::hasTable('tills')) {
+        $activeTillsCount = \App\Models\Till::where('is_active', true)->count();
+        $occupiedTillsCount = \Illuminate\Support\Facades\Schema::hasTable('shifts')
+            ? \App\Models\Till::where('is_active', true)->whereHas('activeShift')->count()
+            : 0;
+        $availableTillsCount = max(0, $activeTillsCount - $occupiedTillsCount);
+    }
 @endphp
 <body class="h-full font-sans antialiased text-slate-800"
       x-data="{ sidebarOpen: false, sidebarCollapsed: localStorage.getItem('sidebarCollapsed') === 'true', toggleSidebar() { this.sidebarCollapsed = !this.sidebarCollapsed; localStorage.setItem('sidebarCollapsed', this.sidebarCollapsed); }, userMenuOpen: false, ...idleGuard({{ $idleMinutes * 60 }}, 60) }"
@@ -123,19 +132,19 @@
 
     <aside
         :class="[
-            sidebarOpen ? 'translate-x-0 w-60' : '-translate-x-full md:translate-x-0',
-            sidebarCollapsed ? 'md:w-14' : 'md:w-56'
+            sidebarOpen ? 'translate-x-0 w-72' : '-translate-x-full md:translate-x-0',
+            sidebarCollapsed ? 'md:w-14' : 'md:w-64'
         ]"
         class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-200 bg-white shadow-xl transition-all duration-200 ease-in-out md:static md:z-auto md:flex md:shadow-none"
         aria-label="{{ __('nav.main') }}">
 
         {{-- Brand --}}
-        <div class="flex h-14 shrink-0 items-center justify-between border-b border-slate-100 px-3">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed && !sidebarOpen ? 'mx-auto' : ''">
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-teal-700 text-white font-bold text-xs shadow-sm">Rx</div>
+        <div class="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-3.5">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0" :class="sidebarCollapsed && !sidebarOpen ? 'mx-auto' : ''">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-teal-700 text-white font-bold text-sm shadow-sm">Rx</div>
                 <div x-show="!sidebarCollapsed || sidebarOpen" x-transition.opacity.duration.150ms class="truncate">
-                    <div class="text-xs font-bold tracking-tight text-slate-900 leading-tight truncate">{{ __('common.app_short') }}</div>
-                    <div class="text-[10px] text-slate-400 leading-tight">PMS</div>
+                    <div class="text-sm font-bold tracking-tight text-slate-900 leading-snug truncate">{{ __('common.app_short') }}</div>
+                    <div class="text-xs text-slate-400 leading-tight">PMS</div>
                 </div>
             </a>
             {{-- Collapse icon-only button (desktop/tablet) --}}
@@ -153,17 +162,17 @@
         </div>
 
         {{-- Navigation --}}
-        <nav class="flex-1 space-y-0.5 overflow-y-auto px-2 py-2.5 text-xs">
+        <nav class="flex-1 space-y-1 overflow-y-auto px-2.5 py-3 text-sm">
             {{-- Dashboard link --}}
             <a href="{{ route('dashboard') }}"
                title="{{ __('nav.dashboard') }}"
-               :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2' : 'gap-2.5 px-2.5 py-1.5'"
+               :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2'"
                @class([
-                   'flex items-center rounded-md font-medium transition',
+                   'flex items-center rounded-lg text-sm font-medium transition',
                    'bg-teal-50 text-teal-700 border-l-2 border-teal-600 font-semibold' => request()->routeIs('dashboard'),
                    'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-l-2 border-transparent' => ! request()->routeIs('dashboard'),
                ])>
-                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                 </svg>
                 <span x-show="!sidebarCollapsed || sidebarOpen" class="flex-1 truncate">{{ __('nav.dashboard') }}</span>
@@ -186,9 +195,9 @@
                     <button type="button"
                             title="{{ $groupTitle }}"
                             @click="if (sidebarCollapsed && !sidebarOpen) { sidebarCollapsed = false; localStorage.setItem('sidebarCollapsed', 'false'); open = true; } else { open = !open; }"
-                            :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2' : 'justify-between px-2.5 py-1.5'"
-                            class="relative w-full flex items-center gap-2 rounded-md text-xs font-semibold tracking-tight transition cursor-pointer select-none {{ $isGroupActive ? 'text-teal-900 bg-teal-50/80' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-                        <div class="flex items-center gap-2 min-w-0">
+                            :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2.5' : 'justify-between px-3 py-2'"
+                            class="relative w-full flex items-center gap-2.5 rounded-lg text-sm font-semibold tracking-tight transition cursor-pointer select-none {{ $isGroupActive ? 'text-teal-900 bg-teal-50/80' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50' }}">
+                        <div class="flex items-center gap-2.5 min-w-0">
                             @switch($group['key'])
                                 @case('sell')
                                     <svg class="h-4 w-4 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
@@ -217,13 +226,26 @@
                             @endswitch
                             <span x-show="!sidebarCollapsed || sidebarOpen" class="truncate">{{ $groupTitle }}</span>
                         </div>
-                        <div x-show="!sidebarCollapsed || sidebarOpen" class="flex items-center gap-1 shrink-0">
+                        <div x-show="!sidebarCollapsed || sidebarOpen" class="flex items-center gap-1.5 shrink-0">
+                            @if ($group['key'] === 'sell' && $authUser && $authUser->hasPermission('shifts.open'))
+                                @if ($currentShift)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 leading-none">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                        {{ __('shifts.status_open') }}
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-700 leading-none">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                        {{ __('shifts.no_open_shift') }}
+                                    </span>
+                                @endif
+                            @endif
                             @if ($groupBadgeCount > 0)
-                                <span class="inline-flex items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+                                <span class="inline-flex items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold text-white leading-none">
                                     {{ $groupBadgeCount > 99 ? '99+' : $groupBadgeCount }}
                                 </span>
                             @endif
-                            <svg class="h-3 w-3 text-slate-400 transition-transform duration-150" :class="open ? 'rotate-180 text-teal-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="h-3.5 w-3.5 text-slate-400 transition-transform duration-150" :class="open ? 'rotate-180 text-teal-600' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                             </svg>
                         </div>
@@ -238,7 +260,7 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 translate-y-0"
                          x-transition:leave-end="opacity-0 -translate-y-1"
-                         class="mt-0.5 ml-2.5 space-y-0.5 border-l border-slate-100 pl-2">
+                         class="mt-1 ml-3 space-y-0.5 border-l border-slate-200/70 pl-2.5">
                         @if ($group['key'] === 'reports')
                             @php
                                 $reportCategories = app(\App\Reports\ReportRegistry::class)->byCategoryFor($authUser);
@@ -272,11 +294,11 @@
                                 {{-- All Reports --}}
                                 <a href="{{ route('reports.index') }}"
                                    @class([
-                                       'flex items-center gap-2 rounded-md px-2 py-1 text-xs font-medium transition',
+                                       'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] leading-5 font-medium transition',
                                        'bg-teal-50 font-semibold text-teal-800' => $isOverviewActive,
                                        'text-slate-600 hover:bg-slate-50 hover:text-slate-900' => ! $isOverviewActive,
                                    ])>
-                                    <svg class="h-3.5 w-3.5 shrink-0 {{ $isOverviewActive ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <svg class="h-4 w-4 shrink-0 {{ $isOverviewActive ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
                                     </svg>
                                     <span class="truncate">{{ __('reports.cat_all') }}</span>
@@ -290,7 +312,7 @@
                                     @endphp
                                     <div>
                                         <div @class([
-                                            'flex items-center justify-between gap-1 rounded-md px-2 py-1 text-xs transition',
+                                            'flex items-center justify-between gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] leading-5 transition',
                                             'bg-teal-50/80 text-teal-900 font-semibold' => $isCatSelected,
                                             'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' => ! $isCatSelected,
                                         ])>
@@ -319,14 +341,14 @@
                                                 <span class="truncate">{{ $catLabels[$catKey] ?? ucfirst($catKey) }}</span>
                                             </a>
                                             @if ($catKey === 'audit')
-                                                <span class="shrink-0 rounded bg-slate-100 px-1 py-0.5 text-[10px] font-semibold text-slate-600">{{ count($catReports) }}</span>
+                                                <span class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">{{ count($catReports) }}</span>
                                             @else
                                                 <button type="button"
                                                         @click.stop="activeCat = (activeCat === '{{ $catKey }}' ? '' : '{{ $catKey }}')"
-                                                        class="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[10px] text-slate-500 hover:bg-slate-200/60"
+                                                        class="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[11px] text-slate-500 hover:bg-slate-200/60"
                                                         title="Toggle {{ $catLabels[$catKey] ?? ucfirst($catKey) }}">
-                                                    <span class="rounded bg-slate-100 px-1 font-semibold text-slate-600">{{ count($catReports) }}</span>
-                                                    <svg class="h-2.5 w-2.5 transition-transform duration-150" :class="activeCat === '{{ $catKey }}' ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <span class="rounded bg-slate-100 px-1.5 font-semibold text-slate-600">{{ count($catReports) }}</span>
+                                                    <svg class="h-3 w-3 transition-transform duration-150" :class="activeCat === '{{ $catKey }}' ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
                                                     </svg>
                                                 </button>
@@ -347,7 +369,7 @@
                                                     @php $isRepActive = $activeReportType === $rep->key(); @endphp
                                                     <a href="{{ route('reports.run', ['type' => $rep->key()]) }}"
                                                        @class([
-                                                           'block truncate rounded px-2 py-0.5 text-[11px] leading-relaxed transition',
+                                                           'block truncate rounded px-2.5 py-1 text-xs leading-5 transition',
                                                            'bg-teal-50 font-semibold text-teal-800' => $isRepActive,
                                                            'text-slate-500 hover:bg-slate-50 hover:text-slate-900' => ! $isRepActive,
                                                        ])>
@@ -361,9 +383,12 @@
                             </div>
                         @else
                             @foreach ($group['items'] as $item)
+                                @if ($item['route'] === 'shifts.close' && ! $currentShift)
+                                    @continue
+                                @endif
                                 <a href="{{ route($item['route']) }}"
                                    @class([
-                                       'group flex items-center justify-between rounded-md px-2 py-1 transition text-xs',
+                                       'group flex items-center justify-between rounded-md px-2.5 py-1.5 transition text-[13px] leading-5',
                                        'bg-teal-50 font-semibold text-teal-800 border-l-2 border-teal-600' => request()->routeIs($item['route'].'*'),
                                        'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium border-l-2 border-transparent' => ! request()->routeIs($item['route'].'*'),
                                    ])>
@@ -377,8 +402,20 @@
                                     </span>
 
                                     @if (!empty($item['badge']) && $item['badge'] === 'approvals' && $pendingApprovals > 0)
-                                        <span class="ml-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+                                        <span class="ml-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold text-white leading-none">
                                             {{ $pendingApprovals > 99 ? '99+' : $pendingApprovals }}
+                                        </span>
+                                    @elseif ($item['route'] === 'pos.sale')
+                                        @if ($currentShift)
+                                            <span class="ml-1.5 shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Live</span>
+                                        @else
+                                            <span class="ml-1.5 shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700" title="{{ __('shifts.no_open_shift_error') }}">Shift</span>
+                                        @endif
+                                    @elseif ($item['route'] === 'shifts.open' && $currentShift)
+                                        <span class="ml-1.5 max-w-[5.5rem] truncate rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700" title="{{ $currentShift->till?->name }}">{{ $currentShift->till?->name ?? __('shifts.status_open') }}</span>
+                                    @elseif ($item['route'] === 'tills.index' && $activeTillsCount > 0)
+                                        <span class="ml-1.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $availableTillsCount > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
+                                            {{ $availableTillsCount }}/{{ $activeTillsCount }}
                                         </span>
                                     @endif
                                 </a>
@@ -391,12 +428,12 @@
 
         {{-- Sidebar footer --}}
         @if ($authUser)
-        <div class="border-t border-slate-100 p-2">
-            <div class="flex items-center gap-2 rounded-md px-1.5 py-1.5" :class="sidebarCollapsed && !sidebarOpen ? 'justify-center' : ''">
-                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-700" title="{{ $authUser->name }}">{{ $initials }}</div>
+        <div class="border-t border-slate-100 p-2.5">
+            <div class="flex items-center gap-2.5 rounded-md px-2 py-1.5" :class="sidebarCollapsed && !sidebarOpen ? 'justify-center' : ''">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-700" title="{{ $authUser->name }}">{{ $initials }}</div>
                 <div x-show="!sidebarCollapsed || sidebarOpen" class="min-w-0 flex-1">
-                    <div class="truncate text-xs font-semibold text-slate-900">{{ $authUser->name }}</div>
-                    <div class="truncate text-[10px] text-slate-400">{{ $actingRole?->label() ?? __('roles.none') }}</div>
+                    <div class="truncate text-sm font-semibold text-slate-900">{{ $authUser->name }}</div>
+                    <div class="truncate text-xs text-slate-400">{{ $actingRole?->label() ?? __('roles.none') }}</div>
                 </div>
             </div>
         </div>

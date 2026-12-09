@@ -124,3 +124,33 @@ it('strictly denies System Admin from viewing business data on the dashboard', f
         ->assertDontSee('Active Catalogue items')
         ->assertDontSee('Active Cash Shift');
 });
+
+it('displays live till status and sidebar shift badges for POS, Open Shift, Close Shift, and Tills', function () {
+    $owner = owner(['name' => 'Pharmacy Owner']);
+    $staff = ps(['name' => 'Counter Staff']);
+
+    $till1 = Till::create(['name' => 'Till 1 - Main Dispensing', 'is_active' => true]);
+    $till2 = Till::create(['name' => 'Till 2 - OTC Counter', 'is_active' => true]);
+
+    app(OpenShift::class)->execute($owner, $till1, 10000);
+
+    // Staff without open shift sees occupied Till 1 and available Till 2 on Dashboard & sidebar shift indicator
+    actAs($staff);
+    $this->get('/dashboard')
+        ->assertOk()
+        ->assertSee('Till 1 - Main Dispensing')
+        ->assertSee('Operated by Pharmacy Owner')
+        ->assertSee('Till 2 - OTC Counter')
+        ->assertSee('Ready for shift')
+        ->assertSee('No Open Shift')
+        ->assertDontSee(__('nav.close_shift'));
+
+    // Owner with open shift sees POS, Close Shift, and Till 2 available
+    actAs($owner);
+    $this->get('/dashboard')
+        ->assertOk()
+        ->assertSee('Active Cash Shift: Till 1 - Main Dispensing')
+        ->assertSee(__('nav.close_shift'))
+        ->assertSee('1/2')
+        ->assertSee(__('shifts.manage_tills'));
+});

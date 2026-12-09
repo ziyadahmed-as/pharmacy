@@ -57,8 +57,16 @@
                 </div>
             </div>
 
-            <div class="pt-2 text-xs text-slate-500">
-                <span>{{ __('shifts.user_single_shift_notice') }}</span>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2 border-t border-slate-100">
+                <span class="text-xs text-slate-500">{{ __('shifts.user_single_shift_notice') }}</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('pos.sale') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition">
+                        {{ __('dashboard.btn_pos') }} &rarr;
+                    </a>
+                    <a href="{{ route('shifts.close') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">
+                        {{ __('shifts.close_shift_button') }}
+                    </a>
+                </div>
             </div>
         </div>
 

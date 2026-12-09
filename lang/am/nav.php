@@ -27,6 +27,7 @@ return [
     'receive_stock' => 'ክምችት ተረከብ',
     'pos' => 'የሽያጭ ቦታ (POS)',
     'open_shift' => 'ፈረቃ ክፈት',
+    'close_shift' => 'ፈረቃ ዝጋ',
     'shifts' => 'የገንዘብ ፈረቃዎች',
     'tills' => 'ካሳዎች',
     'prescriptions' => 'ማዘዣዎች (ቀመሮች)',

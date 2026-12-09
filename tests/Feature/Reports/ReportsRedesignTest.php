@@ -45,7 +45,7 @@ test('sidebar renders collapsible Reports & Analytics structure with All Reports
     $this->get(route('reports.index'))
         ->assertOk()
         ->assertSee('md:w-14', false)
-        ->assertSee('md:w-56', false)
+        ->assertSee('md:w-64', false)
         ->assertSee('activeCat: \'\'', false)
         ->assertSee(__('reports.cat_all'))
         ->assertSee(__('reports.category_sales'))

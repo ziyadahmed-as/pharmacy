@@ -4,10 +4,24 @@
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('shifts.tills_title') }}</h1>
             <p class="mt-1 text-sm text-slate-500">{{ __('shifts.tills_subtitle') }}</p>
         </div>
-        <a href="{{ route('shifts.open') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 transition">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            {{ __('shifts.open_shift_button') }}
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if (auth()->user()?->hasPermission('shifts.open'))
+                @php $myShift = \App\Services\CurrentShift::forUser(auth()->user()); @endphp
+                @if ($myShift)
+                    <a href="{{ route('pos.sale') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
+                        {{ __('dashboard.btn_pos') }} &rarr;
+                    </a>
+                    <a href="{{ route('shifts.close') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition">
+                        {{ __('shifts.close_shift_button') }}
+                    </a>
+                @else
+                    <a href="{{ route('shifts.open') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 transition">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        {{ __('shifts.open_shift_button') }}
+                    </a>
+                @endif
+            @endif
+        </div>
     </div>
 
     @if ($errorMessage)

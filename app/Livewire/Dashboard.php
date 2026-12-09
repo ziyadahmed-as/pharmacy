@@ -15,6 +15,7 @@ use App\Models\Shift;
 use App\Models\Staff;
 use App\Models\StockAlert;
 use App\Models\StockReceipt;
+use App\Models\Till;
 use App\Models\User;
 use App\Services\ActingRole;
 use App\Services\AuditLogQuery;
@@ -259,6 +260,15 @@ class Dashboard extends Component
                 ->get()
             : collect();
 
+        $tills = ($user->canAccessBusinessData()
+            && ($user->hasPermission('shifts.open') || $user->hasPermission('tills.manage'))
+            && Schema::hasTable('tills'))
+            ? Till::with(['activeShift.user'])
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get()
+            : collect();
+
         return view('livewire.dashboard', [
             'user' => $user,
             'actingRole' => ActingRole::for($user),
@@ -270,6 +280,7 @@ class Dashboard extends Component
             'recentSales' => $recentSales,
             'recentAudits' => $recentAudits,
             'onDutyToday' => $onDutyToday,
+            'tills' => $tills,
             'handlesControlledDrugs' => (bool) setting('pharmacy.handles_controlled_drugs', true),
         ])->layout('layouts.app', ['title' => __('nav.dashboard')]);
     }

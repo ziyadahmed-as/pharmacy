@@ -60,6 +60,7 @@ final class Navigation
             ['key' => 'sell', 'label' => 'nav.job.sell', 'items' => [
                 ['label' => 'nav.pos', 'route' => 'pos.sale', 'any' => ['shifts.open']],
                 ['label' => 'nav.open_shift', 'route' => 'shifts.open', 'any' => ['shifts.open']],
+                ['label' => 'nav.close_shift', 'route' => 'shifts.close', 'any' => ['shifts.open']],
                 ['label' => 'nav.tills', 'route' => 'tills.index', 'any' => ['tills.manage']],
             ]],
             // Job Group 2a: Product Management

@@ -1,4 +1,4 @@
-﻿<div class="space-y-6">
+<div class="space-y-6">
     {{-- Header --}}
     <div class="card p-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -10,13 +10,34 @@
                     {{ __('dashboard.last_login') }} {{ local_time($user->last_login_at) }}
                 </p>
             </div>
-            @if ($user->hasPermission('shifts.open') && $activeShift)
-                <x-ui.button :href="route('pos.sale')" variant="primary">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                    </svg>
-                    {{ __('dashboard.btn_pos') }}
-                </x-ui.button>
+            @if ($user->hasPermission('shifts.open') || $user->hasPermission('tills.manage'))
+                <div class="flex flex-wrap items-center gap-2">
+                    @if ($user->hasPermission('shifts.open'))
+                        @if ($activeShift)
+                            <x-ui.button :href="route('pos.sale')" variant="primary">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                {{ __('dashboard.btn_pos') }}
+                            </x-ui.button>
+                            <x-ui.button :href="route('shifts.close')" variant="secondary">
+                                {{ __('dashboard.btn_close_shift') }}
+                            </x-ui.button>
+                        @else
+                            <x-ui.button :href="route('shifts.open')" variant="primary">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                {{ __('dashboard.btn_open_shift') }}
+                            </x-ui.button>
+                        @endif
+                    @endif
+                    @if ($user->hasPermission('tills.manage'))
+                        <x-ui.button :href="route('tills.index')" variant="utility">
+                            {{ __('shifts.manage_tills') }}
+                        </x-ui.button>
+                    @endif
+                </div>
             @endif
         </div>
     </div>
@@ -77,9 +98,43 @@
                             <a href="{{ route('shifts.close') }}" class="px-3 py-1.5 border border-emerald-300 hover:bg-emerald-100 text-emerald-900 rounded-lg text-xs font-semibold transition">
                                 {{ __('dashboard.btn_close_shift') }}
                             </a>
+                            @if ($user->hasPermission('tills.manage'))
+                                <a href="{{ route('tills.index') }}" class="px-3 py-1.5 border border-emerald-200 bg-white/80 hover:bg-white text-emerald-900 rounded-lg text-xs font-semibold transition">
+                                    {{ __('nav.tills') }}
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>
+
+                @if ($tills->isNotEmpty())
+                    <div class="mt-4 pt-3 border-t border-emerald-200/80">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-900">{{ __('nav.tills') }}</span>
+                            <span class="text-[11px] text-emerald-700">
+                                {{ $tills->filter(fn ($t) => $t->activeShift === null)->count() }}/{{ $tills->count() }} {{ __('shifts.available') }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            @foreach ($tills as $till)
+                                @php $occ = $till->activeShift; @endphp
+                                <div class="rounded-lg border px-3 py-2 text-xs {{ $occ ? 'border-emerald-200 bg-white/80' : 'border-emerald-200/70 bg-white/50' }}">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-semibold text-slate-900 truncate">{{ $till->name }}</span>
+                                        @if ($occ)
+                                            <span class="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">🔒 {{ __('shifts.occupied') }}</span>
+                                        @else
+                                            <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">🟢 {{ __('shifts.available') }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="mt-1 text-[11px] text-slate-500 truncate">
+                                        {{ $occ ? __('shifts.in_use_by', ['user' => $occ->user?->name ?? '—']) : __('shifts.ready_to_open') }}
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
 
                 {{-- Shift Sales Target Progress --}}
                 @if ($salesTargetProgress)
@@ -116,10 +171,50 @@
                             <p class="text-xs text-slate-500">{{ __('dashboard.shift_none_subtitle') }}</p>
                         </div>
                     </div>
-                    <a href="{{ route('shifts.open') }}" class="inline-flex items-center px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition shadow-sm">
-                        {{ __('dashboard.btn_open_shift') }} &rarr;
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ route('shifts.open') }}" class="inline-flex items-center px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition shadow-sm">
+                            {{ __('dashboard.btn_open_shift') }} &rarr;
+                        </a>
+                        @if ($user->hasPermission('tills.manage'))
+                            <a href="{{ route('tills.index') }}" class="inline-flex items-center px-3 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold transition">
+                                {{ __('shifts.manage_tills') }}
+                            </a>
+                        @endif
+                    </div>
                 </div>
+
+                @if ($tills->isNotEmpty())
+                    <div class="pt-3 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">{{ __('nav.tills') }}</span>
+                            <span class="text-[11px] text-slate-500">
+                                {{ $tills->filter(fn ($t) => $t->activeShift === null)->count() }}/{{ $tills->count() }} {{ __('shifts.available') }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            @foreach ($tills as $till)
+                                @php $occ = $till->activeShift; @endphp
+                                @if ($occ)
+                                    <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-semibold text-slate-800 truncate">{{ $till->name }}</span>
+                                            <span class="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">🔒 {{ __('shifts.occupied') }}</span>
+                                        </div>
+                                        <div class="mt-1 text-[11px] text-slate-500 truncate">{{ __('shifts.in_use_by', ['user' => $occ->user?->name ?? '—']) }}</div>
+                                    </div>
+                                @else
+                                    <a href="{{ route('shifts.open') }}" class="rounded-lg border border-emerald-200 bg-emerald-50/40 px-3 py-2 text-xs hover:border-teal-500 hover:bg-teal-50/40 transition block">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-semibold text-slate-900 truncate">{{ $till->name }}</span>
+                                            <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">🟢 {{ __('shifts.available') }}</span>
+                                        </div>
+                                        <div class="mt-1 text-[11px] text-teal-700 font-medium">{{ __('shifts.ready_to_open') }} &rarr;</div>
+                                    </a>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
 
                 {{-- Target Progress when shift is not open --}}
                 @if ($salesTargetProgress)

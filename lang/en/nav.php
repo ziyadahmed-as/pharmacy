@@ -25,6 +25,7 @@ return [
     'receive_stock' => 'Receive Stock',
     'pos' => 'Point of Sale (POS)',
     'open_shift' => 'Open Shift',
+    'close_shift' => 'Close Shift',
     'shifts' => 'Cash Shifts',
     'tills' => 'Tills',
     'prescriptions' => 'Prescriptions',
