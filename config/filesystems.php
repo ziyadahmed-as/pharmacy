@@ -40,7 +40,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => env('FILESYSTEM_LOCAL_SERVE', false),
             'throw' => false,
             'report' => false,
         ],
