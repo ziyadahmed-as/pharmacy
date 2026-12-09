@@ -34,6 +34,7 @@ final class Permissions
             'users.manage' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW]],
             'users.view' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM]],
             'users.recover' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW]],
+            'users.activate' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM]],
             'approvals.request' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM, $PS]],
             'approvals.process' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
             'audit.view' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],

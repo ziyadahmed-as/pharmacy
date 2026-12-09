@@ -4,6 +4,7 @@ namespace App\Actions\Users;
 
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Support\LoginThrottle;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,8 @@ class UnlockAccount
                 'identity_verified' => true, 'note' => $note, 'target_username' => $target->username,
             ], $sa);
         });
+
+        LoginThrottle::clearForUser($target);
 
         return $target->refresh();
     }

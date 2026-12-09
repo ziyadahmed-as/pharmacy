@@ -191,4 +191,6 @@ return [
         'my_monthly_target' => 'My Sales Target',
         'pharmacy_monthly_target' => 'Pharmacy Sales Target',
     ],
+    'quantity_must_be_positive' => 'Quantity must be greater than zero.',
+    'invalid_product_unit' => 'Selected unit does not belong to the chosen product.',
 ];

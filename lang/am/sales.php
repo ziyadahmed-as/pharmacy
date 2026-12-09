@@ -191,4 +191,6 @@ return [
         'my_monthly_target' => 'የእኔ የሽያጭ ግብ',
         'pharmacy_monthly_target' => 'የፋርማሲው የሽያጭ ግብ',
     ],
+    'quantity_must_be_positive' => 'ብዛት ከዜሮ በላይ መሆን አለበት።',
+    'invalid_product_unit' => 'የተመረጠው መለኪያ ለተመረጠው መድኃኒት አይደለም።',
 ];

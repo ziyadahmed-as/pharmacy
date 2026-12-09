@@ -10,6 +10,11 @@ return [
     'edit_roles' => 'Change roles',
     'deactivate' => 'Deactivate',
     'reactivate' => 'Reactivate',
+    'activate' => 'Activate',
+    'activate_title' => 'Activate account',
+    'activate_help' => 'Activate this account and clear any failed-login lockout so the user can sign in again.',
+    'activate_reason' => 'Activation reason / verification note',
+    'activated' => 'The account was activated.',
     'unlock' => 'Unlock',
     'reset_password' => 'Reset password',
     'waiting' => 'Waiting for approval',
@@ -48,8 +53,11 @@ return [
         'self_recovery' => 'You cannot reset or unlock your own account here.',
         'reset_throttle' => 'Too many resets this hour. Try again later.',
         'not_resettable' => 'This account cannot be reset in its current state.',
+        'not_deactivated' => 'This account is already active and unlocked.',
+        'pending_or_rejected' => 'Pending or rejected accounts cannot be activated directly.',
     ],
     'notify' => [
         'password_reset' => 'Password reset for :user by :admin.',
+        'account_deactivated_failed_logins' => 'Account :user was deactivated after :count failed login attempts.',
     ],
 ];

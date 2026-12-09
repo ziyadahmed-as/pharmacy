@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureActingRoleChosen;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use App\Http\Middleware\EnsureRoleAccess;
 use App\Http\Middleware\EnsureSessionNotExpired;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
+            SecurityHeaders::class,
             SetLocale::class,
             EnsureSessionNotExpired::class,
             EnsureAccountIsActive::class,

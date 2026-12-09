@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\EndUserSessions;
+use App\Support\LoginThrottle;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -51,6 +52,7 @@ class UserAccountChanges
     public function reactivate(User $user, ?string $reason, ?User $approver): void
     {
         $user->forceFill(['is_active' => true, 'account_status' => User::STATUS_ACTIVE, 'locked_at' => null, 'failed_login_attempts' => 0])->save();
+        LoginThrottle::clearForUser($user);
         AuditLogger::record('user.account.reactivated', $user, ['is_active' => false], ['is_active' => true], ['reason' => $reason, 'approver_id' => $approver?->id]);
     }
 

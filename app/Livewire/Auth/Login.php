@@ -3,7 +3,7 @@
 namespace App\Livewire\Auth;
 
 use App\Actions\Auth\LogIn as LogInAction;
-use Illuminate\Support\Facades\RateLimiter;
+use App\Support\LoginThrottle;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -27,21 +27,21 @@ class Login extends Component
     {
         $this->validate();
 
-        // Rate limit per username + IP, on top of the account lockout.
-        $key = 'login:'.strtolower($this->username).'|'.request()->ip();
-        if (RateLimiter::tooManyAttempts($key, 20)) {
-            $this->addError('username', __('auth.too_many_attempts', ['seconds' => RateLimiter::availableIn($key)]));
+        // Rate limit per username/email + IP at configured threshold (default 5 wrong attempts).
+        $ip = (string) request()->ip();
+        if (LoginThrottle::tooManyAttempts($this->username, $ip)) {
+            $this->addError('username', __('auth.too_many_attempts', ['seconds' => LoginThrottle::availableIn($this->username, $ip)]));
 
             return;
         }
 
         try {
             $result = $logIn->execute($this->username, $this->password, $this->remember);
-            RateLimiter::clear($key);
+            LoginThrottle::clear($this->username, $ip);
 
             return redirect()->to($result['redirect']);
         } catch (ValidationException $e) {
-            RateLimiter::hit($key, 300);
+            LoginThrottle::hit($this->username, $ip);
             $this->reset('password');
             $this->addError('username', collect($e->errors())->flatten()->first());
         }

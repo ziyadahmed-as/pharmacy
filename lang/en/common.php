@@ -54,4 +54,5 @@ return [
     'uploading' => 'Uploading',
     'delete' => 'Delete',
     'preview' => 'Preview',
+    'error' => 'An unexpected error occurred. Please try again.',
 ];

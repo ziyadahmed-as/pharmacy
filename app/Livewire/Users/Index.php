@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Users;
 
+use App\Actions\Users\ActivateAccount;
 use App\Actions\Users\CreateUserAccount;
 use App\Actions\Users\RequestUserChange;
 use App\Actions\Users\ResetPassword;
@@ -36,7 +37,7 @@ class Index extends Component
     #[Url]
     public string $statusFilter = '';
 
-    // which modal is open: create | roles | deactivate | reactivate | unlock | reset | ''
+    // which modal is open: create | roles | deactivate | reactivate | activate | unlock | reset | ''
     public string $modal = '';
 
     #[Locked]
@@ -76,9 +77,13 @@ class Index extends Component
 
     public function open(string $modal, ?int $targetId = null): void
     {
-        Gate::authorize('users.manage');
-        if (in_array($modal, ['unlock', 'reset'], true)) {
+        if ($modal === 'activate') {
+            Gate::authorize('users.activate');
+        } elseif (in_array($modal, ['unlock', 'reset'], true)) {
+            Gate::authorize('users.manage');
             Gate::authorize('users.recover');
+        } else {
+            Gate::authorize('users.manage');
         }
         $this->resetErrorBag();
         $this->reset(['staffId', 'username', 'email', 'reason', 'identityVerified', 'note', 'revealedPassword', 'revealedFor']);
@@ -124,6 +129,15 @@ class Index extends Component
         $this->guarded(function () use ($action) {
             $action->reactivate(Auth::user(), User::findOrFail($this->targetId), $this->reason);
             session()->flash('status', __('users.request_sent'));
+            $this->closeModal();
+        });
+    }
+
+    public function activate(ActivateAccount $action): void
+    {
+        $this->guarded(function () use ($action) {
+            $action->execute(Auth::user(), User::findOrFail($this->targetId), $this->reason);
+            session()->flash('status', __('users.activated'));
             $this->closeModal();
         });
     }
@@ -205,6 +219,7 @@ class Index extends Component
             'waiting' => $waiting,
             'canManage' => $me->hasPermission('users.manage'),
             'canRecover' => $me->hasPermission('users.recover'),
+            'canActivate' => $me->hasPermission('users.activate'),
             'availableStaff' => ($this->modal === 'create' && Schema::hasTable('staff')) ? Staff::whereNull('user_id')->where('status', '!=', Staff::ENDED)->orderBy('name')->get() : collect(),
             'allRoles' => RoleEnum::cases(),
             'reveals' => ($me->hasPermission('users.manage') && Schema::hasTable('credential_reveals')) ? CredentialReveal::where('for_user_id', $me->id)->where('expires_at', '>', now())->with([])->get() : collect(),

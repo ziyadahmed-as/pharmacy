@@ -24052,3 +24052,6 @@ Low Stock: 0 items | Expiring: 0 batches
 #92 C:/Users/hp/Pictures/2019/phbarmacy/Pharmacy-Stage1/PMS12/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php(23): require_once('C://Users//hp//Pic...')
 #93 {main}
 "} 
+[2026-12-08 17:01:42] testing.ERROR: Approval handler failed {"request":1,"type":"demo.thing","error":"boom"} 
+[2026-12-08 17:03:14] testing.ERROR: Approval handler failed {"request":1,"type":"demo.thing","error":"boom"} 
+[2026-12-08 17:03:58] testing.ERROR: Approval handler failed {"request":1,"type":"demo.thing","error":"boom"} 

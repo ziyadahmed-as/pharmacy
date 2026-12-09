@@ -371,7 +371,7 @@ test('Login hardening: check password before revealing state, generic message to
         'username' => 'locked_user',
         'password' => 'CorrectPassword123!',
         'locked_at' => now()->subMinutes(5), // locked 5 mins ago
-        'failed_login_attempts' => 4, // 4 failed attempts prior
+        'failed_login_attempts' => 1, // below 5-attempt deactivation threshold
     ]);
 
     // 1. Wrong password on locked user: throws generic auth.failed error and audits bad_password

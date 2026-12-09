@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\EndUserSessions;
 use App\Services\PasswordPolicy;
+use App\Support\LoginThrottle;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -36,6 +37,7 @@ class ResetSystemAdmin extends Command
         PasswordPolicy::set($user, $temporary, mustChange: true);
         $user->forceFill(['locked_at' => null, 'failed_login_attempts' => 0, 'is_active' => true, 'account_status' => User::STATUS_ACTIVE, 'password_reset_at' => now()])->save();
         $endSessions($user);
+        LoginThrottle::clearForUser($user);
 
         AuditLogger::record('user.password.reset_cli', $user, [], [], [
             'note' => $this->option('note') ?: 'break-glass', 'channel' => 'artisan',

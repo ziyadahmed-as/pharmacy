@@ -10,6 +10,11 @@ return [
     'edit_roles' => 'ሚናዎችን ቀይር',
     'deactivate' => 'ዝጋ',
     'reactivate' => 'እንደገና ክፈት',
+    'activate' => 'አንቃ',
+    'activate_title' => 'መለያ አንቃ',
+    'activate_help' => 'ተጠቃሚው እንደገና መግባት እንዲችል ይህን መለያ ያንቁ እና የመግቢያ መቆለፊያውን ያጽዱ።',
+    'activate_reason' => 'የማንቂያ ምክንያት / የማረጋገጫ ማስታወሻ',
+    'activated' => 'መለያው ነቅቷል።',
     'unlock' => 'ክፈት',
     'reset_password' => 'የይለፍ ቃል ዳግም አስጀምር',
     'waiting' => 'ማጽደቅ እየጠበቀ ነው',
@@ -48,8 +53,11 @@ return [
         'self_recovery' => 'የራስዎን መለያ እዚህ ዳግም ማስጀመር ወይም መክፈት አይችሉም።',
         'reset_throttle' => 'በዚህ ሰዓት ብዙ ዳግም ማስጀመሮች ተደርገዋል። በኋላ ይሞክሩ።',
         'not_resettable' => 'ይህ መለያ አሁን ባለበት ሁኔታ ዳግም ሊጀመር አይችልም።',
+        'not_deactivated' => 'ይህ መለያ አስቀድሞ ንቁ እና ያልተቆለፈ ነው።',
+        'pending_or_rejected' => 'በመጠባበቅ ላይ ያሉ ወይም ውድቅ የተደረጉ መለያዎችን በቀጥታ ማንቃት አይቻልም።',
     ],
     'notify' => [
         'password_reset' => 'የ:user የይለፍ ቃል በ:admin ዳግም ተጀምሯል።',
+        'account_deactivated_failed_logins' => 'የ:user መለያ ከ:count የተሳሳቱ የመግቢያ ሙከራዎች በኋላ ተዘግቷል።',
     ],
 ];
