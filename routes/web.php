@@ -112,12 +112,12 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/approvals/{approvalRequest}', ApprovalsUi\Show::class)->middleware('can:approvals.request')->name('approvals.show');
 
             // : audit log
-            Route::get('/audit', AuditUi\Index::class)->name('audit.index');
-            Route::get('/audit/export/{format}', AuditExportController::class)->whereIn('format', ['csv', 'pdf'])->name('audit.export');
+            Route::get('/audit', AuditUi\Index::class)->middleware('can:audit.access')->name('audit.index');
+            Route::get('/audit/export/{format}', AuditExportController::class)->whereIn('format', ['csv', 'pdf'])->middleware(['can:audit.export', 'throttle:exports'])->name('audit.export');
 
             // UC-37: Backup & Restore
             Route::get('/admin/backups', App\Livewire\Backup\Dashboard::class)->middleware('can:backup.run')->name('admin.backups');
-            Route::get('/backup/checklist', RestoreChecklist::class)->name('backup.checklist');
+            Route::get('/backup/checklist', RestoreChecklist::class)->middleware('can:access-business-data')->name('backup.checklist');
 
             // UC-01 / UC-03: Product Catalogue
             Route::get('/catalogue', Index::class)->middleware('can:catalogue.view')->name('catalogue.index');
@@ -146,17 +146,17 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
             // UC-11: Stock on Hand & Ledger
             Route::get('/inventory/stock', StockUi\Index::class)->middleware('can:stock.view')->name('inventory.stock');
-            Route::get('/inventory/stock/export/{format}', [StockExportController::class, 'stockOnHand'])->whereIn('format', ['csv', 'pdf'])->name('inventory.stock.export');
+            Route::get('/inventory/stock/export/{format}', [StockExportController::class, 'stockOnHand'])->whereIn('format', ['csv', 'pdf'])->middleware(['can:stock.view', 'throttle:exports'])->name('inventory.stock.export');
             Route::get('/inventory/ledger', StockUi\Ledger::class)->middleware('can:stock.view')->name('inventory.ledger');
-            Route::get('/inventory/ledger/export/{format}', [StockExportController::class, 'ledger'])->whereIn('format', ['csv', 'pdf'])->name('inventory.ledger.export');
+            Route::get('/inventory/ledger/export/{format}', [StockExportController::class, 'ledger'])->whereIn('format', ['csv', 'pdf'])->middleware(['can:stock.view', 'throttle:exports'])->name('inventory.ledger.export');
 
             // UC-05: Stock Alerts & Reorder List
             Route::get('/inventory/alerts', AlertsUi\Index::class)->middleware('can:stock.view')->name('inventory.alerts');
-            Route::get('/inventory/reorder/export/{format}', [StockExportController::class, 'reorderList'])->whereIn('format', ['csv', 'pdf'])->name('inventory.reorder.export');
+            Route::get('/inventory/reorder/export/{format}', [StockExportController::class, 'reorderList'])->whereIn('format', ['csv', 'pdf'])->middleware(['can:stock.view', 'throttle:exports'])->name('inventory.reorder.export');
 
             // UC-32 FR-7.7: Expiry & Stock Widget
             Route::get('/inventory/expiry-stock', App\Livewire\Inventory\ExpiryStockWidget::class)->middleware('can:stock.view')->name('inventory.expiry-stock');
-            Route::get('/inventory/expiry-stock/export/{format}', ExpiryStockExportController::class)->whereIn('format', ['csv', 'pdf', 'excel'])->middleware('can:stock.view')->name('inventory.expiry-stock.export');
+            Route::get('/inventory/expiry-stock/export/{format}', ExpiryStockExportController::class)->whereIn('format', ['csv', 'pdf', 'excel'])->middleware(['can:stock.view', 'throttle:exports'])->name('inventory.expiry-stock.export');
 
             // UC-08: Quarantine Stock
             Route::get('/inventory/quarantine', QuarantineUi\Index::class)->middleware('can:stock.view')->name('inventory.quarantine');
@@ -201,55 +201,62 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/prescribers', App\Livewire\Prescribers\Index::class)->middleware('can:prescriptions.view')->name('prescribers.index');
             Route::get('/prescriptions', App\Livewire\Prescriptions\Index::class)->middleware('can:prescriptions.view')->name('prescriptions.index');
             Route::get('/prescriptions/search', Search::class)->middleware('can:prescriptions.view')->name('prescriptions.search');
-            Route::get('/prescriptions/export/{format}', PrescriptionExportController::class)->whereIn('format', ['csv', 'pdf'])->middleware('can:prescriptions.view')->name('prescriptions.export');
+            Route::get('/prescriptions/export/{format}', PrescriptionExportController::class)->whereIn('format', ['csv', 'pdf'])->middleware(['can:prescriptions.view', 'throttle:exports'])->name('prescriptions.export');
             Route::get('/prescriptions/create', Register::class)->middleware('can:prescriptions.register')->name('prescriptions.create');
             Route::get('/prescriptions/{prescription}/dispense', App\Livewire\Dispense\Show::class)->middleware('can:prescriptions.dispense')->name('prescriptions.dispense');
             Route::get('/prescriptions/{prescription}', App\Livewire\Prescriptions\Show::class)->middleware('can:prescriptions.view')->name('prescriptions.show');
             Route::get('/prescriptions/{prescription}/scan', function (Prescription $prescription) {
                 abort_unless(auth()->user()?->hasPermission('prescriptions.view'), 403);
                 abort_if(auth()->user()->hasRole(Role::SystemAdmin), 403);
-                abort_unless($prescription->scan_path && Storage::disk('private')->exists($prescription->scan_path), 404);
+                $path = (string) $prescription->scan_path;
+                abort_if($path === '' || str_contains($path, '..') || ! Storage::disk('private')->exists($path), 404);
 
-                return Storage::disk('private')->response($prescription->scan_path);
+                $mime = Storage::disk('private')->mimeType($path) ?: 'application/octet-stream';
+                $safeInline = in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], true);
+                $headers = ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'no-store, private'];
+
+                return $safeInline
+                    ? Storage::disk('private')->response($path, basename($path), $headers)
+                    : Storage::disk('private')->download($path, basename($path), $headers);
             })->middleware('can:prescriptions.view')->name('prescriptions.scan');
 
             Route::get('/controlled-drugs/register', App\Livewire\ControlledDrugs\Register::class)->middleware('can:controlled_drugs.view')->name('controlled-drugs.register');
-            Route::get('/controlled-drugs/export/{format}', ControlledDrugExportController::class)->middleware('can:controlled_drugs.export')->name('controlled-drugs.export');
+            Route::get('/controlled-drugs/export/{format}', ControlledDrugExportController::class)->whereIn('format', ['csv', 'pdf'])->middleware(['can:controlled_drugs.export', 'throttle:exports'])->name('controlled-drugs.export');
 
             // UC-28: Operating expenses (Stage 6)
             Route::get('/finance/expenses', ExpensesUi\Index::class)->middleware('can:finance.expense.view')->name('finance.expenses.index');
             Route::get('/finance/expenses/{expense}/proof', function (Expense $expense) {
                 abort_unless(auth()->user()?->hasPermission('finance.expense.view'), 403);
                 abort_if(auth()->user()->hasRole(Role::SystemAdmin), 403);
-                abort_unless($expense->proof_path && Storage::disk('private')->exists($expense->proof_path), 404);
+                $path = (string) $expense->proof_path;
+                abort_if($path === '' || str_contains($path, '..') || ! Storage::disk('private')->exists($path), 404);
 
-                return Storage::disk('private')->response($expense->proof_path);
+                $mime = Storage::disk('private')->mimeType($path) ?: 'application/octet-stream';
+                $safeInline = in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], true);
+                $headers = ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'no-store, private'];
+
+                return $safeInline
+                    ? Storage::disk('private')->response($path, basename($path), $headers)
+                    : Storage::disk('private')->download($path, basename($path), $headers);
             })->middleware('can:finance.expense.view')->name('finance.expenses.proof');
 
             // UC-29: Cash and revenue summaries (Stage 6)
             Route::get('/finance/cash-revenue', CashRevenue::class)->middleware('can:finance.expense.view')->name('finance.cash-revenue');
-            Route::get('/finance/cash-revenue/export/{format}', [CashRevenueExportController::class, 'export'])->whereIn('format', ['csv', 'excel', 'pdf'])->middleware('can:finance.expense.view')->name('finance.cash-revenue.export');
-            Route::get('/finance/cash-revenue/print', [CashRevenueExportController::class, 'print'])->middleware('can:finance.expense.view')->name('finance.cash-revenue.print');
+            Route::get('/finance/cash-revenue/export/{format}', [CashRevenueExportController::class, 'export'])->whereIn('format', ['csv', 'excel', 'pdf'])->middleware(['can:finance.expense.view', 'throttle:exports'])->name('finance.cash-revenue.export');
+            Route::get('/finance/cash-revenue/print', [CashRevenueExportController::class, 'print'])->middleware(['can:finance.expense.view', 'throttle:exports'])->name('finance.cash-revenue.print');
 
             // UC-30: Generate and export reports (Stage 6)
             Route::get('/reports', App\Livewire\Reports\Index::class)->middleware('can:access-business-data')->name('reports.index');
             Route::get('/reports/{type}', Run::class)->middleware('can:access-business-data')->name('reports.run');
-            Route::get('/reports/{type}/export/{format}', [ReportExportController::class, 'export'])->whereIn('format', ['csv', 'excel', 'pdf'])->middleware('can:access-business-data')->name('reports.export');
-            Route::get('/reports/exports/download/{id}', [ReportExportController::class, 'downloadQueued'])->middleware('can:access-business-data')->name('reports.export.download');
-            Route::get('/reports/{type}/print', [ReportExportController::class, 'print'])->middleware('can:access-business-data')->name('reports.print');
-
-            // UC-30: Generate and export reports (Stage 6)
-            Route::get('/reports', App\Livewire\Reports\Index::class)->middleware('can:access-business-data')->name('reports.index');
-            Route::get('/reports/{type}', Run::class)->middleware('can:access-business-data')->name('reports.run');
-            Route::get('/reports/{type}/export/{format}', [ReportExportController::class, 'export'])->whereIn('format', ['csv', 'excel', 'pdf'])->middleware('can:access-business-data')->name('reports.export');
-            Route::get('/reports/exports/download/{id}', [ReportExportController::class, 'downloadQueued'])->middleware('can:access-business-data')->name('reports.export.download');
-            Route::get('/reports/{type}/print', [ReportExportController::class, 'print'])->middleware('can:access-business-data')->name('reports.print');
+            Route::get('/reports/{type}/export/{format}', [ReportExportController::class, 'export'])->whereIn('format', ['csv', 'excel', 'pdf'])->middleware(['can:access-business-data', 'throttle:exports'])->name('reports.export');
+            Route::get('/reports/exports/download/{id}', [ReportExportController::class, 'downloadQueued'])->middleware(['can:access-business-data', 'throttle:exports'])->name('reports.export.download');
+            Route::get('/reports/{type}/print', [ReportExportController::class, 'print'])->middleware(['can:access-business-data', 'throttle:exports'])->name('reports.print');
 
             // UC-38: settings
             Route::get('/settings', SettingsUi\Index::class)->middleware('can:settings.view')->name('settings.index');
             Route::get('/settings/locations', SettingsUi\Locations::class)->middleware('can:settings.view')->name('settings.locations');
-            Route::get('/settings/payment-methods', SettingsUi\PaymentMethods::class)->middleware('can:access-business-data')->name('settings.payment-methods');
-            Route::get('/settings/expense-categories', SettingsUi\ExpenseCategories::class)->middleware('can:access-business-data')->name('settings.expense-categories');
+            Route::get('/settings/payment-methods', SettingsUi\PaymentMethods::class)->middleware('can:settings.finance.manage')->name('settings.payment-methods');
+            Route::get('/settings/expense-categories', SettingsUi\ExpenseCategories::class)->middleware('can:settings.finance.manage')->name('settings.expense-categories');
 
             // Route list used by the "SA never reaches business data" test; it grows with each stage.
             Route::get('/pharmacy/business-data', fn () => response()->json(['section' => 'business_data']))
