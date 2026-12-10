@@ -152,11 +152,16 @@ class SalesByStaffReport extends BaseReportDefinition
             ];
         }
 
+        $staffCount = count($rows);
+        $avgNetPerStaff = $staffCount > 0 ? (int) round($totNet / $staffCount) : 0;
+
         $summary = [
+            'staff_count'       => $staffCount,
             'total_sales_count' => $totCount,
             'total_gross_sales' => $this->formatMoney($totGross),
-            'total_refunds' => $this->formatMoney($totRefunds),
-            'total_net_sales' => $this->formatMoney($totNet),
+            'total_refunds'     => $this->formatMoney($totRefunds),
+            'total_net_sales'   => $this->formatMoney($totNet),
+            'avg_net_per_staff' => $this->formatMoney($avgNetPerStaff),
         ];
 
         return [

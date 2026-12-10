@@ -43,11 +43,26 @@ class ReorderListQuery
 
         foreach ($products as $product) {
             // quantity_on_hand is the SSOT: sum across all non-expired SELLABLE batches.
-            $sellableStock = (int) DB::table('batches')
-                ->where('product_id', $product->id)
-                ->where('expiry_date', '>', now()->toDateString())
-                ->where('status', Batch::STATUS_SELLABLE)
-                ->sum('quantity_on_hand');
+            // Supports dual-schema: batches.quantity_on_hand (primary) OR batch_stocks table.
+            $hasQtyCol = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand');
+            $hasBatchStocks = \Illuminate\Support\Facades\Schema::hasTable('batch_stocks');
+
+            if ($hasQtyCol) {
+                $sellableStock = (int) DB::table('batches')
+                    ->where('product_id', $product->id)
+                    ->where('expiry_date', '>', now()->toDateString())
+                    ->where('status', Batch::STATUS_SELLABLE)
+                    ->sum('quantity_on_hand');
+            } elseif ($hasBatchStocks) {
+                $sellableStock = (int) DB::table('batch_stocks as bs')
+                    ->join('batches as b', 'b.id', '=', 'bs.batch_id')
+                    ->where('b.product_id', $product->id)
+                    ->where('b.expiry_date', '>', now()->toDateString())
+                    ->where('bs.status', 'sellable')
+                    ->sum('bs.quantity');
+            } else {
+                $sellableStock = 0;
+            }
 
             $reorderLevel = (int) ($product->reorder_level ?? 0);
             $minLevel = $product->min_level > 0 ? (int) $product->min_level : null;

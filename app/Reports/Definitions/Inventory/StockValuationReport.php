@@ -111,13 +111,16 @@ class StockValuationReport extends BaseReportDefinition
             $rows[] = $row;
         }
 
+        $totalUnits = array_sum(array_column($rows, 2)); // col 2 = qty in each row
+
         $summary = [
-            'products_stocked' => count($rows),
+            'products_stocked'   => count($rows),
+            'total_sellable_units'=> $totalUnits,
             'total_retail_value' => $this->formatMoney($totalRetail),
         ];
 
         if ($canCost) {
-            $summary['total_cost_value'] = $this->formatMoney($totalCost);
+            $summary['total_cost_value']       = $this->formatMoney($totalCost);
             $summary['total_potential_profit'] = $this->formatMoney($totalRetail - $totalCost);
         }
 

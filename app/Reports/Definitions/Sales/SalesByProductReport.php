@@ -159,12 +159,13 @@ class SalesByProductReport extends BaseReportDefinition
         }
 
         $summary = [
-            'total_units_sold' => $totQty,
-            'total_revenue' => $this->formatMoney($totRev),
+            'products_count'  => count($rows),
+            'total_units_sold'=> $totQty,
+            'total_revenue'   => $this->formatMoney($totRev),
         ];
 
         if ($canCost) {
-            $summary['total_cost'] = $this->formatMoney($totCost);
+            $summary['total_cost']         = $this->formatMoney($totCost);
             $summary['total_gross_profit'] = $this->formatMoney($totProfit);
         }
 

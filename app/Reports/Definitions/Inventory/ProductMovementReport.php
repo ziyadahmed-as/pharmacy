@@ -106,12 +106,19 @@ class ProductMovementReport extends BaseReportDefinition
         // Sort by units sold descending
         usort($rows, fn ($a, $b) => $b[2] <=> $a[2]);
 
+        $fastCount     = count(array_filter($rows, fn ($r) => $r[5] === 'Fast Mover'));
+        $moderateCount = count(array_filter($rows, fn ($r) => $r[5] === 'Moderate'));
+        $dormantCount  = count(array_filter($rows, fn ($r) => $r[5] === 'Slow / Dormant'));
+
         return [
             'headers' => $this->headers($user),
             'rows' => $rows,
             'summary' => [
-                'products_count' => count($rows),
-                'total_units_sold' => $totalUnits,
+                'products_count'  => count($rows),
+                'total_units_sold'=> $totalUnits,
+                'fast_movers'     => $fastCount,
+                'moderate_movers' => $moderateCount,
+                'slow_dormant'    => $dormantCount,
             ],
             'row_count' => count($rows),
         ];

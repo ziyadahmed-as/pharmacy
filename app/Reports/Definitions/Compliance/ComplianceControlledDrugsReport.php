@@ -114,8 +114,18 @@ class ComplianceControlledDrugsReport extends BaseReportDefinition
             ];
         }
 
+        // Compute breakdown from fetched entries
+        $receiptCount  = $entries->where('entry_type', 'receipt')->count();
+        $dispenseCount = $entries->whereIn('entry_type', ['sale', 'dispense'])->count();
+        $otherCount    = count($rows) - $receiptCount - $dispenseCount;
+        $closingBalance = $entries->isNotEmpty() ? (int) $entries->last()->running_balance : 0;
+
         $summary = [
             'total_register_entries' => count($rows),
+            'receipts_in'            => $receiptCount,
+            'dispenses_out'          => $dispenseCount,
+            'other_entries'          => max(0, $otherCount),
+            'closing_balance_units'  => $closingBalance,
         ];
 
         return [

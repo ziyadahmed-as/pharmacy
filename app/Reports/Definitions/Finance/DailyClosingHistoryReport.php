@@ -90,11 +90,16 @@ class DailyClosingHistoryReport extends BaseReportDefinition
             ];
         }
 
+        $openDays   = $closings->where('status', 'open')->count();
+        $lockedDays = $closings->where('status', 'locked')->count();
+
         return [
             'headers' => $this->headers($user),
             'rows' => $rows,
             'summary' => [
-                'closed_days' => count($closings),
+                'closed_days'       => count($closings),
+                'locked_days'       => $lockedDays,
+                'open_days'         => $openDays,
                 'total_net_revenue' => $this->formatMoney($netTotal),
             ],
             'row_count' => count($rows),

@@ -115,13 +115,22 @@ class CashShiftSummaryReport extends BaseReportDefinition
             ];
         }
 
+        $openShifts   = $shifts->where('status', 'open')->count();
+        $closedShifts = $shifts->where('status', 'closed')->count();
+        $totalExpected = (int) $shifts->sum(fn ($s) => (int) ($s->expected_cash ?? (($s->opening_float ?? 0) + ($s->cash_sales_total ?? 0))));
+        $totalCounted  = (int) $shifts->where('status', 'closed')->sum('counted_cash');
+
         return [
             'headers' => $this->headers($user),
             'rows' => $rows,
             'summary' => [
-                'total_shifts' => count($shifts),
+                'total_shifts'     => count($shifts),
+                'open_shifts'      => $openShifts,
+                'closed_shifts'    => $closedShifts,
                 'total_cash_sales' => $this->formatMoney($totalSales),
-                'net_variance' => $this->formatMoney($totalVariance),
+                'expected_cash'    => $this->formatMoney($totalExpected),
+                'counted_cash'     => $this->formatMoney($totalCounted),
+                'net_variance'     => $this->formatMoney($totalVariance),
             ],
             'row_count' => count($rows),
         ];

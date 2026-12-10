@@ -145,9 +145,14 @@ class InventoryCurrentStockReport extends BaseReportDefinition
             $rows[] = $row;
         }
 
+        $sellableQty  = (int) $stocks->where('status', 'sellable')->sum('quantity');
+        $quarantineQty = (int) $stocks->where('status', 'quarantine')->sum('quantity');
+
         $summary = [
-            'total_items_count' => count($rows),
-            'total_stock_quantity' => $totQuantity,
+            'total_items_count'   => count($rows),
+            'total_stock_quantity'=> $totQuantity,
+            'sellable_units'      => $sellableQty,
+            'quarantined_units'   => $quarantineQty,
         ];
 
         if ($canCost) {

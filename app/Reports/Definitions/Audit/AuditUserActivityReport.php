@@ -106,8 +106,23 @@ class AuditUserActivityReport extends BaseReportDefinition
             ];
         }
 
+        // Compute breakdown counts directly from the fetched collection
+        $uniqueUsers = $logs->pluck('user_id')->filter()->unique()->count();
+        $categoryCounts = $logs->groupBy('event_category')
+            ->map(fn ($g) => $g->count())
+            ->sortDesc()
+            ->take(5)
+            ->toArray();
+        $sensitiveActions = $logs->filter(fn ($l) => str_contains((string) ($l->action ?? ''), '.delete')
+            || str_contains((string) ($l->action ?? ''), '.approve')
+            || str_contains((string) ($l->action ?? ''), '.void')
+            || str_contains((string) ($l->action ?? ''), '.override')
+        )->count();
+
         $summary = [
             'total_audit_events' => count($rows),
+            'unique_users'       => $uniqueUsers,
+            'sensitive_actions'  => $sensitiveActions,
         ];
 
         return [

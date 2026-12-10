@@ -138,12 +138,13 @@ class SalesByCategoryReport extends BaseReportDefinition
         }
 
         $summary = [
+            'categories_count' => count($rows),
             'total_items_sold' => $totQty,
-            'total_revenue' => $this->formatMoney($totRev),
+            'total_revenue'    => $this->formatMoney($totRev),
         ];
 
         if ($canCost) {
-            $summary['total_cost'] = $this->formatMoney($totCost);
+            $summary['total_cost']         = $this->formatMoney($totCost);
             $summary['total_gross_profit'] = $this->formatMoney($totProfit);
         }
 

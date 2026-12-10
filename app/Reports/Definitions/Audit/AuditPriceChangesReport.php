@@ -94,8 +94,16 @@ class AuditPriceChangesReport extends BaseReportDefinition
             ];
         }
 
+        // Compute extra summary fields from the fetched collection
+        $uniqueProducts = $prices->pluck('product_id')->unique()->count();
+        $latestPrice = $prices->isNotEmpty() ? $this->formatMoney((int) $prices->first()->price) : '—';
+        $mostRecent  = $prices->isNotEmpty() ? $this->formatDate($prices->first()->created_at) : '—';
+
         $summary = [
-            'total_price_changes' => count($rows),
+            'total_price_changes'  => count($rows),
+            'products_affected'    => $uniqueProducts,
+            'most_recent_change'   => $mostRecent,
+            'latest_price_set_etb' => $latestPrice,
         ];
 
         return [

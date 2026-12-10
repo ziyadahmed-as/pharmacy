@@ -17,6 +17,18 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
+/**
+ * Reports & Analytics landing page — role-aware report directory, dashboard KPI strip,
+ * analytics charts, and System Administrator technical overview.
+ *
+ * Access rules:
+ *  - SystemAdmin sees only the technical/security dashboard (no reports, no business data).
+ *  - Owner, PharmacyManager, PharmacyStaff see the report directory + role-scoped analytics.
+ *  - Unauthenticated users receive 403.
+ *
+ * @uc UC-30
+ * @fr FR-7.1 to 7.6, FR-7.7, FR-9.2
+ */
 #[Layout('layouts.app')]
 class Index extends Component
 {
@@ -51,7 +63,12 @@ class Index extends Component
     {
         /** @var User|null $user */
         $user = Auth::user();
-        abort_if(! $user || $user->hasRole(Role::SystemAdmin) || ! $user->canAccessBusinessData(), 403);
+
+        // Must be authenticated
+        abort_if(! $user, 403);
+
+        // SystemAdmin is allowed in (they see their own technical dashboard), but NOT business reports.
+        // Any other unauthenticated or non-business path is blocked below in render.
     }
 
     public function setPeriod(string $period): void
@@ -118,6 +135,38 @@ class Index extends Component
     {
         /** @var User $user */
         $user = Auth::user();
+
+        $isSystemAdmin = $user->hasRole(Role::SystemAdmin) || ! $user->canAccessBusinessData();
+        $isOwner = $user->hasRole(Role::Owner);
+        $isManager = $user->hasRole(Role::PharmacyManager);
+        $isStaff = $user->hasRole(Role::PharmacyStaff) && ! $isOwner && ! $isManager;
+
+        // ── SYSTEM ADMINISTRATOR: purely technical dashboard, zero business data ──
+        if ($isSystemAdmin) {
+            $adminDashboard = $analyticsService->computeAdminDashboard();
+
+            return view('livewire.reports.index', [
+                'isSystemAdmin'   => true,
+                'adminDashboard'  => $adminDashboard,
+                // Provide safe defaults for every variable the shared view references
+                'isOwner'          => false,
+                'isManager'        => false,
+                'isStaff'          => false,
+                'allCategories'    => [],
+                'categoryCounts'   => [],
+                'totalReportCount' => 0,
+                'categories'       => [],
+                'starredReports'   => [],
+                'recentReports'    => [],
+                'favKeys'          => [],
+                'audienceMap'      => [],
+                'showAnalyticsCharts' => false,
+                'analytics'        => null,
+                'categoriesList'   => collect(),
+            ]);
+        }
+
+        // ── BUSINESS USER: Owner / Manager / Staff ────────────────────────────────
         $rawCategories = $registry->byCategoryFor($user);
         $allCategories = [];
         foreach ($rawCategories as $catKey => $catData) {
@@ -154,7 +203,7 @@ class Index extends Component
             }
         }
 
-        // Zero-query in-memory role previews to compute accurate audience badges.
+        // Zero-query in-memory role previews to compute audience badges without DB hits.
         $staffPreview = new User;
         $staffPreview->setRelation('roles', collect([new RoleModel(['slug' => Role::PharmacyStaff->value, 'name' => 'Pharmacy Staff'])]));
         $managerPreview = new User;
@@ -199,15 +248,14 @@ class Index extends Component
             }
         }
 
-        $isOwner = $user->hasRole(Role::Owner);
-        $isManager = $user->hasRole(Role::PharmacyManager);
-        $isStaff = $user->hasRole(Role::PharmacyStaff) && ! $isOwner && ! $isManager;
-
+        // Staff cannot see Finance or Staff Performance analytics tabs
         if ($isStaff && in_array($this->analyticsTab, ['finance', 'staff'], true)) {
             $this->analyticsTab = 'sales';
         }
 
+        // Analytics charts + KPI strip are shown only on the unfiltered "All Reports" view
         $showAnalyticsCharts = $this->selectedCategory === 'all' && trim($this->search) === '';
+
         $analytics = $showAnalyticsCharts
             ? $analyticsService->buildDashboard(
                 viewer: $user,
@@ -225,18 +273,22 @@ class Index extends Component
             : collect();
 
         return view('livewire.reports.index', [
-            'allCategories' => $allCategories,
-            'categoryCounts' => $categoryCounts,
+            'isSystemAdmin'    => false,
+            'adminDashboard'   => null,
+            'isOwner'          => $isOwner,
+            'isManager'        => $isManager,
+            'isStaff'          => $isStaff,
+            'allCategories'    => $allCategories,
+            'categoryCounts'   => $categoryCounts,
             'totalReportCount' => $totalReportCount,
-            'categories' => $categories,
-            'starredReports' => $starredReports,
-            'recentReports' => $recentReports,
-            'favKeys' => $favKeys,
-            'audienceMap' => $audienceMap,
-            'isStaff' => $isStaff,
+            'categories'       => $categories,
+            'starredReports'   => $starredReports,
+            'recentReports'    => $recentReports,
+            'favKeys'          => $favKeys,
+            'audienceMap'      => $audienceMap,
             'showAnalyticsCharts' => $showAnalyticsCharts,
-            'analytics' => $analytics,
-            'categoriesList' => $categoriesList,
+            'analytics'        => $analytics,
+            'categoriesList'   => $categoriesList,
         ]);
     }
 }

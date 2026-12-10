@@ -124,9 +124,18 @@ class CompliancePrescriptionsReport extends BaseReportDefinition
         }
 
         $summary = [
-            'total_prescriptions' => count($rows),
-            'fully_dispensed' => $statusCounts[Prescription::STATUS_FULLY_DISPENSED] ?? 0,
-            'verified_pending' => $statusCounts[Prescription::STATUS_VERIFIED] ?? 0,
+            'total_prescriptions'   => count($rows),
+            'pending_verification'  => ($statusCounts[Prescription::STATUS_PENDING_VERIFICATION] ?? 0)
+                                     + ($statusCounts[Prescription::STATUS_REGISTERED] ?? 0),
+            'verified'              => $statusCounts[Prescription::STATUS_VERIFIED] ?? 0,
+            'partially_dispensed'   => $statusCounts[Prescription::STATUS_PARTIALLY_DISPENSED] ?? 0,
+            'fully_dispensed'       => $statusCounts[Prescription::STATUS_FULLY_DISPENSED] ?? 0,
+            'cancelled_or_other'    => max(0, count($rows)
+                - ($statusCounts[Prescription::STATUS_PENDING_VERIFICATION] ?? 0)
+                - ($statusCounts[Prescription::STATUS_REGISTERED] ?? 0)
+                - ($statusCounts[Prescription::STATUS_VERIFIED] ?? 0)
+                - ($statusCounts[Prescription::STATUS_PARTIALLY_DISPENSED] ?? 0)
+                - ($statusCounts[Prescription::STATUS_FULLY_DISPENSED] ?? 0)),
         ];
 
         return [

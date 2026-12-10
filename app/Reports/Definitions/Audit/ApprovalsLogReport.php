@@ -96,12 +96,26 @@ class ApprovalsLogReport extends BaseReportDefinition
             ];
         }
 
+        // Compute decision breakdown from the fetched collection
+        $approvedCount = $requests->where('status', 'approved')->count();
+        $rejectedCount = $requests->where('status', 'rejected')->count();
+        $pendingCount  = $requests->where('status', 'pending')->count();
+
+        // Average turnaround in hours for decided requests
+        $decidedRequests = $requests->filter(fn ($r) => $r->decided_at && $r->created_at);
+        $avgTurnaroundHrs = $decidedRequests->isNotEmpty()
+            ? round($decidedRequests->average(fn ($r) => $r->created_at->diffInMinutes($r->decided_at)) / 60, 1)
+            : null;
+
         return [
             'headers' => $this->headers($user),
             'rows' => $rows,
             'summary' => [
-                'total_requests' => count($requests),
-                'pending_count' => $requests->where('status', 'pending')->count(),
+                'total_requests'    => count($requests),
+                'pending_count'     => $pendingCount,
+                'approved_count'    => $approvedCount,
+                'rejected_count'    => $rejectedCount,
+                'avg_turnaround_hrs'=> $avgTurnaroundHrs !== null ? $avgTurnaroundHrs.' hrs' : '—',
             ],
             'row_count' => count($rows),
         ];

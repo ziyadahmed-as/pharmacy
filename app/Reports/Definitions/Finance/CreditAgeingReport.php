@@ -73,6 +73,10 @@ class CreditAgeingReport extends BaseReportDefinition
 
         $rows = [];
         $totalBalance = 0;
+        $bucket0_30   = 0;
+        $bucket31_60  = 0;
+        $bucket61_90  = 0;
+        $bucket90plus = 0;
 
         foreach ($accounts as $acc) {
             $bal = (int) ($acc->{$balCol} ?? 0);
@@ -81,10 +85,15 @@ class CreditAgeingReport extends BaseReportDefinition
 
             // Ageing bucket estimate based on days overdue
             $daysOverdue = $acc->days_overdue ?? 0;
-            $b0_30 = $daysOverdue <= 30 ? $bal : 0;
-            $b31_60 = ($daysOverdue > 30 && $daysOverdue <= 60) ? $bal : 0;
-            $b61_90 = ($daysOverdue > 60 && $daysOverdue <= 90) ? $bal : 0;
+            $b0_30   = $daysOverdue <= 30 ? $bal : 0;
+            $b31_60  = ($daysOverdue > 30 && $daysOverdue <= 60) ? $bal : 0;
+            $b61_90  = ($daysOverdue > 60 && $daysOverdue <= 90) ? $bal : 0;
             $b90plus = $daysOverdue > 90 ? $bal : 0;
+
+            $bucket0_30   += $b0_30;
+            $bucket31_60  += $b31_60;
+            $bucket61_90  += $b61_90;
+            $bucket90plus += $b90plus;
 
             $rows[] = [
                 $acc->customer?->name ?? 'Account #'.$acc->id,
@@ -102,8 +111,12 @@ class CreditAgeingReport extends BaseReportDefinition
             'headers' => $this->headers($user),
             'rows' => $rows,
             'summary' => [
-                'debtors_count' => count($accounts),
-                'total_outstanding' => $this->formatMoney($totalBalance),
+                'debtors_count'      => count($accounts),
+                'total_outstanding'  => $this->formatMoney($totalBalance),
+                'current_0_30_days'  => $this->formatMoney($bucket0_30),
+                'overdue_31_60_days' => $this->formatMoney($bucket31_60),
+                'overdue_61_90_days' => $this->formatMoney($bucket61_90),
+                'overdue_90_plus'    => $this->formatMoney($bucket90plus),
             ],
             'row_count' => count($rows),
         ];

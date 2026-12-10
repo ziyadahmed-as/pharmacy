@@ -92,9 +92,12 @@ class AuditVoidsReport extends BaseReportDefinition
             ];
         }
 
+        $avgVoidValue = count($rows) > 0 ? (int) round($totVoided / count($rows)) : 0;
+
         $summary = [
             'total_voided_sales' => count($rows),
             'total_voided_value' => $this->formatMoney($totVoided),
+            'avg_void_value'     => $this->formatMoney($avgVoidValue),
         ];
 
         return [

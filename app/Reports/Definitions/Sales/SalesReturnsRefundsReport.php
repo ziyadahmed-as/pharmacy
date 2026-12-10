@@ -97,9 +97,13 @@ class SalesReturnsRefundsReport extends BaseReportDefinition
             ];
         }
 
+        $count = count($rows);
+        $avgRefund = $count > 0 ? (int) round($totalRefund / $count) : 0;
+
         $summary = [
-            'total_refunds_count' => count($rows),
+            'total_refunds_count' => $count,
             'total_refund_amount' => $this->formatMoney($totalRefund),
+            'avg_refund_value'    => $this->formatMoney($avgRefund),
         ];
 
         return [

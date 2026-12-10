@@ -76,12 +76,19 @@ final class ReportsAnalyticsService
         $complianceStats = $this->computeComplianceAnalytics($utcStart, $utcEnd, $staffScopeUserId);
         $staffStats = (! $isStaffOnly) ? $this->computeStaffAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo, $isOwner || $canViewCost) : [];
 
+        // Role-specific KPI panels surfaced in the dashboard stat strip
+        $roleDashboard = $this->computeRoleDashboardKpis(
+            $viewer, $isOwner, $isManager, $isStaffOnly, $canViewCost,
+            $utcStart, $utcEnd, $salesStats, $inventoryStats, $financeStats, $complianceStats
+        );
+
         return [
             'period_from' => $dateFrom,
             'period_to' => $dateTo,
             'can_view_cost' => $canViewCost,
             'is_staff_only' => $isStaffOnly,
             'is_owner' => $isOwner,
+            'is_manager' => $isManager,
             'kpis' => [
                 'gross_sales' => $salesStats['gross_sales'],
                 'net_sales' => $salesStats['net_sales'],
@@ -98,11 +105,246 @@ final class ReportsAnalyticsService
                 'inventory_selling_value' => $inventoryStats['selling_value'],
                 'gross_profit' => $canViewCost ? $salesStats['gross_profit'] : null,
             ],
+            'role_dashboard' => $roleDashboard,
             'sales' => $salesStats,
             'inventory' => $inventoryStats,
             'finance' => $financeStats,
             'compliance' => $complianceStats,
             'staff' => $staffStats,
+        ];
+    }
+
+    /**
+     * Compute the role-specific KPI stat cards shown at the top of the reports dashboard.
+     * Each role receives a tailored set of operational KPIs relevant to their responsibilities.
+     * Staff never see purchase costs, gross profit, store-wide financials, or other users' data.
+     *
+     * @return array<string, mixed>
+     */
+    private function computeRoleDashboardKpis(
+        User $viewer,
+        bool $isOwner,
+        bool $isManager,
+        bool $isStaffOnly,
+        bool $canViewCost,
+        Carbon $utcStart,
+        Carbon $utcEnd,
+        array $salesStats,
+        array $inventoryStats,
+        array $financeStats,
+        array $complianceStats
+    ): array {
+        $tz = config('pms.timezone', 'Africa/Addis_Ababa');
+        $fmtMoney = fn (?int $v): string => number_format(($v ?? 0) / 100, 2).' ETB';
+        $today = Carbon::now($tz)->startOfDay()->utc();
+        $todayEnd = Carbon::now($tz)->endOfDay()->utc();
+
+        // ── OWNER: Executive overview ────────────────────────────────────────────
+        if ($isOwner) {
+            $pendingApprovals = Schema::hasTable('approval_requests')
+                ? (int) DB::table('approval_requests')->where('status', 'pending')->count()
+                : 0;
+            $openShifts = Schema::hasTable('shifts')
+                ? (int) DB::table('shifts')->where('status', 'open')->count()
+                : 0;
+            $operatingSurplus = $salesStats['net_sales'] - ($financeStats['expenses_total'] ?? 0);
+            $lowStockCount = $inventoryStats['status_counts']['low_stock'] ?? 0;
+            $outOfStockCount = $inventoryStats['status_counts']['out_of_stock'] ?? 0;
+
+            return [
+                'role' => 'owner',
+                'stats' => [
+                    ['key' => 'gross_sales',        'label' => 'Gross Sales',           'value' => $fmtMoney($salesStats['gross_sales']),                        'icon' => 'currency', 'color' => 'indigo'],
+                    ['key' => 'net_sales',           'label' => 'Net Sales',             'value' => $fmtMoney($salesStats['net_sales']),                          'icon' => 'chart',    'color' => 'teal'],
+                    ['key' => 'transactions',        'label' => 'Transactions',          'value' => number_format($salesStats['sales_count']),                    'icon' => 'receipt',  'color' => 'blue'],
+                    ['key' => 'total_products',      'label' => 'Products',              'value' => number_format($inventoryStats['total_products']),              'icon' => 'package',  'color' => 'slate'],
+                    ['key' => 'stock_units',         'label' => 'Sellable Units',        'value' => number_format($inventoryStats['total_sellable_units']),        'icon' => 'stack',    'color' => 'teal'],
+                    ['key' => 'inv_purchase_value',  'label' => 'Inventory Cost Value',  'value' => $fmtMoney($inventoryStats['purchase_value']),                  'icon' => 'currency', 'color' => 'amber'],
+                    ['key' => 'inv_selling_value',   'label' => 'Inventory Sell Value',  'value' => $fmtMoney($inventoryStats['selling_value']),                   'icon' => 'currency', 'color' => 'emerald'],
+                    ['key' => 'gross_profit',        'label' => 'Gross Profit',          'value' => $fmtMoney($salesStats['gross_profit']),                        'icon' => 'trending', 'color' => 'emerald'],
+                    ['key' => 'expenses',            'label' => 'Operating Expenses',    'value' => $fmtMoney($financeStats['expenses_total'] ?? 0),               'icon' => 'expense',  'color' => 'rose'],
+                    ['key' => 'surplus',             'label' => 'Operating Surplus',     'value' => $fmtMoney($operatingSurplus),                                 'icon' => 'trending', 'color' => $operatingSurplus >= 0 ? 'emerald' : 'rose'],
+                    ['key' => 'credit_outstanding',  'label' => 'Outstanding Credit',    'value' => $fmtMoney($financeStats['credit_outstanding'] ?? 0),          'icon' => 'credit',   'color' => 'amber'],
+                    ['key' => 'near_expiry',         'label' => 'Near-Expiry Products',  'value' => number_format($inventoryStats['near_expiry_products']),        'icon' => 'warning',  'color' => 'amber'],
+                    ['key' => 'expired',             'label' => 'Expired Stock (units)', 'value' => number_format($inventoryStats['expired_units']),               'icon' => 'danger',   'color' => 'rose'],
+                    ['key' => 'refunds',             'label' => 'Refunds & Returns',     'value' => $fmtMoney($salesStats['refunds_total']),                       'icon' => 'return',   'color' => 'rose'],
+                    ['key' => 'pending_approvals',   'label' => 'Pending Approvals',     'value' => number_format($pendingApprovals),                              'icon' => 'clock',    'color' => $pendingApprovals > 0 ? 'amber' : 'slate'],
+                    ['key' => 'open_shifts',         'label' => 'Open Shifts',           'value' => number_format($openShifts),                                   'icon' => 'shift',    'color' => 'blue'],
+                    ['key' => 'low_stock',           'label' => 'Low / Out of Stock',    'value' => number_format($lowStockCount + $outOfStockCount),              'icon' => 'alert',    'color' => ($lowStockCount + $outOfStockCount) > 0 ? 'amber' : 'slate'],
+                    ['key' => 'cdr',                 'label' => 'Controlled Drug Txns',  'value' => number_format($complianceStats['cdr_total']),                  'icon' => 'shield',   'color' => 'purple'],
+                ],
+            ];
+        }
+
+        // ── PHARMACY MANAGER: Operational overview ────────────────────────────────
+        if ($isManager) {
+            $pendingApprovals = Schema::hasTable('approval_requests')
+                ? (int) DB::table('approval_requests')->where('status', 'pending')->count()
+                : 0;
+            $pendingReceipts = Schema::hasTable('stock_receipts')
+                ? (int) DB::table('stock_receipts')->where('status', 'pending_confirmation')->count()
+                : 0;
+            $pendingRx = Schema::hasTable('prescriptions')
+                ? (int) DB::table('prescriptions')->where('status', 'pending_verification')->count()
+                : 0;
+            $openShifts = Schema::hasTable('shifts')
+                ? (int) DB::table('shifts')->where('status', 'open')->count()
+                : 0;
+            $lowStockCount = $inventoryStats['status_counts']['low_stock'] ?? 0;
+            $outOfStockCount = $inventoryStats['status_counts']['out_of_stock'] ?? 0;
+            $operatingSurplus = $salesStats['net_sales'] - ($financeStats['expenses_total'] ?? 0);
+
+            // Today's sales for the full store
+            $todaySales = Schema::hasTable('sales')
+                ? (int) DB::table('sales')->where('status', 'completed')->whereBetween('completed_at', [$today, $todayEnd])->sum('total')
+                : 0;
+            $todayTxCount = Schema::hasTable('sales')
+                ? (int) DB::table('sales')->where('status', 'completed')->whereBetween('completed_at', [$today, $todayEnd])->count()
+                : 0;
+
+            return [
+                'role' => 'manager',
+                'stats' => [
+                    ['key' => 'today_sales',        'label' => "Today's Sales",          'value' => $fmtMoney($todaySales),                                        'icon' => 'chart',    'color' => 'teal'],
+                    ['key' => 'today_tx',           'label' => "Today's Transactions",   'value' => number_format($todayTxCount),                                   'icon' => 'receipt',  'color' => 'blue'],
+                    ['key' => 'net_sales',          'label' => 'Period Net Sales',        'value' => $fmtMoney($salesStats['net_sales']),                            'icon' => 'currency', 'color' => 'indigo'],
+                    ['key' => 'total_products',     'label' => 'Total Products',          'value' => number_format($inventoryStats['total_products']),               'icon' => 'package',  'color' => 'slate'],
+                    ['key' => 'stock_units',        'label' => 'Available Stock Units',   'value' => number_format($inventoryStats['total_sellable_units']),         'icon' => 'stack',    'color' => 'teal'],
+                    ['key' => 'low_stock',          'label' => 'Low / Out of Stock',      'value' => number_format($lowStockCount + $outOfStockCount),               'icon' => 'alert',    'color' => ($lowStockCount + $outOfStockCount) > 0 ? 'amber' : 'slate'],
+                    ['key' => 'near_expiry',        'label' => 'Near-Expiry Products',    'value' => number_format($inventoryStats['near_expiry_products']),         'icon' => 'warning',  'color' => 'amber'],
+                    ['key' => 'expired',            'label' => 'Expired Stock (units)',   'value' => number_format($inventoryStats['expired_units']),                'icon' => 'danger',   'color' => 'rose'],
+                    ['key' => 'pending_receipts',   'label' => 'Pending Stock Receipts',  'value' => number_format($pendingReceipts),                                'icon' => 'package',  'color' => $pendingReceipts > 0 ? 'amber' : 'slate'],
+                    ['key' => 'pending_rx',         'label' => 'Pending Rx Verification', 'value' => number_format($pendingRx),                                     'icon' => 'rx',       'color' => $pendingRx > 0 ? 'amber' : 'slate'],
+                    ['key' => 'pending_approvals',  'label' => 'Pending Approvals',       'value' => number_format($pendingApprovals),                              'icon' => 'clock',    'color' => $pendingApprovals > 0 ? 'amber' : 'slate'],
+                    ['key' => 'refunds',            'label' => 'Refunds & Returns',       'value' => $fmtMoney($salesStats['refunds_total']),                       'icon' => 'return',   'color' => 'rose'],
+                    ['key' => 'expenses',           'label' => 'Operating Expenses',      'value' => $fmtMoney($financeStats['expenses_total'] ?? 0),               'icon' => 'expense',  'color' => 'rose'],
+                    ['key' => 'surplus',            'label' => 'Operating Surplus',       'value' => $fmtMoney($operatingSurplus),                                 'icon' => 'trending', 'color' => $operatingSurplus >= 0 ? 'emerald' : 'rose'],
+                    ['key' => 'credit_outstanding', 'label' => 'Customer Credit',         'value' => $fmtMoney($financeStats['credit_outstanding'] ?? 0),          'icon' => 'credit',   'color' => 'amber'],
+                    ['key' => 'open_shifts',        'label' => 'Open Shifts',             'value' => number_format($openShifts),                                   'icon' => 'shift',    'color' => 'blue'],
+                    ['key' => 'cdr',                'label' => 'Controlled Drug Txns',    'value' => number_format($complianceStats['cdr_total']),                  'icon' => 'shield',   'color' => 'purple'],
+                ],
+            ];
+        }
+
+        // ── PHARMACY STAFF: Personal activity only ───────────────────────────────
+        if ($isStaffOnly) {
+            $userId = (int) $viewer->id;
+
+            $myTodaySales = Schema::hasTable('sales')
+                ? (int) DB::table('sales')->where('status', 'completed')->where('user_id', $userId)->whereBetween('completed_at', [$today, $todayEnd])->sum('total')
+                : 0;
+            $myTodayTxCount = Schema::hasTable('sales')
+                ? (int) DB::table('sales')->where('status', 'completed')->where('user_id', $userId)->whereBetween('completed_at', [$today, $todayEnd])->count()
+                : 0;
+            $myTodayUnits = Schema::hasTable('sale_lines') && Schema::hasTable('sales')
+                ? (int) DB::table('sale_lines as sl')->join('sales as s', 's.id', '=', 'sl.sale_id')
+                    ->where('s.status', 'completed')->where('s.user_id', $userId)
+                    ->whereBetween('s.completed_at', [$today, $todayEnd])
+                    ->sum('sl.quantity')
+                : 0;
+            $myPeriodSales = $salesStats['net_sales']; // already scoped to this user
+            $myPeriodTxCount = $salesStats['sales_count'];
+            $myDispensed = $complianceStats['rx_status']['full'] ?? 0;
+            $myPendingRx = Schema::hasTable('prescriptions')
+                ? (int) DB::table('prescriptions')->where('status', 'pending_verification')
+                    ->where('created_by', $userId)->count()
+                : 0;
+
+            $activeShift = null;
+            if (Schema::hasTable('shifts')) {
+                $activeShift = DB::table('shifts')->where('user_id', $userId)->where('status', 'open')->first();
+            }
+
+            $myReturns = Schema::hasTable('sale_returns')
+                ? (int) DB::table('sale_returns')->where('status', 'completed')->where('user_id', $userId)
+                    ->whereBetween('completed_at', [$utcStart, $utcEnd])->count()
+                : 0;
+
+            return [
+                'role' => 'staff',
+                'stats' => [
+                    ['key' => 'my_today_sales',    'label' => 'My Sales Today',          'value' => $fmtMoney($myTodaySales),                                      'icon' => 'chart',    'color' => 'teal'],
+                    ['key' => 'my_today_tx',       'label' => 'My Transactions Today',   'value' => number_format($myTodayTxCount),                                 'icon' => 'receipt',  'color' => 'blue'],
+                    ['key' => 'my_today_units',    'label' => 'Units Sold Today',         'value' => number_format($myTodayUnits),                                   'icon' => 'stack',    'color' => 'teal'],
+                    ['key' => 'my_period_sales',   'label' => 'Period Net Sales',         'value' => $fmtMoney($myPeriodSales),                                      'icon' => 'currency', 'color' => 'indigo'],
+                    ['key' => 'my_period_tx',      'label' => 'Period Transactions',      'value' => number_format($myPeriodTxCount),                                'icon' => 'receipt',  'color' => 'slate'],
+                    ['key' => 'my_dispensed',      'label' => 'Prescriptions Dispensed', 'value' => number_format($myDispensed),                                    'icon' => 'rx',       'color' => 'purple'],
+                    ['key' => 'my_pending_rx',     'label' => 'Pending Rx Tasks',         'value' => number_format($myPendingRx),                                   'icon' => 'clock',    'color' => $myPendingRx > 0 ? 'amber' : 'slate'],
+                    ['key' => 'my_returns',        'label' => 'My Recorded Returns',      'value' => number_format($myReturns),                                     'icon' => 'return',   'color' => 'rose'],
+                    ['key' => 'shift_status',      'label' => 'Current Shift',            'value' => $activeShift ? 'Open (Till #'.$activeShift->till_id.')' : 'No Open Shift', 'icon' => 'shift', 'color' => $activeShift ? 'emerald' : 'slate'],
+                ],
+            ];
+        }
+
+        return ['role' => 'unknown', 'stats' => []];
+    }
+
+    /**
+     * Compute technical/security-only KPIs for the System Administrator.
+     * Zero business data: no sales, no inventory costs, no patient data, no prescriptions.
+     *
+     * @return array<string, mixed>
+     */
+    public function computeAdminDashboard(): array
+    {
+        $totalUsers = Schema::hasTable('users') ? (int) DB::table('users')->count() : 0;
+        $activeUsers = Schema::hasTable('users')
+            ? (int) DB::table('users')->where('account_status', 'active')->count()
+            : 0;
+        $deactivatedUsers = Schema::hasTable('users')
+            ? (int) DB::table('users')->where('account_status', 'inactive')->count()
+            : 0;
+        $pendingAccounts = Schema::hasTable('users')
+            ? (int) DB::table('users')->where('account_status', 'pending_approval')->count()
+            : 0;
+
+        $today = business_date();
+        $failedLogins = Schema::hasTable('audit_logs')
+            ? (int) DB::table('audit_logs')->where('action', 'auth.login.failed')->whereDate('created_at', $today)->count()
+            : 0;
+        $totalAuditToday = Schema::hasTable('audit_logs')
+            ? (int) DB::table('audit_logs')->whereDate('created_at', $today)->count()
+            : 0;
+        $totalAuditWeek = Schema::hasTable('audit_logs')
+            ? (int) DB::table('audit_logs')->where('created_at', '>=', now()->subDays(7))->count()
+            : 0;
+
+        $pendingApprovals = Schema::hasTable('approval_requests')
+            ? (int) DB::table('approval_requests')->where('status', 'pending')->count()
+            : 0;
+
+        $backupStatus = 'No data';
+        $lastBackupAt = null;
+        if (Schema::hasTable('backup_runs')) {
+            $lastBackup = DB::table('backup_runs')->orderByDesc('created_at')->first(['status', 'created_at']);
+            if ($lastBackup) {
+                $backupStatus = ucfirst((string) $lastBackup->status);
+                $lastBackupAt = Carbon::parse($lastBackup->created_at)->diffForHumans();
+            }
+        }
+
+        $recentAuditEvents = collect();
+        if (Schema::hasTable('audit_logs')) {
+            $recentAuditEvents = DB::table('audit_logs as a')
+                ->leftJoin('users as u', 'u.id', '=', 'a.user_id')
+                ->orderByDesc('a.id')
+                ->limit(10)
+                ->get(['a.action', 'a.created_at', 'u.name as user_name', 'u.username']);
+        }
+
+        return [
+            'stats' => [
+                ['key' => 'total_users',       'label' => 'Total Users',           'value' => number_format($totalUsers),     'icon' => 'users',   'color' => 'indigo'],
+                ['key' => 'active_users',      'label' => 'Active Accounts',       'value' => number_format($activeUsers),    'icon' => 'check',   'color' => 'emerald'],
+                ['key' => 'deactivated',       'label' => 'Deactivated Accounts',  'value' => number_format($deactivatedUsers), 'icon' => 'ban',   'color' => 'slate'],
+                ['key' => 'pending_accounts',  'label' => 'Pending Approvals',     'value' => number_format($pendingAccounts), 'icon' => 'clock',  'color' => $pendingAccounts > 0 ? 'amber' : 'slate'],
+                ['key' => 'failed_logins',     'label' => 'Failed Logins Today',   'value' => number_format($failedLogins),   'icon' => 'shield',  'color' => $failedLogins > 0 ? 'rose' : 'slate'],
+                ['key' => 'audit_today',       'label' => 'Audit Events Today',    'value' => number_format($totalAuditToday), 'icon' => 'log',    'color' => 'blue'],
+                ['key' => 'audit_week',        'label' => 'Audit Events (7 Days)', 'value' => number_format($totalAuditWeek), 'icon' => 'log',     'color' => 'blue'],
+                ['key' => 'pending_sys_approvals', 'label' => 'System Approvals',  'value' => number_format($pendingApprovals), 'icon' => 'clock', 'color' => $pendingApprovals > 0 ? 'amber' : 'slate'],
+                ['key' => 'backup_status',     'label' => 'Last Backup Status',    'value' => $backupStatus.($lastBackupAt ? ' ('.$lastBackupAt.')' : ''), 'icon' => 'backup', 'color' => $backupStatus === 'Completed' ? 'emerald' : ($backupStatus === 'Failed' ? 'rose' : 'slate')],
+            ],
+            'recent_events' => $recentAuditEvents,
         ];
     }
 

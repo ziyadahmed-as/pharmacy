@@ -108,9 +108,21 @@ class InventoryLedgerReport extends BaseReportDefinition
             ];
         }
 
+        // Compute type-level breakdown from the fetched collection
+        $receiptQty    = $movements->where('type', 'receipt')->sum('quantity');
+        $saleQty       = abs($movements->where('type', 'sale')->sum('quantity'));
+        $adjQty        = $movements->where('type', 'adjustment')->sum('quantity');
+        $returnQty     = $movements->where('type', 'return')->sum('quantity');
+        $disposalQty   = abs($movements->where('type', 'disposal')->sum('quantity'));
+
         $summary = [
-            'total_movements' => count($rows),
-            'net_quantity_change' => $netQuantity,
+            'total_movements'    => count($rows),
+            'net_quantity_change'=> $netQuantity,
+            'receipts_in'        => (int) $receiptQty,
+            'sales_out'          => (int) $saleQty,
+            'returns_in'         => (int) $returnQty,
+            'adjustments'        => (int) $adjQty,
+            'disposals_out'      => (int) $disposalQty,
         ];
 
         return [

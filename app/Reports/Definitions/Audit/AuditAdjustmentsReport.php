@@ -103,9 +103,16 @@ class AuditAdjustmentsReport extends BaseReportDefinition
             ];
         }
 
+        $approvedCount = $adjustments->where('status', 'approved')->count();
+        $pendingCount  = $adjustments->where('status', 'pending')->count();
+        $rejectedCount = $adjustments->where('status', 'rejected')->count();
+
         $summary = [
             'total_adjustment_requests' => count($rows),
-            'total_quantity_adjusted' => $totQuantity,
+            'total_quantity_adjusted'   => $totQuantity,
+            'approved'                  => $approvedCount,
+            'pending'                   => $pendingCount,
+            'rejected'                  => $rejectedCount,
         ];
 
         return [

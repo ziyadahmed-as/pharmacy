@@ -185,15 +185,18 @@ class SalesSummaryReport extends BaseReportDefinition
             $rows[] = $row;
         }
 
+        $avgTransaction = $totCount > 0 ? (int) round($totNet / $totCount) : 0;
+
         $summary = [
-            'total_transactions' => $totCount,
-            'total_gross_sales' => $this->formatMoney($totGross),
-            'total_refunds' => $this->formatMoney($totRefunds),
-            'total_net_sales' => $this->formatMoney($totNet),
+            'total_transactions'   => $totCount,
+            'total_gross_sales'    => $this->formatMoney($totGross),
+            'total_refunds'        => $this->formatMoney($totRefunds),
+            'total_net_sales'      => $this->formatMoney($totNet),
+            'avg_transaction_value'=> $this->formatMoney($avgTransaction),
         ];
 
         if ($canCost) {
-            $summary['total_cost'] = $this->formatMoney($totCost);
+            $summary['total_cost']         = $this->formatMoney($totCost);
             $summary['total_gross_profit'] = $this->formatMoney($totProfit);
         }
 
