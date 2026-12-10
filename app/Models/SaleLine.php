@@ -33,6 +33,7 @@ class SaleLine extends Model
         'product_id',
         'unit_id',
         'batch_id',
+        'prescription_line_id',
         'batch_no',           // Denormalised at time of sale
         'batch_expiry_date',  // Denormalised at time of sale
         'quantity',
@@ -73,6 +74,11 @@ class SaleLine extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(Batch::class);
+    }
+
+    public function prescriptionLine(): BelongsTo
+    {
+        return $this->belongsTo(PrescriptionLine::class);
     }
 
     public function returnLines(): HasMany

@@ -33,6 +33,12 @@ class PrescriptionLine extends Model
         'prescription_id',
         'product_id',
         'dose',
+        'frequency',
+        'route',
+        'duration',
+        'instructions',
+        'suggested_batch_no',
+        'suggested_expiry_date',
         'quantity_prescribed',
         'quantity_dispensed',
         'remaining_quantity',
@@ -50,6 +56,7 @@ class PrescriptionLine extends Model
             'refills_allowed' => 'integer',
             'refills_used' => 'integer',
             'next_refill_date' => 'date',
+            'suggested_expiry_date' => 'date',
         ];
     }
 
