@@ -503,19 +503,90 @@
         </div>
     </div>
 
-    {{-- Summary Cards if available --}}
+    {{-- =====================================================================
+         REPORT SUMMARY CARDS
+         Compact KPI strip sourced directly from $summary (populated by each
+         report's query() method). Labels are auto-formatted from the array key.
+         Financial values (cost, profit, valuation, margin) are only included
+         by report definitions when canViewCost() is true for the viewer, so
+         no additional gate is needed here — if the key is present it was
+         authorised at the backend.
+         ===================================================================== --}}
     @if (! empty($summary))
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            @foreach ($summary as $label => $val)
-                <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        {{ str_replace('_', ' ', $label) }}
-                    </p>
-                    <p class="mt-1 text-base font-bold font-mono text-slate-900 dark:text-slate-100">
-                        {{ $val }}
-                    </p>
+        @php
+            // Colour-hint map: keys that contain these substrings get a colour accent.
+            // Applied as a suffix match so e.g. "total_gross_profit" matches 'profit'.
+            $summaryColours = [
+                'profit'      => ['bg' => 'bg-emerald-50 dark:bg-emerald-950/40', 'label' => 'text-emerald-600 dark:text-emerald-400', 'value' => 'text-emerald-700 dark:text-emerald-300'],
+                'surplus'     => ['bg' => 'bg-emerald-50 dark:bg-emerald-950/40', 'label' => 'text-emerald-600 dark:text-emerald-400', 'value' => 'text-emerald-700 dark:text-emerald-300'],
+                'revenue'     => ['bg' => 'bg-indigo-50 dark:bg-indigo-950/40',   'label' => 'text-indigo-500 dark:text-indigo-400',   'value' => 'text-indigo-700 dark:text-indigo-300'],
+                'sales'       => ['bg' => 'bg-indigo-50 dark:bg-indigo-950/40',   'label' => 'text-indigo-500 dark:text-indigo-400',   'value' => 'text-indigo-700 dark:text-indigo-300'],
+                'net'         => ['bg' => 'bg-teal-50 dark:bg-teal-950/40',       'label' => 'text-teal-600 dark:text-teal-400',       'value' => 'text-teal-700 dark:text-teal-300'],
+                'refund'      => ['bg' => 'bg-rose-50 dark:bg-rose-950/40',       'label' => 'text-rose-500 dark:text-rose-400',       'value' => 'text-rose-700 dark:text-rose-300'],
+                'void'        => ['bg' => 'bg-rose-50 dark:bg-rose-950/40',       'label' => 'text-rose-500 dark:text-rose-400',       'value' => 'text-rose-700 dark:text-rose-300'],
+                'loss'        => ['bg' => 'bg-rose-50 dark:bg-rose-950/40',       'label' => 'text-rose-500 dark:text-rose-400',       'value' => 'text-rose-700 dark:text-rose-300'],
+                'expired'     => ['bg' => 'bg-rose-50 dark:bg-rose-950/40',       'label' => 'text-rose-500 dark:text-rose-400',       'value' => 'text-rose-700 dark:text-rose-300'],
+                'variance'    => ['bg' => 'bg-amber-50 dark:bg-amber-950/40',     'label' => 'text-amber-600 dark:text-amber-400',     'value' => 'text-amber-700 dark:text-amber-300'],
+                'overdue'     => ['bg' => 'bg-amber-50 dark:bg-amber-950/40',     'label' => 'text-amber-600 dark:text-amber-400',     'value' => 'text-amber-700 dark:text-amber-300'],
+                'pending'     => ['bg' => 'bg-amber-50 dark:bg-amber-950/40',     'label' => 'text-amber-600 dark:text-amber-400',     'value' => 'text-amber-700 dark:text-amber-300'],
+                'expiry'      => ['bg' => 'bg-amber-50 dark:bg-amber-950/40',     'label' => 'text-amber-600 dark:text-amber-400',     'value' => 'text-amber-700 dark:text-amber-300'],
+                'dispensed'   => ['bg' => 'bg-purple-50 dark:bg-purple-950/40',   'label' => 'text-purple-600 dark:text-purple-400',   'value' => 'text-purple-700 dark:text-purple-300'],
+                'controlled'  => ['bg' => 'bg-purple-50 dark:bg-purple-950/40',   'label' => 'text-purple-600 dark:text-purple-400',   'value' => 'text-purple-700 dark:text-purple-300'],
+                'cost'        => ['bg' => 'bg-orange-50 dark:bg-orange-950/40',   'label' => 'text-orange-600 dark:text-orange-400',   'value' => 'text-orange-700 dark:text-orange-300'],
+            ];
+            $defaultColour = ['bg' => 'bg-slate-50 dark:bg-slate-800/60', 'label' => 'text-slate-500 dark:text-slate-400', 'value' => 'text-slate-800 dark:text-slate-100'];
+
+            $resolveColour = function (string $rawKey) use ($summaryColours, $defaultColour): array {
+                $key = strtolower($rawKey);
+                foreach ($summaryColours as $needle => $colours) {
+                    if (str_contains($key, $needle)) {
+                        return $colours;
+                    }
+                }
+                return $defaultColour;
+            };
+
+            $humanLabel = fn (string $key): string => ucwords(str_replace('_', ' ', $key));
+
+            // Determine grid columns: up to 6 on large screens, 3 on medium, 2 on small
+            $cardCount = count($summary);
+            $gridCols = $cardCount <= 3
+                ? 'grid-cols-1 sm:grid-cols-3'
+                : ($cardCount <= 4
+                    ? 'grid-cols-2 sm:grid-cols-4'
+                    : ($cardCount <= 6
+                        ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6'
+                        : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6'));
+        @endphp
+
+        <div class="rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            {{-- Header strip --}}
+            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {{ $definition->name() }} — Summary
+                    </span>
+                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                        {{ $startDate }} to {{ $endDate }}
+                    </span>
                 </div>
-            @endforeach
+                <span class="text-[11px] text-slate-400 dark:text-slate-500">{{ $allRowsCount }} {{ $allRowsCount === 1 ? 'row' : 'rows' }}</span>
+            </div>
+
+            {{-- KPI cards grid --}}
+            <div class="grid {{ $gridCols }} divide-x divide-slate-100 dark:divide-slate-800">
+                @foreach ($summary as $key => $val)
+                    @php $c = $resolveColour($key); @endphp
+                    <div class="{{ $c['bg'] }} p-3.5 transition hover:brightness-95">
+                        <p class="text-[10px] font-semibold uppercase tracking-wider {{ $c['label'] }} leading-tight">
+                            {{ $humanLabel($key) }}
+                        </p>
+                        <p class="mt-1.5 text-sm font-bold font-mono leading-none {{ $c['value'] }}">
+                            {{ $val }}
+                        </p>
+                    </div>
+                @endforeach
+            </div>
         </div>
     @endif
 
