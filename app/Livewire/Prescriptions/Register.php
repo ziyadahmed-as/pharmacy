@@ -258,12 +258,11 @@ class Register extends Component
             ->limit(25)
             ->get(['id', 'brand', 'generic_name', 'strength', 'dosage_form', 'classification']);
 
-        $fefoResolver = app(FefoBatchResolver::class);
         $results = [];
 
         foreach ($candidates as $product) {
-            $eligibleBatches = $fefoResolver->getEligibleBatches($product);
-            $availableStock = (int) $eligibleBatches->sum('available_quantity');
+            $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
+            $availableStock = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
 
             if ($availableStock <= 0) {
                 continue;
@@ -304,9 +303,8 @@ class Register extends Component
             return;
         }
 
-        $fefoResolver = app(FefoBatchResolver::class);
-        $eligibleBatches = $fefoResolver->getEligibleBatches($product);
-        $availableStock = (int) $eligibleBatches->sum('available_quantity');
+        $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
+        $availableStock = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
 
         if ($availableStock <= 0) {
             $this->errorMessage = "Product \"{$product->brand}\" has no available eligible stock and cannot be prescribed.";
@@ -341,9 +339,8 @@ class Register extends Component
             return;
         }
 
-        $fefoResolver = app(FefoBatchResolver::class);
-        $eligibleBatches = $fefoResolver->getEligibleBatches($product);
-        $availableStock = (int) $eligibleBatches->sum('available_quantity');
+        $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
+        $availableStock = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
         $qty = max(0, (int) ($line['quantity'] ?? 0));
 
         $this->lines[$index]['available_stock'] = $availableStock;
@@ -374,7 +371,7 @@ class Register extends Component
         }
 
         $this->lines[$index]['stock_error'] = null;
-        $allocations = $fefoResolver->resolve($product, $qty);
+        $allocations = FefoBatchResolver::previewAllocations($product, $qty);
         $this->lines[$index]['fefo_allocations'] = array_map(fn (array $alloc) => [
             'batch_no' => $alloc['batch']->batch_no,
             'expiry_date' => $alloc['batch']->expiry_date?->toDateString(),

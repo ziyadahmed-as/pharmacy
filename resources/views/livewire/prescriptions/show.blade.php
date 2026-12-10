@@ -294,9 +294,11 @@
                 <thead class="bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-medium">
                     <tr>
                         <th class="px-6 py-3.5">{{ __('prescriptions.fields.product') }}</th>
-                        <th class="px-6 py-3.5">{{ __('prescriptions.fields.dose') }}</th>
+                        <th class="px-6 py-3.5">{{ __('prescriptions.fields.dose') }} &amp; Regimen</th>
+                        <th class="px-6 py-3.5">FEFO Batch / Expiry</th>
                         <th class="px-6 py-3.5 text-right">{{ __('prescriptions.fields.quantity_prescribed') }}</th>
                         <th class="px-6 py-3.5 text-right">{{ __('prescriptions.fields.quantity_dispensed') }}</th>
+                        <th class="px-6 py-3.5 text-right">Remaining</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
@@ -305,11 +307,32 @@
                             <td class="px-6 py-4">
                                 <span class="font-medium text-slate-900 dark:text-white">{{ $line->product->brand }}</span>
                                 <span class="text-slate-500 dark:text-slate-400 text-xs block">{{ $line->product->generic_name }} {{ $line->product->strength }}</span>
+                                @if(!empty($line->instructions))
+                                    <span class="text-xs text-teal-700 dark:text-teal-400 block mt-0.5">{{ $line->instructions }}</span>
+                                @endif
                             </td>
-                            <td class="px-6 py-4 text-slate-700 dark:text-slate-300">{{ $line->dose }}</td>
+                            <td class="px-6 py-4 text-slate-700 dark:text-slate-300 text-xs space-y-0.5">
+                                <div class="font-medium text-sm text-slate-800 dark:text-slate-200">{{ $line->dose }}</div>
+                                @if(!empty($line->frequency) || !empty($line->route) || !empty($line->duration))
+                                    <div class="text-slate-500 dark:text-slate-400">
+                                        {{ collect([$line->frequency, $line->route, $line->duration])->filter()->implode(' · ') }}
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 font-mono text-xs text-slate-600 dark:text-slate-400">
+                                @if(!empty($line->suggested_batch_no))
+                                    <div>{{ $line->suggested_batch_no }}</div>
+                                    <div class="text-[11px] text-slate-400">{{ $line->suggested_expiry_date?->format('Y-m-d') ?? '—' }}</div>
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td class="px-6 py-4 text-right font-mono text-slate-900 dark:text-white">{{ $line->quantity_prescribed }}</td>
                             <td class="px-6 py-4 text-right font-mono {{ $line->quantity_dispensed > 0 ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400' }}">
                                 {{ $line->quantity_dispensed }}
+                            </td>
+                            <td class="px-6 py-4 text-right font-mono font-semibold {{ $line->remainingQuantity() > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }}">
+                                {{ $line->remainingQuantity() }}
                             </td>
                         </tr>
                     @endforeach

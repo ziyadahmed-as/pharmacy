@@ -9,6 +9,7 @@ use App\Exceptions\PrescriptionNotDispensableException;
 use App\Exceptions\SellabilityException;
 use App\Models\CreditAccount;
 use App\Models\DailyClosing;
+use App\Models\DispensingEvent;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Prescription;
@@ -65,7 +66,9 @@ class CompleteSale
         ?int $prescriptionId = null,
         ?string $patientName = null,
         ?string $prescriberName = null,
-        ?int $customerId = null
+        ?int $customerId = null,
+        bool $allowPrescriptionOverride = false,
+        bool $syncPrescriptionLines = true,
     ): Sale {
         // 1. Authorisation: SA cannot process sales
         if ($user->isSystemAdmin()) {
@@ -93,7 +96,7 @@ class CompleteSale
 
         // 3. Atomically check idempotency and complete sale
         try {
-            return DB::transaction(function () use ($user, $shift, $items, $payments, $idempotencyKey, $prescriptionId, $patientName, $prescriberName, $customerId) {
+            return DB::transaction(function () use ($user, $shift, $items, $payments, $idempotencyKey, $prescriptionId, $patientName, $prescriberName, $customerId, $allowPrescriptionOverride, $syncPrescriptionLines) {
                 // Lock shift row
                 $lockedShift = Shift::where('id', $shift->id)->lockForUpdate()->first();
                 if (! $lockedShift || ! $lockedShift->isOpen()) {
@@ -113,8 +116,9 @@ class CompleteSale
 
                 // STEP 3: Prescription verification inside action
                 $prescription = null;
+                $prescriptionLineUsage = [];
                 if ($prescriptionId !== null) {
-                    $prescription = Prescription::lockForUpdate()->with('lines.product')->find($prescriptionId);
+                    $prescription = Prescription::lockForUpdate()->with(['lines.product', 'customer'])->find($prescriptionId);
                     if (! $prescription) {
                         throw new PrescriptionNotDispensableException(__('prescriptions.prescription_not_found'));
                     }
@@ -131,29 +135,37 @@ class CompleteSale
                         throw new PrescriptionNotDispensableException(__('prescriptions.dispense_refused_licence'));
                     }
 
+                    $customerId ??= $prescription->customer_id;
+                    $patientName ??= $prescription->customer?->name;
+                    $prescriberName ??= $prescription->prescriber_name;
+
                     foreach ($items as $item) {
                         $product = Product::findOrFail($item['product_id']);
-                        $needsRx = in_array($product->classification, ['rx', 'controlled'], true) || (bool) $product->prescription_required;
-                        if (! $needsRx) {
-                            continue;
-                        }
-
                         $pLine = $prescription->lines->firstWhere('product_id', $product->id);
+                        $needsRx = in_array($product->classification, ['rx', 'controlled'], true) || (bool) $product->prescription_required;
+
                         if (! $pLine) {
-                            throw new PrescriptionNotDispensableException(__('prescriptions.product_not_in_prescription', ['product' => $product->brand]));
+                            if ($needsRx) {
+                                throw new PrescriptionNotDispensableException(__('prescriptions.product_not_in_prescription', ['product' => $product->brand]));
+                            }
+
+                            continue;
                         }
 
                         $unit = ! empty($item['unit_id']) ? ProductUnit::find($item['unit_id']) : null;
                         $factor = $unit ? $unit->factor : 1;
                         $quantityInBaseUnits = max(1, (int) $item['quantity']) * $factor;
+                        $alreadyPlanned = $prescriptionLineUsage[$pLine->id] ?? 0;
                         $remaining = $pLine->remainingQuantity();
 
-                        if ($quantityInBaseUnits > $remaining && empty($item['override_reason'])) {
+                        if (($alreadyPlanned + $quantityInBaseUnits) > $remaining && ! ($allowPrescriptionOverride && ! empty($item['override_reason']))) {
                             throw new PrescriptionNotDispensableException(__('prescriptions.quantity_exceeds_prescribed', [
-                                'requested' => $quantityInBaseUnits,
+                                'requested' => $alreadyPlanned + $quantityInBaseUnits,
                                 'remaining' => $remaining,
                             ]));
                         }
+
+                        $prescriptionLineUsage[$pLine->id] = $alreadyPlanned + $quantityInBaseUnits;
                     }
                 }
 
@@ -231,11 +243,14 @@ class CompleteSale
                             $allocatedSubtotal += $allocSubtotal;
                         }
 
+                        $matchedPLine = $prescription?->lines->firstWhere('product_id', $product->id);
+
                         $plannedLines[] = [
                             'product_id' => $product->id,
                             'unit_id' => $unit?->id,
                             'batch_id' => $alloc['batch']->id,
                             'batch' => $alloc['batch'],
+                            'prescription_line_id' => $matchedPLine?->id,
                             'quantity' => $allocQty,
                             'unit_price' => $unitPriceSantim,
                             'subtotal' => $allocSubtotal,
@@ -308,20 +323,22 @@ class CompleteSale
 
                 // 8. Create Sale Lines and post stock movements
                 $saleLineCols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('sale_lines'));
+                $hasDispensingEvents = \Illuminate\Support\Facades\Schema::hasTable('dispensing_events');
                 foreach ($plannedLines as $lineData) {
                     SaleLine::create(array_intersect_key([
-                        'sale_id'            => $sale->id,
-                        'product_id'         => $lineData['product_id'],
-                        'unit_id'            => $lineData['unit_id'],
-                        'batch_id'           => $lineData['batch_id'],
-                        'batch_no'           => $lineData['batch']->batch_no,
-                        'batch_expiry_date'  => $lineData['batch']->expiry_date,
-                        'quantity'           => $lineData['quantity'],
-                        'unit_price'         => $lineData['unit_price'],
-                        'unit_cost'          => $lineData['batch']->unit_cost,
-                        'subtotal'           => $lineData['subtotal'],
-                        'is_fefo_override'   => $lineData['is_fefo_override'],
-                        'override_reason'    => $lineData['override_reason'],
+                        'sale_id'              => $sale->id,
+                        'product_id'           => $lineData['product_id'],
+                        'unit_id'              => $lineData['unit_id'],
+                        'batch_id'             => $lineData['batch_id'],
+                        'prescription_line_id' => $lineData['prescription_line_id'] ?? null,
+                        'batch_no'             => $lineData['batch']->batch_no,
+                        'batch_expiry_date'    => $lineData['batch']->expiry_date,
+                        'quantity'             => $lineData['quantity'],
+                        'unit_price'           => $lineData['unit_price'],
+                        'unit_cost'            => $lineData['batch']->unit_cost,
+                        'subtotal'             => $lineData['subtotal'],
+                        'is_fefo_override'     => $lineData['is_fefo_override'],
+                        'override_reason'      => $lineData['override_reason'],
                     ], $saleLineCols));
 
                     // Post stock movement deduction (BR-04)
@@ -339,7 +356,7 @@ class CompleteSale
                         prescriberName: $prescriberName
                     );
 
-                    if ($prescription) {
+                    if ($prescription && $syncPrescriptionLines) {
                         $pLine = $prescription->lines->firstWhere('product_id', $lineData['product_id']);
                         if ($pLine) {
                             $dispensed = (int) $lineData['quantity'];
@@ -348,18 +365,35 @@ class CompleteSale
                                 $pLine->remaining_quantity = max(0, (int) $pLine->remaining_quantity - $dispensed);
                             }
                             $pLine->save();
+
+                            if ($hasDispensingEvents) {
+                                DispensingEvent::create([
+                                    'prescription_line_id' => $pLine->id,
+                                    'batch_id' => $lineData['batch_id'],
+                                    'quantity' => $dispensed,
+                                    'user_id' => $user->id,
+                                    'sale_id' => $sale->id,
+                                    'dispensed_at' => now(),
+                                ]);
+                            }
                         }
                     }
                 }
 
-                if ($prescription) {
+                if ($prescription && $syncPrescriptionLines) {
                     $prescription->refresh();
                     $allDone = $prescription->lines->every(fn ($l) => $l->remainingQuantity() <= 0);
-                    $prescription->update([
-                        'status' => $allDone
-                            ? Prescription::STATUS_FULLY_DISPENSED
-                            : Prescription::STATUS_PARTIALLY_DISPENSED,
-                    ]);
+                    $targetStatus = $allDone
+                        ? Prescription::STATUS_FULLY_DISPENSED
+                        : Prescription::STATUS_PARTIALLY_DISPENSED;
+
+                    if ($prescription->status !== $targetStatus) {
+                        $prescription->transitionStatus(
+                            $targetStatus,
+                            $user,
+                            "Dispensed via POS sale {$receiptNo}"
+                        );
+                    }
                 }
 
                 // 9. Record Payments

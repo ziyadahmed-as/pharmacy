@@ -206,6 +206,8 @@ class DispensePrescriptionLine
                 payments: $payments,
                 idempotencyKey: $idempotencyKey,
                 prescriptionId: $prescription->id,
+                allowPrescriptionOverride: true,
+                syncPrescriptionLines: false,
             );
 
             // Create dispensing event

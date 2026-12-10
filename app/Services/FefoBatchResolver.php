@@ -70,6 +70,59 @@ class FefoBatchResolver
     }
 
     /**
+     * Resolve available sellable quantity for a single batch across SSOT and batch_stocks schemas.
+     */
+    public static function batchAvailableQuantity(Batch $batch): int
+    {
+        return (int) ($batch->quantity_on_hand ?? (
+            $batch->relationLoaded('stocks')
+                ? $batch->stocks->where('status', 'sellable')->sum('quantity')
+                : $batch->stocks()->where('status', 'sellable')->sum('quantity')
+        ));
+    }
+
+    /**
+     * Total eligible sellable quantity across all non-expired, non-quarantined, non-recalled batches.
+     */
+    public static function getAvailableStock(Product $product): int
+    {
+        return self::getEligibleBatches($product)
+            ->sum(fn (Batch $b) => self::batchAvailableQuantity($b));
+    }
+
+    /**
+     * Preview FEFO batch allocations without executing a sale (no SellabilityGuard side-effects).
+     *
+     * @return array<int, array{batch: Batch, quantity: int}>
+     */
+    public static function previewAllocations(Product $product, int $requestedQuantity): array
+    {
+        $eligibleBatches = self::getEligibleBatches($product);
+        $allocations = [];
+        $remainingNeeded = max(0, $requestedQuantity);
+
+        foreach ($eligibleBatches as $batch) {
+            if ($remainingNeeded <= 0) {
+                break;
+            }
+
+            $batchSellable = self::batchAvailableQuantity($batch);
+            if ($batchSellable <= 0) {
+                continue;
+            }
+
+            $take = min($remainingNeeded, $batchSellable);
+            $allocations[] = [
+                'batch' => $batch,
+                'quantity' => $take,
+            ];
+            $remainingNeeded -= $take;
+        }
+
+        return $allocations;
+    }
+
+    /**
      * Resolve batch allocations for a given requested quantity in base units.
      * Splits across multiple batches if necessary under FEFO.
      * If an override batch is chosen, requires a non-empty reason and audits the override.

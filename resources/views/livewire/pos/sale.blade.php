@@ -466,12 +466,18 @@
 
         {{-- RIGHT COLUMN: Payment Panel & Checkout (4 cols) --}}
         <div class="lg:col-span-4 space-y-4">
-            {{-- Prescription Verification Panel (Rx / Controlled / Prescription-Required items) --}}
-            @if ($cartRequiresPrescription)
-                <div class="rounded-2xl border {{ $selectedPrescriptionId ? 'border-emerald-300 bg-emerald-50/70' : 'border-amber-300 bg-amber-50/80' }} p-4 shadow-sm space-y-2.5">
+            {{-- Prescription Verification & Dispensing Panel --}}
+            @if ($cartRequiresPrescription || $dispensablePrescriptions->isNotEmpty() || $selectedPrescriptionId)
+                <div class="rounded-2xl border {{ $selectedPrescriptionId ? 'border-emerald-300 bg-emerald-50/70' : ($cartRequiresPrescription ? 'border-amber-300 bg-amber-50/80' : 'border-slate-200 bg-white') }} p-4 shadow-sm space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider {{ $selectedPrescriptionId ? 'text-emerald-800' : 'text-amber-900' }}">
-                            {{ $selectedPrescriptionId ? 'Prescription Verified' : 'Prescription Required' }}
+                        <span class="text-xs font-bold uppercase tracking-wider {{ $selectedPrescriptionId ? 'text-emerald-800' : ($cartRequiresPrescription ? 'text-amber-900' : 'text-slate-600') }}">
+                            @if($selectedPrescriptionId)
+                                Prescription Linked
+                            @elseif($cartRequiresPrescription)
+                                Prescription Required
+                            @else
+                                Dispense Approved Prescription
+                            @endif
                         </span>
                         <a href="{{ route('prescriptions.create') }}" target="_blank" class="text-xs font-semibold text-teal-700 hover:text-teal-900 underline">
                             + {{ __('nav.prescriptions') }}
@@ -481,10 +487,36 @@
                         <option value="">&mdash; {{ __('common.none') }} &mdash;</option>
                         @foreach ($dispensablePrescriptions as $rx)
                             <option value="{{ $rx->id }}">
-                                {{ $rx->reference ?? ('RX-' . $rx->id) }} &mdash; {{ $rx->patient_name }} ({{ $rx->lines->map(fn($l) => ($l->product?->brand ?? 'Item') . ' x' . $l->remainingQuantity())->implode(', ') }})
+                                {{ $rx->prescription_number }} &mdash; {{ $rx->customer?->name ?? 'Patient' }} ({{ $rx->lines->map(fn($l) => ($l->product?->brand ?? 'Item') . ' x' . $l->remainingQuantity() . ' rem')->implode(', ') }})
                             </option>
                         @endforeach
                     </select>
+                    @if($selectedPrescription)
+                        <div class="rounded-xl bg-white/90 border border-emerald-200 p-2.5 text-[11px] space-y-1.5">
+                            <div class="flex items-center justify-between text-slate-700">
+                                <span>Patient: <strong class="text-slate-900">{{ $selectedPrescription->customer?->name }}</strong></span>
+                                <span class="font-mono text-emerald-700">{{ $selectedPrescription->statusLabel() }}</span>
+                            </div>
+                            <div class="text-slate-600">Prescriber: {{ $selectedPrescription->prescriber_name }} ({{ $selectedPrescription->prescriber_registration_no }})</div>
+                            <div class="space-y-1 pt-1 border-t border-slate-100">
+                                @foreach($selectedPrescription->lines as $rxLine)
+                                    <div class="flex items-center justify-between text-slate-700">
+                                        <span class="truncate">{{ $rxLine->product?->brand }}</span>
+                                        <span class="font-mono shrink-0">
+                                            {{ $rxLine->quantity_dispensed }}/{{ $rxLine->quantity_prescribed }} ({{ $rxLine->remainingQuantity() }} rem)
+                                        </span>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <button
+                                type="button"
+                                wire:click="loadSelectedPrescriptionItems"
+                                class="w-full mt-1 py-1.5 px-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold transition text-[11px]"
+                            >
+                                Load Remaining Rx Items into Cart
+                            </button>
+                        </div>
+                    @endif
                 </div>
             @endif
 

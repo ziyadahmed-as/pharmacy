@@ -214,7 +214,9 @@ class DispenseControlledDrug
                 idempotencyKey: $idempotencyKey,
                 prescriptionId: $prescription->id,
                 patientName: $patientName,
-                prescriberName: $prescriberName
+                prescriberName: $prescriberName,
+                allowPrescriptionOverride: true,
+                syncPrescriptionLines: false,
             );
 
             // Create dispensing event

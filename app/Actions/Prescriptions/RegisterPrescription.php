@@ -182,8 +182,8 @@ class RegisterPrescription
                 : null;
 
             if ($requireStock) {
-                $eligibleBatches = $fefoResolver->getEligibleBatches($product);
-                $availableStock = (int) $eligibleBatches->sum('available_quantity');
+                $eligibleBatches = $fefoResolver::getEligibleBatches($product);
+                $availableStock = $eligibleBatches->sum(fn ($b) => $fefoResolver::batchAvailableQuantity($b));
 
                 if ($availableStock <= 0) {
                     throw new InvalidArgumentException("Product \"{$product->brand}\" has no available eligible stock.");
@@ -195,7 +195,7 @@ class RegisterPrescription
                     );
                 }
 
-                $allocations = $fefoResolver->resolve($product, $qty);
+                $allocations = $fefoResolver::previewAllocations($product, $qty);
                 $primaryBatch = $allocations[0]['batch'] ?? $eligibleBatches->first();
                 if ($primaryBatch) {
                     $suggestedBatchNo = $primaryBatch->batch_no;

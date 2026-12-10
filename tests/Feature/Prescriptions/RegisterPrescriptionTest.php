@@ -6,6 +6,8 @@ use App\Livewire\Prescriptions\Index as PrescriptionIndex;
 use App\Livewire\Prescriptions\Register as PrescriptionRegister;
 use App\Livewire\Prescriptions\Show as PrescriptionShow;
 use App\Models\AuditLog;
+use App\Models\Batch;
+use App\Models\BatchStock;
 use App\Models\Prescription;
 use App\Models\Product;
 use App\Services\SettingsRepository;
@@ -261,6 +263,15 @@ it('system admin cannot register prescriptions', function () {
 it('Livewire Register component successfully registers prescription', function () {
     $staff = ps();
     $product = createPrescriptionEligibleProduct('rx');
+    $batch = Batch::create([
+        'product_id' => $product->id,
+        'batch_no' => 'B-REG-1',
+        'expiry_date' => now()->addMonths(6)->toDateString(),
+        'unit_cost' => 100,
+        'quantity_on_hand' => 100,
+        'status' => Batch::STATUS_SELLABLE,
+    ]);
+    BatchStock::create(['batch_id' => $batch->id, 'quantity' => 100, 'status' => 'sellable']);
 
     Livewire::actingAs($staff)
         ->test(PrescriptionRegister::class)
@@ -309,6 +320,15 @@ it('supports private scan upload during registration (Step 5)', function () {
     Storage::fake('private');
     $staff = ps();
     $product = createPrescriptionEligibleProduct('rx');
+    $batch = Batch::create([
+        'product_id' => $product->id,
+        'batch_no' => 'B-SCAN-1',
+        'expiry_date' => now()->addMonths(6)->toDateString(),
+        'unit_cost' => 100,
+        'quantity_on_hand' => 100,
+        'status' => Batch::STATUS_SELLABLE,
+    ]);
+    BatchStock::create(['batch_id' => $batch->id, 'quantity' => 100, 'status' => 'sellable']);
 
     $file = UploadedFile::fake()->create('prescription.pdf', 500, 'application/pdf');
 

@@ -460,6 +460,94 @@ class Sale extends Component
         $this->recalculatePayments();
     }
 
+    public function updatedSelectedPrescriptionId(mixed $value): void
+    {
+        $this->errorMessage = null;
+        $rxId = (int) $value;
+        if ($rxId <= 0) {
+            $this->selectedPrescriptionId = null;
+
+            return;
+        }
+
+        $prescription = \App\Models\Prescription::with(['customer', 'lines.product'])->find($rxId);
+        if (! $prescription || ! $prescription->isDispensable()) {
+            $this->selectedPrescriptionId = null;
+
+            return;
+        }
+
+        if ($prescription->customer_id) {
+            $this->selectedCustomerId = $prescription->customer_id;
+        }
+
+        if (empty($this->cart)) {
+            $this->loadPrescriptionLines($prescription);
+        }
+    }
+
+    public function loadSelectedPrescriptionItems(): void
+    {
+        if (! $this->selectedPrescriptionId) {
+            return;
+        }
+
+        $prescription = \App\Models\Prescription::with(['customer', 'lines.product'])->find((int) $this->selectedPrescriptionId);
+        if (! $prescription || ! $prescription->isDispensable()) {
+            return;
+        }
+
+        if ($prescription->customer_id) {
+            $this->selectedCustomerId = $prescription->customer_id;
+        }
+
+        $this->loadPrescriptionLines($prescription);
+    }
+
+    private function loadPrescriptionLines(\App\Models\Prescription $prescription): void
+    {
+        foreach ($prescription->lines as $pLine) {
+            $remaining = $pLine->remainingQuantity();
+            if ($remaining <= 0 || ! $pLine->product || ! $pLine->product->is_active) {
+                continue;
+            }
+
+            $product = $pLine->product;
+            $alreadyInCartQty = collect($this->cart)
+                ->where('product_id', $product->id)
+                ->sum('quantity');
+
+            if ($alreadyInCartQty >= $remaining) {
+                continue;
+            }
+
+            $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
+            $availableStock = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
+            if ($availableStock <= 0) {
+                $this->warningMessage = "Prescribed product \"{$product->brand}\" currently has no eligible sellable stock.";
+
+                continue;
+            }
+
+            $qtyToLoad = min($remaining - $alreadyInCartQty, $availableStock);
+            $beforeCount = count($this->cart);
+            $this->addProduct($product->id);
+
+            // Set loaded quantity to min(remaining, available) on the cart line
+            foreach ($this->cart as $idx => $item) {
+                if ($item['product_id'] === $product->id && $item['unit_id'] === null && ! $item['is_fefo_override']) {
+                    $newQty = min($remaining, $alreadyInCartQty + $qtyToLoad);
+                    $this->cart[$idx]['quantity'] = max(1, $newQty);
+                    $this->cart[$idx]['subtotal'] = $this->cart[$idx]['quantity'] * $this->cart[$idx]['unit_price'];
+                    $this->cart[$idx]['max_prescribed_qty'] = $remaining;
+                    break;
+                }
+            }
+        }
+
+        $this->recalculatePayments();
+    }
+
     /**
      * Change quantity for a cart line.
      */
@@ -887,13 +975,20 @@ class Sale extends Component
         $cartRequiresPrescription = collect($this->cart)->contains(
             fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true) || ! empty($l['prescription_required'])
         );
-        $dispensablePrescriptions = ($cartRequiresPrescription && \Illuminate\Support\Facades\Schema::hasTable('prescriptions'))
+        $hasPrescriptionTable = \Illuminate\Support\Facades\Schema::hasTable('prescriptions');
+        $dispensablePrescriptions = $hasPrescriptionTable
             ? \App\Models\Prescription::whereIn('status', [\App\Models\Prescription::STATUS_VERIFIED, \App\Models\Prescription::STATUS_PARTIALLY_DISPENSED])
-                ->with(['lines.product'])
+                ->with(['customer', 'lines.product'])
                 ->latest('id')
                 ->limit(30)
                 ->get()
+                ->filter(fn ($rx) => $rx->lines->some(fn ($l) => $l->remainingQuantity() > 0))
+                ->values()
             : collect();
+
+        $selectedPrescription = $this->selectedPrescriptionId && $hasPrescriptionTable
+            ? \App\Models\Prescription::with(['customer', 'lines.product'])->find((int) $this->selectedPrescriptionId)
+            : null;
 
         return view('livewire.pos.sale', [
             'currentShift' => $currentShift,
@@ -908,6 +1003,7 @@ class Sale extends Component
             'expiryWindows' => $expiryWindows,
             'cartRequiresPrescription' => $cartRequiresPrescription,
             'dispensablePrescriptions' => $dispensablePrescriptions,
+            'selectedPrescription' => $selectedPrescription,
         ]);
     }
 }
