@@ -2,15 +2,18 @@
 
 namespace App\Livewire\Prescriptions;
 
+use App\Actions\Customers\SaveCustomer;
 use App\Actions\Prescriptions\RegisterPrescription;
 use App\Enums\Role;
 use App\Models\Customer;
 use App\Models\Prescriber;
 use App\Models\Product;
 use App\Services\AuditLogger;
+use App\Services\FefoBatchResolver;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Livewire\Attributes\Layout;
@@ -51,6 +54,10 @@ class Register extends Component
     public string $prescriptionDate = '';
 
     // Patient section
+    public string $patientSearch = '';
+
+    public array $patientSearchResults = [];
+
     public string $patientPhone = '';
 
     public string $patientName = '';
@@ -59,7 +66,16 @@ class Register extends Component
 
     public ?string $customerFoundName = null;
 
-    /** @var array<int, array{temp_id: string, product_id: int|null, product_label: string, dose: string, quantity: int, search: string, results: array}> */
+    // Quick add patient modal
+    public bool $showQuickAddPatientModal = false;
+
+    public string $quickPatientName = '';
+
+    public string $quickPatientPhone = '';
+
+    public string $quickPatientAddress = '';
+
+    /** @var array<int, array<string, mixed>> */
     public array $lines = [];
 
     public mixed $scan = null;
@@ -184,8 +200,18 @@ class Register extends Component
             'temp_id' => Str::uuid()->toString(),
             'product_id' => null,
             'product_label' => '',
+            'classification' => null,
+            'available_stock' => 0,
+            'batch_no' => null,
+            'expiry_date' => null,
+            'fefo_allocations' => [],
+            'stock_error' => null,
             'dose' => '',
+            'frequency' => '',
+            'route' => '',
+            'duration' => '',
             'quantity' => 1,
+            'instructions' => '',
             'search' => '',
             'results' => [],
         ];
@@ -198,9 +224,18 @@ class Register extends Component
         }
     }
 
+    public function updatedLines(mixed $value, string $key): void
+    {
+        if (preg_match('/^(\d+)\.search$/', $key, $matches)) {
+            $this->searchProduct((int) $matches[1]);
+        } elseif (preg_match('/^(\d+)\.quantity$/', $key, $matches)) {
+            $this->refreshLineFefo((int) $matches[1]);
+        }
+    }
+
     public function searchProduct(int $index): void
     {
-        $search = trim($this->lines[$index]['search'] ?? '');
+        $search = trim((string) ($this->lines[$index]['search'] ?? ''));
 
         if (strlen($search) < 2) {
             $this->lines[$index]['results'] = [];
@@ -208,58 +243,275 @@ class Register extends Component
             return;
         }
 
-        $results = Product::query()
+        $hasProductCode = Schema::hasColumn('products', 'product_code');
+
+        $candidates = Product::query()
             ->where('is_active', true)
             ->whereIn('classification', ['rx', 'controlled'])
-            ->where(function ($q) use ($search) {
+            ->where(function ($q) use ($search, $hasProductCode) {
                 $q->where('brand', 'like', "%{$search}%")
                     ->orWhere('generic_name', 'like', "%{$search}%");
+                if ($hasProductCode) {
+                    $q->orWhere('product_code', 'like', "%{$search}%");
+                }
             })
-            ->limit(8)
-            ->get(['id', 'brand', 'generic_name', 'strength', 'dosage_form', 'classification'])
-            ->map(fn (Product $p) => [
-                'id' => $p->id,
-                'brand' => $p->brand,
-                'generic_name' => $p->generic_name,
-                'strength' => $p->strength,
-                'dosage_form' => $p->dosage_form,
-            ])
-            ->all();
+            ->limit(25)
+            ->get(['id', 'brand', 'generic_name', 'strength', 'dosage_form', 'classification']);
+
+        $fefoResolver = app(FefoBatchResolver::class);
+        $results = [];
+
+        foreach ($candidates as $product) {
+            $eligibleBatches = $fefoResolver->getEligibleBatches($product);
+            $availableStock = (int) $eligibleBatches->sum('available_quantity');
+
+            if ($availableStock <= 0) {
+                continue;
+            }
+
+            $nearestBatch = $eligibleBatches->first();
+            $label = trim($product->brand.' '.($product->strength ?? '').' ('.$product->generic_name.')');
+
+            $results[] = [
+                'id' => $product->id,
+                'brand' => $product->brand,
+                'generic_name' => $product->generic_name,
+                'strength' => $product->strength,
+                'dosage_form' => $product->dosage_form,
+                'classification' => $product->classification,
+                'available_stock' => $availableStock,
+                'batch_no' => $nearestBatch?->batch_no,
+                'expiry_date' => $nearestBatch?->expiry_date?->toDateString(),
+                'label' => $label,
+            ];
+
+            if (count($results) >= 10) {
+                break;
+            }
+        }
 
         $this->lines[$index]['results'] = $results;
     }
 
-    public function selectProduct(int $index, int $productId, string $label): void
+    public function selectProduct(int $index, int $productId, ?string $label = null): void
     {
-        $this->lines[$index]['product_id'] = $productId;
-        $this->lines[$index]['product_label'] = $label;
-        $this->lines[$index]['search'] = $label;
+        $this->errorMessage = null;
+        $product = Product::query()->where('is_active', true)->find($productId);
+
+        if (! $product) {
+            $this->errorMessage = __('prescriptions.product_not_found');
+
+            return;
+        }
+
+        $fefoResolver = app(FefoBatchResolver::class);
+        $eligibleBatches = $fefoResolver->getEligibleBatches($product);
+        $availableStock = (int) $eligibleBatches->sum('available_quantity');
+
+        if ($availableStock <= 0) {
+            $this->errorMessage = "Product \"{$product->brand}\" has no available eligible stock and cannot be prescribed.";
+
+            return;
+        }
+
+        $resolvedLabel = $label ?: trim($product->brand.' '.($product->strength ?? '').' ('.$product->generic_name.')');
+
+        $this->lines[$index]['product_id'] = $product->id;
+        $this->lines[$index]['product_label'] = $resolvedLabel;
+        $this->lines[$index]['classification'] = $product->classification;
+        $this->lines[$index]['search'] = $resolvedLabel;
         $this->lines[$index]['results'] = [];
+
+        if (empty($this->lines[$index]['route']) && Schema::hasTable('routes_of_administration') && Schema::hasColumn('products', 'route_of_administration_id')) {
+            $this->lines[$index]['route'] = (string) ($product->routeOfAdministration?->name ?? '');
+        }
+
+        $this->refreshLineFefo($index);
+    }
+
+    public function refreshLineFefo(int $index): void
+    {
+        $line = $this->lines[$index] ?? null;
+        if (! $line || empty($line['product_id'])) {
+            return;
+        }
+
+        $product = Product::find((int) $line['product_id']);
+        if (! $product) {
+            return;
+        }
+
+        $fefoResolver = app(FefoBatchResolver::class);
+        $eligibleBatches = $fefoResolver->getEligibleBatches($product);
+        $availableStock = (int) $eligibleBatches->sum('available_quantity');
+        $qty = max(0, (int) ($line['quantity'] ?? 0));
+
+        $this->lines[$index]['available_stock'] = $availableStock;
+
+        $nearestBatch = $eligibleBatches->first();
+        $this->lines[$index]['batch_no'] = $nearestBatch?->batch_no;
+        $this->lines[$index]['expiry_date'] = $nearestBatch?->expiry_date?->toDateString();
+
+        if ($availableStock <= 0) {
+            $this->lines[$index]['stock_error'] = 'No eligible sellable stock available.';
+            $this->lines[$index]['fefo_allocations'] = [];
+
+            return;
+        }
+
+        if ($qty <= 0) {
+            $this->lines[$index]['stock_error'] = 'Quantity must be at least 1.';
+            $this->lines[$index]['fefo_allocations'] = [];
+
+            return;
+        }
+
+        if ($qty > $availableStock) {
+            $this->lines[$index]['stock_error'] = "Requested quantity ({$qty}) exceeds available stock ({$availableStock}).";
+            $this->lines[$index]['fefo_allocations'] = [];
+
+            return;
+        }
+
+        $this->lines[$index]['stock_error'] = null;
+        $allocations = $fefoResolver->resolve($product, $qty);
+        $this->lines[$index]['fefo_allocations'] = array_map(fn (array $alloc) => [
+            'batch_no' => $alloc['batch']->batch_no,
+            'expiry_date' => $alloc['batch']->expiry_date?->toDateString(),
+            'quantity' => $alloc['quantity'],
+        ], $allocations);
+
+        if (! empty($allocations[0]['batch'])) {
+            $this->lines[$index]['batch_no'] = $allocations[0]['batch']->batch_no;
+            $this->lines[$index]['expiry_date'] = $allocations[0]['batch']->expiry_date?->toDateString();
+        }
+    }
+
+    public function updatedPatientSearch(): void
+    {
+        $term = trim($this->patientSearch);
+        if (strlen($term) < 1) {
+            $this->patientSearchResults = [];
+
+            return;
+        }
+
+        $this->patientSearchResults = Customer::query()
+            ->where(function ($q) use ($term) {
+                $q->where('name', 'like', "%{$term}%")
+                    ->orWhere('phone', 'like', "%{$term}%");
+            })
+            ->orderBy('name')
+            ->limit(8)
+            ->get(['id', 'name', 'phone'])
+            ->toArray();
+    }
+
+    public function selectPatient(int $id): void
+    {
+        $customer = Customer::find($id);
+        if (! $customer) {
+            return;
+        }
+
+        $this->customerId = $customer->id;
+        $this->customerFoundName = $customer->name;
+        $this->patientName = $customer->name;
+        $this->patientPhone = (string) $customer->phone;
+        $this->patientSearch = "{$customer->name} ({$customer->phone})";
+        $this->patientSearchResults = [];
+    }
+
+    public function clearPatient(): void
+    {
+        $this->customerId = null;
+        $this->customerFoundName = null;
+        $this->patientName = '';
+        $this->patientPhone = '';
+        $this->patientSearch = '';
+        $this->patientSearchResults = [];
+    }
+
+    public function openQuickAddPatient(): void
+    {
+        $user = Auth::user();
+        if (! $user || $user->hasRole(Role::SystemAdmin) || ! $user->hasPermission('customers.manage')) {
+            $this->errorMessage = __('customers.unauthorized_to_manage');
+
+            return;
+        }
+
+        $this->reset(['quickPatientName', 'quickPatientPhone', 'quickPatientAddress']);
+        if (trim($this->patientName) !== '') {
+            $this->quickPatientName = trim($this->patientName);
+        } elseif (trim($this->patientSearch) !== '' && ! preg_match('/^\+?[0-9\s\-]{5,}$/', trim($this->patientSearch))) {
+            $this->quickPatientName = trim($this->patientSearch);
+        }
+        if (trim($this->patientPhone) !== '') {
+            $this->quickPatientPhone = trim($this->patientPhone);
+        }
+        $this->resetErrorBag();
+        $this->showQuickAddPatientModal = true;
+    }
+
+    public function saveQuickAddPatient(): void
+    {
+        $user = Auth::user();
+        if (! $user) {
+            abort(403);
+        }
+
+        $this->validate([
+            'quickPatientName' => ['required', 'string', 'max:255'],
+            'quickPatientPhone' => ['required', 'string', 'max:32'],
+            'quickPatientAddress' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $customer = app(SaveCustomer::class)->execute($user, [
+                'name' => trim($this->quickPatientName),
+                'phone' => trim($this->quickPatientPhone),
+                'address' => trim($this->quickPatientAddress) !== '' ? trim($this->quickPatientAddress) : null,
+            ]);
+
+            $this->selectPatient($customer->id);
+            $this->showQuickAddPatientModal = false;
+        } catch (AuthorizationException|InvalidArgumentException $e) {
+            $this->addError('quickPatientPhone', $e->getMessage());
+        }
     }
 
     public function lookupPatient(): void
     {
         $phone = trim($this->patientPhone);
-        if ($phone === '') {
+        $name = trim($this->patientName);
+
+        if ($phone === '' && $name === '') {
             $this->customerFoundName = null;
             $this->customerId = null;
 
             return;
         }
 
-        $customer = Customer::where('phone', $phone)->first();
+        $customer = null;
+        if ($phone !== '') {
+            $customer = Customer::where('phone', $phone)->first();
+        } elseif ($name !== '') {
+            $customer = Customer::where('name', 'like', "%{$name}%")->first();
+        }
 
         if ($customer) {
             $this->customerId = $customer->id;
             $this->customerFoundName = $customer->name;
             $this->patientName = $customer->name;
+            $this->patientPhone = (string) $customer->phone;
         } else {
             $this->customerId = null;
             $this->customerFoundName = null;
         }
     }
 
-    public function save(): void
+    public function save(bool $asDraft = false): void
     {
         $this->errorMessage = null;
 
@@ -277,6 +529,12 @@ class Register extends Component
             $lines[] = [
                 'product_id' => (int) $line['product_id'],
                 'dose' => $line['dose'],
+                'frequency' => $line['frequency'] ?? null,
+                'route' => $line['route'] ?? null,
+                'duration' => $line['duration'] ?? null,
+                'instructions' => $line['instructions'] ?? null,
+                'suggested_batch_no' => $line['batch_no'] ?? null,
+                'suggested_expiry_date' => $line['expiry_date'] ?? null,
                 'quantity' => (int) $line['quantity'],
             ];
         }
@@ -309,9 +567,16 @@ class Register extends Component
                 $lines,
                 $scanPath,
                 $this->prescriberId,
+                requireStock: true,
+                saveAsDraft: $asDraft,
             );
 
-            session()->flash('success', __('prescriptions.prescription_registered_successfully'));
+            session()->flash(
+                'success',
+                $asDraft
+                    ? 'Prescription saved as draft.'
+                    : __('prescriptions.prescription_registered_successfully')
+            );
             $this->redirect(route('prescriptions.show', $prescription), navigate: true);
         } catch (AuthorizationException|InvalidArgumentException|RuntimeException $e) {
             $this->errorMessage = $e->getMessage();
@@ -320,6 +585,12 @@ class Register extends Component
 
     public function render(): View
     {
-        return view('livewire.prescriptions.register');
+        $user = Auth::user();
+
+        return view('livewire.prescriptions.register', [
+            'canRegisterPatient' => $user !== null
+                && ! $user->hasRole(Role::SystemAdmin)
+                && $user->hasPermission('customers.manage'),
+        ]);
     }
 }

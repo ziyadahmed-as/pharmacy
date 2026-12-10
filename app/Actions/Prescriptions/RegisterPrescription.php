@@ -11,10 +11,12 @@ use App\Models\User;
 use App\Services\ActingRole;
 use App\Services\AuditLogger;
 use App\Services\DocumentSequence;
+use App\Services\FefoBatchResolver;
 use App\Services\SettingsRepository;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -34,7 +36,7 @@ class RegisterPrescription
 
     /**
      * @param  array{name?: string, phone?: string, customer_id?: int|null}  $patientData
-     * @param  array<int, array{product_id: int, dose: string, quantity: int}>  $lines
+     * @param  array<int, array{product_id: int, dose: string, quantity: int, frequency?: string|null, route?: string|null, duration?: string|null, instructions?: string|null, suggested_batch_no?: string|null, suggested_expiry_date?: string|null, refills_allowed?: int, refills?: int}>  $lines
      *
      * @throws AuthorizationException
      * @throws InvalidArgumentException
@@ -49,6 +51,8 @@ class RegisterPrescription
         array $lines,
         ?string $scanPath = null,
         ?int $prescriberId = null,
+        bool $requireStock = false,
+        bool $saveAsDraft = false,
     ): Prescription {
         // 1. Authorisation
         if (! $user->hasPermission('prescriptions.register')) {
@@ -126,12 +130,17 @@ class RegisterPrescription
             ]));
         }
 
-        // 5. Validate product lines (only Rx and controlled)
+        // 5. Validate product lines (only Rx and controlled; active + stock-checked when required)
+        $fefoResolver = app(FefoBatchResolver::class);
         $validatedLines = [];
         foreach ($lines as $line) {
             $product = Product::find($line['product_id'] ?? null);
             if (! $product) {
                 throw new InvalidArgumentException(__('prescriptions.product_not_found'));
+            }
+
+            if ($requireStock && ! $product->is_active) {
+                throw new InvalidArgumentException("Product \"{$product->brand}\" is inactive and cannot be prescribed.");
             }
 
             if (! in_array($product->classification, ['rx', 'controlled'], true)) {
@@ -152,9 +161,62 @@ class RegisterPrescription
                 throw new InvalidArgumentException(__('prescriptions.quantity_must_be_positive'));
             }
 
+            $frequency = isset($line['frequency']) && trim((string) $line['frequency']) !== ''
+                ? trim((string) $line['frequency'])
+                : null;
+            $route = isset($line['route']) && trim((string) $line['route']) !== ''
+                ? trim((string) $line['route'])
+                : null;
+            $duration = isset($line['duration']) && trim((string) $line['duration']) !== ''
+                ? trim((string) $line['duration'])
+                : null;
+            $instructions = isset($line['instructions']) && trim((string) $line['instructions']) !== ''
+                ? trim((string) $line['instructions'])
+                : null;
+
+            $suggestedBatchNo = isset($line['suggested_batch_no']) && trim((string) $line['suggested_batch_no']) !== ''
+                ? trim((string) $line['suggested_batch_no'])
+                : null;
+            $suggestedExpiryDate = isset($line['suggested_expiry_date']) && trim((string) $line['suggested_expiry_date']) !== ''
+                ? trim((string) $line['suggested_expiry_date'])
+                : null;
+
+            if ($requireStock) {
+                $eligibleBatches = $fefoResolver->getEligibleBatches($product);
+                $availableStock = (int) $eligibleBatches->sum('available_quantity');
+
+                if ($availableStock <= 0) {
+                    throw new InvalidArgumentException("Product \"{$product->brand}\" has no available eligible stock.");
+                }
+
+                if ($qty > $availableStock) {
+                    throw new InvalidArgumentException(
+                        "Prescribed quantity ({$qty}) for \"{$product->brand}\" exceeds available eligible stock ({$availableStock})."
+                    );
+                }
+
+                $allocations = $fefoResolver->resolve($product, $qty);
+                $primaryBatch = $allocations[0]['batch'] ?? $eligibleBatches->first();
+                if ($primaryBatch) {
+                    $suggestedBatchNo = $primaryBatch->batch_no;
+                    $suggestedExpiryDate = $primaryBatch->expiry_date?->toDateString();
+                }
+            }
+
             $refillsAllowed = max(0, (int) ($line['refills_allowed'] ?? $line['refills'] ?? 0));
 
-            $validatedLines[] = compact('product', 'dose', 'qty', 'refillsAllowed');
+            $validatedLines[] = compact(
+                'product',
+                'dose',
+                'frequency',
+                'route',
+                'duration',
+                'instructions',
+                'suggestedBatchNo',
+                'suggestedExpiryDate',
+                'qty',
+                'refillsAllowed'
+            );
         }
 
         // Controlled prescriptions need a prescriber with a licence number
@@ -168,7 +230,7 @@ class RegisterPrescription
             }
         }
 
-        return DB::transaction(function () use ($user, $prescriberId, $prescriberName, $prescriberRegNo, $parsedDate, $patientData, $validatedLines, $scanPath) {
+        return DB::transaction(function () use ($user, $prescriberId, $prescriberName, $prescriberRegNo, $parsedDate, $patientData, $validatedLines, $scanPath, $saveAsDraft) {
             // 6. Resolve or create customer (A1)
             $customer = $this->resolveCustomer($user, $patientData);
 
@@ -189,30 +251,41 @@ class RegisterPrescription
             ]);
 
             // 9. Add lines
+            $lineColumns = array_flip(Schema::getColumnListing('prescription_lines'));
             foreach ($validatedLines as $line) {
-                $prescription->lines()->create([
+                $linePayload = array_intersect_key([
                     'product_id' => $line['product']->id,
                     'dose' => $line['dose'],
+                    'frequency' => $line['frequency'],
+                    'route' => $line['route'],
+                    'duration' => $line['duration'],
+                    'instructions' => $line['instructions'],
+                    'suggested_batch_no' => $line['suggestedBatchNo'],
+                    'suggested_expiry_date' => $line['suggestedExpiryDate'],
                     'quantity_prescribed' => $line['qty'],
                     'quantity_dispensed' => 0,
                     'remaining_quantity' => $line['qty'],
                     'refills_allowed' => $line['refillsAllowed'],
                     'refills_used' => 0,
                     'next_refill_date' => null,
-                ]);
+                ], $lineColumns);
+
+                $prescription->lines()->create($linePayload);
             }
 
-            // 10. Log initial status (registered → pending_verification)
+            // 10. Log initial status (registered / draft -> pending_verification unless saved as draft)
             $prescription->statusHistory()->create([
                 'from_status' => null,
                 'to_status' => Prescription::STATUS_REGISTERED,
                 'user_id' => $user->id,
                 'role_used' => ActingRole::for($user)?->value,
-                'notes' => 'Prescription registered',
+                'notes' => $saveAsDraft ? 'Prescription saved as draft' : 'Prescription registered',
             ]);
 
-            // 11. Transition to pending verification
-            $prescription->transitionStatus(Prescription::STATUS_PENDING_VERIFICATION, $user, 'Awaiting clinical verification');
+            // 11. Transition to pending verification unless saved as draft
+            if (! $saveAsDraft) {
+                $prescription->transitionStatus(Prescription::STATUS_PENDING_VERIFICATION, $user, 'Awaiting clinical verification');
+            }
 
             // 12. Audit log
             AuditLogger::record(
