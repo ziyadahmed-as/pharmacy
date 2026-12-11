@@ -29,11 +29,11 @@ return [
     'status_rejected' => 'Rejected',
 
     'count_sheet' => 'Count Sheet',
-    'cost_hidden_from_staff' => 'Cost values are hidden for counting staff.',
+    'cost_hidden_from_staff' => 'Buying price values are hidden for counting staff.',
     'system_qty' => 'System Qty',
     'counted_qty' => 'Counted Qty',
     'variance' => 'Variance',
-    'variance_value' => 'Variance Value',
+    'variance_value' => 'Buying Value Impact',
     'recount' => 'Recount',
     'recount_required' => 'Recount Required',
     'recount_done' => 'Recount Done',

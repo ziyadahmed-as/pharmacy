@@ -29,11 +29,11 @@ return [
     'status_rejected' => 'ተከልክሏል',
 
     'count_sheet' => 'የቆጠራ ሰሌዳ',
-    'cost_hidden_from_staff' => 'የዋጋ መረጃ ለቆጣሪ ሠራተኞች ተደብቋል።',
+    'cost_hidden_from_staff' => 'የግዢ ዋጋ ለቆጣሪ ሠራተኞች ተደብቋል።',
     'system_qty' => 'የሥርዓት መጠን',
     'counted_qty' => 'የተቆጠረ መጠን',
     'variance' => 'ልዩነት',
-    'variance_value' => 'የልዩነት ዋጋ',
+    'variance_value' => 'የግዢ ዋጋ ተፅዕኖ',
     'recount' => 'ዳግም ቆጠራ',
     'recount_required' => 'ዳግም ቆጠራ ያስፈልጋል',
     'recount_done' => 'ዳግም ቆጠራ ተጠናቅቋል',

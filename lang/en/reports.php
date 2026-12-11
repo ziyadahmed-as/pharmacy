@@ -134,8 +134,8 @@ return [
     'col_location' => 'Location',
     'col_status' => 'Status',
     'col_quantity' => 'Quantity',
-    'col_unit_cost' => 'Unit Cost (ETB)',
-    'col_valuation' => 'Valuation (ETB)',
+    'col_unit_cost' => 'Buying Price (ETB)',
+    'col_valuation' => 'Total Buying Value (ETB)',
     'col_on_hand' => 'On Hand',
     'col_reorder_level' => 'Reorder Level',
     'col_suggested_reorder_qty' => 'Suggested Reorder Qty',
@@ -246,7 +246,7 @@ return [
     'approvals_log_name' => 'Approvals Log & Turnaround',
     'approvals_log_desc' => 'Audit log of dual-control requests: who approved what, decisions, and turnaround duration.',
     'stock_valuation_name' => 'Stock Valuation',
-    'stock_valuation_desc' => 'Total value of sellable stock on hand at retail selling price and purchase cost.',
+    'stock_valuation_desc' => 'Total value of sellable stock on hand at retail selling price and buying price.',
     'stocktake_variance_name' => 'Stocktake Variance',
     'stocktake_variance_desc' => 'Discrepancies between expected system inventory and physical stock counts.',
     'roster_vs_attendance_name' => 'Roster vs Attendance',
@@ -290,7 +290,7 @@ return [
     'col_stock_on_hand' => 'Stock on Hand',
     'col_velocity' => 'Movement Velocity',
     'col_selling_price' => 'Retail Value',
-    'col_cost_value' => 'Cost Value (COGS)',
+    'col_cost_value' => 'Buying Value (ETB)',
     'col_potential_profit' => 'Potential Margin',
     'col_expected_qty' => 'Expected Qty',
     'col_counted_qty' => 'Counted Qty',
@@ -334,4 +334,47 @@ return [
     'staff_performance_name' => 'Staff Profit, Working Time & Products',
     'staff_performance_desc' => 'Per-staff rostered and worked shift hours, units sold, top selling product, and Owner gross profit',
     'col_top_product' => 'Top Selling Product',
+
+    // ── 15 Consolidated Report Names & Descriptions ───────────────────────────
+    // Sales & Revenue (4 reports)
+    'sales_revenue_analysis_name' => 'Sales Summary & Revenue Analysis',
+    'sales_revenue_analysis_desc' => 'Gross sales, net sales, payment method breakdown, revenue trends, and customer purchase history.',
+    'product_category_sales_name' => 'Product & Category Sales Performance',
+    'product_category_sales_desc' => 'Products sold, quantities, revenue, gross margins, category rankings, and staff sales performance.',
+    'batch_fefo_traceability_name' => 'Batch Sales & FEFO Traceability',
+    'batch_fefo_traceability_desc' => 'Batch-level sales breakdown with buying prices, gross profit, FEFO allocation history, and manual override details.',
+    'returns_refunds_voids_name' => 'Returns, Refunds & Voided Sales',
+    'returns_refunds_voids_desc' => 'Customer returns, refund amounts, voided transactions, authorization details, reasons, and responsible users.',
+
+    // Inventory & Stock (4 reports)
+    'inventory_stock_valuation_name' => 'Inventory Overview & Stock Valuation',
+    'inventory_stock_valuation_desc' => 'Current stock on hand by batch, buying price, inventory valuation at cost and selling price.',
+    'stock_alerts_expiry_name' => 'Stock Alerts & Expiry Management',
+    'stock_alerts_expiry_desc' => 'Low-stock and out-of-stock items, near-expiry batches, expired and quarantined inventory.',
+    'stock_movements_adjustments_name' => 'Stock Movements, Adjustments & Traceability',
+    'stock_movements_adjustments_desc' => 'Complete stock movement ledger, product velocity analysis, and stock adjustment approvals.',
+    'stocktake_disposals_name' => 'Stocktake, Disposals & Supplier Returns',
+    'stocktake_disposals_desc' => 'Physical stocktake variances, disposal write-offs, supplier returns, and destruction documentation.',
+
+    // Finance (2 reports)
+    'cash_payments_reconciliation_name' => 'Cash, Payments & Shift Reconciliation',
+    'cash_payments_reconciliation_desc' => 'Cash shift summaries, expected vs counted cash, variances, and daily closing history.',
+    'expenses_profit_credit_name' => 'Expenses, Profit & Credit Receivables',
+    'expenses_profit_credit_desc' => 'Operating expenses by category, outstanding credit receivables ageing, and selling price change history.',
+
+    // Compliance & Regulatory (2 reports)
+    'prescription_dispensing_name' => 'Prescription & Dispensing Compliance',
+    'prescription_dispensing_desc' => 'Prescription records, verification status, dispensing history, and dispensing activity by staff.',
+    'controlled_drugs_recalls_name' => 'Controlled Drugs, Recalls & Disposal Compliance',
+    'controlled_drugs_recalls_desc' => 'Controlled drug register entries, second-person verification, recalled batches, and quarantine actions.',
+
+    // Audit & Governance (2 reports)
+    'user_activity_security_name' => 'User Activity & Security Audit',
+    'user_activity_security_desc' => 'Login and authentication events, user activity history, security events, and sensitive action records.',
+    'approvals_governance_audit_name' => 'Approvals, Governance & Audit Log',
+    'approvals_governance_audit_desc' => 'Maker-checker approval decisions, turnaround times, and dual-control governance records.',
+
+    // Staff & Performance (1 report)
+    'staff_performance_productivity_name' => 'Staff Performance & Productivity',
+    'staff_performance_productivity_desc' => 'Sales, transactions, units sold, dispensing activity, shift hours, and individual staff performance summaries.',
 ];

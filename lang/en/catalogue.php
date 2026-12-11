@@ -130,6 +130,7 @@ return [
     'price_effective_from' => 'Effective From',
     'price_change_reason' => 'Reason for price change',
     'price_change_reason_placeholder' => 'e.g. Supplier price adjustment, new cost agreement',
+    'pricing_only_ow_pm' => 'Only Owner and Pharmacy Manager may set the selling price — leave blank to keep the current price.',
     'classification_changed_notice' => 'You are changing the classification of this product. This change is audited.',
     'classification_confirm_checkbox' => 'I confirm this classification change has been reviewed and approved by the pharmacist in charge.',
     // UC-04 Receive Stock
@@ -144,7 +145,7 @@ return [
     'mfg_date' => 'Mfg Date',
     'expiry_date' => 'Expiry Date',
     'quantity' => 'Quantity',
-    'unit_cost' => 'Unit Cost',
+    'unit_cost' => 'Buying Price',
     'condition_flag' => 'Condition / Flag',
     'flag_ok' => 'OK (Standard)',
     'flag_short' => 'Short Delivery',
@@ -189,7 +190,7 @@ return [
     'filter_quarantine' => 'In Quarantine',
     'sellable_stock' => 'Sellable Stock',
     'quarantine_stock' => 'Quarantine',
-    'valuation' => 'Valuation',
+    'valuation' => 'Total Buying Value',
     'batches_for_product' => 'Active Batches for :brand',
     'batches_count' => 'batch(es)',
     'location' => 'Location',
@@ -242,6 +243,7 @@ return [
     'action_return_supplier' => 'Return to Supplier',
     'alert_msg_critical' => ':brand stock is CRITICAL at :current units (below minimum of :min). Immediate reorder recommended.',
     'alert_msg_low' => ':brand stock is LOW at :current units (at or below reorder level of :reorder).',
+    'alert_msg_low_qty' => ':brand stock is LOW — only :current unit(s) remaining (below minimum threshold of :threshold). Please reorder.',
     'alert_msg_expired' => ':brand batch :batch expired on :date. Sale blocked; quarantine required.',
     'alert_msg_near_expiry' => ':brand batch :batch has :days day(s) remaining (threshold: :window days). Action required.',
     'no_preferred_supplier' => 'No preferred supplier set',
@@ -457,7 +459,7 @@ return [
     'qty_remaining'                => 'Qty Remaining',
     'qty_sold'                     => 'Qty Sold',
     'days_left'                    => 'Days Left',
-    'stock_value'                  => 'Stock Value (Cost)',
+    'stock_value'                  => 'Total Buying Value',
     'filter_sellable'              => 'Sellable',
     'filter_expiring_30'           => 'Expiring in 30 days',
     'filter_expiring_60'           => 'Expiring in 60 days',
@@ -469,7 +471,7 @@ return [
     'card_expired_quarantine'      => 'Expired / Quarantine',
     'card_low_stock'               => 'Low Stock',
     'card_sold_today'              => 'Sold Today (units)',
-    'card_total_stock_value'       => 'Total Stock Value',
+    'card_total_stock_value'       => 'Total Buying Value',
     'sold_from'                    => 'Sold From',
     'sold_to'                      => 'Sold To',
     'controlled'                   => 'Controlled',
@@ -734,15 +736,15 @@ return [
     'supplier_placeholder'            => 'e.g. EPSS, Medtech Ethiopia, local distributor',
 
     // Line fields
-    'total_cost'                      => 'Total Cost',
+    'total_cost'                      => 'Total Buying Cost',
     'line_notes'                      => 'Line Notes',
     'line_notes_placeholder'          => 'e.g. Cold-chain confirmed, partial delivery',
     'location_default'                => 'Default / Main Store',
     'override_shelf_life_reason'      => 'Override Reason',
 
     // Purchase summary
-    'total_purchase_cost'             => 'Total Purchase Cost',
-    'total_purchase_cost_note'        => 'Sum of all line quantities × unit costs. Actual stock balance updates after confirmation.',
+    'total_purchase_cost'             => 'Total Buying Cost',
+    'total_purchase_cost_note'        => 'Sum of all line quantities × buying prices. Actual stock balance updates after confirmation.',
 
     // ── Product Management FEFO & Left Quantity View ────────────────────────
     'left_qty'                        => 'Left Qty',
