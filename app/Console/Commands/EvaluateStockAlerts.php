@@ -44,9 +44,8 @@ class EvaluateStockAlerts extends Command
 
         $productQuery->chunk(100, function ($products) use (&$createdAlerts) {
             foreach ($products as $product) {
-                if ($product->reorder_level === null && $product->min_level === null) {
-                    continue;
-                }
+                // --- Read stock quantity (dual-schema: batches.quantity_on_hand OR batch_stocks) ---
+                $hasBatchStocks = \Illuminate\Support\Facades\Schema::hasTable('batch_stocks');
 
                 $sellableStock = (int) DB::table('batches')
                     ->where('product_id', $product->id)
@@ -54,8 +53,71 @@ class EvaluateStockAlerts extends Command
                     ->where('status', \App\Models\Batch::STATUS_SELLABLE)
                     ->sum('quantity_on_hand');
 
-                $minLevel = $product->min_level;
+                // Fallback to batch_stocks when quantity_on_hand is 0 but physical rows exist
+                if ($sellableStock === 0 && $hasBatchStocks) {
+                    $sellableStock = (int) DB::table('batch_stocks as bs')
+                        ->join('batches as b', 'b.id', '=', 'bs.batch_id')
+                        ->where('b.product_id', $product->id)
+                        ->where('b.expiry_date', '>', now()->toDateString())
+                        ->where('bs.status', 'sellable')
+                        ->sum('bs.quantity');
+                }
+
+                $minLevel     = $product->min_level;
                 $reorderLevel = $product->reorder_level;
+
+                // --- Decide which alert type applies ---
+
+                if ($minLevel === null && $reorderLevel === null) {
+                    // ── Global minimum-quantity threshold (no per-product thresholds set) ─
+                    // Raise a low_stock warning whenever sellable units fall to 10 or below.
+                    // The threshold is configurable; 10 is the system default.
+                    $globalThreshold = (int) setting('inventory.global_low_qty_threshold', 10);
+
+                    if ($sellableStock <= $globalThreshold) {
+                        $dedupe = "low-qty-product-{$product->id}";
+                        $alert  = StockAlert::firstOrCreate(
+                            ['dedupe_key' => $dedupe],
+                            [
+                                'product_id'      => $product->id,
+                                'type'            => 'low_stock',
+                                'severity'        => $sellableStock === 0 ? 'critical' : 'warning',
+                                'current_quantity' => $sellableStock,
+                                'reorder_level'   => null,
+                                'min_level'       => null,
+                                'message'         => __('catalogue.alert_msg_low_qty', [
+                                    'brand'     => $product->brand,
+                                    'current'   => $sellableStock,
+                                    'threshold' => $globalThreshold,
+                                ]),
+                                'status'          => 'active',
+                            ]
+                        );
+
+                        if ($alert->wasRecentlyCreated) {
+                            $createdAlerts++;
+                            Notifier::toRoles([Role::PharmacyManager, Role::Owner], 'stock.alert.low', [
+                                'message_key'    => 'catalogue.alert_msg_low_qty',
+                                'message_params' => [
+                                    'brand'     => $product->brand,
+                                    'current'   => $sellableStock,
+                                    'threshold' => $globalThreshold,
+                                ],
+                                'product_id' => $product->id,
+                            ], $dedupe);
+                        }
+                    } else {
+                        // Stock is above global threshold; resolve any previous global alert
+                        StockAlert::where('product_id', $product->id)
+                            ->where('dedupe_key', "low-qty-product-{$product->id}")
+                            ->where('status', '!=', 'resolved')
+                            ->update(['status' => 'resolved']);
+                    }
+
+                    continue; // Skip product-threshold logic for un-configured products
+                }
+
+                // --- Per-product threshold evaluation (reorder_level / min_level set) ---
 
                 // Critical Stock (A1): Below minimum
                 if ($minLevel !== null && $minLevel > 0 && $sellableStock < $minLevel) {
@@ -117,7 +179,7 @@ class EvaluateStockAlerts extends Command
                         ], $dedupe);
                     }
                 } else {
-                    // Stock is healthy; resolve past low/critical alerts
+                    // Stock is healthy; resolve past low/critical alerts including any global threshold alert
                     StockAlert::where('product_id', $product->id)
                         ->whereIn('type', ['low_stock', 'critical_stock'])
                         ->where('status', '!=', 'resolved')

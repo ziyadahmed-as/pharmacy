@@ -2,26 +2,16 @@
 
 namespace App\Livewire\Inventory;
 
+use App\Actions\Catalogue\SetSellingPrice;
 use App\Actions\Inventory\SubmitStockReceipt;
 use App\Models\Product;
 use App\Models\StorageLocation;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
-/**
- * Stock Receipt entry form (UC-04).
- *
- * Separated from medicine registration — handles all batch, supplier,
- * purchase cost, and quantity data for one or many lines per receipt.
- *
- * Enhancement (Task 4):
- *  - Accepts ?product_id= query-string to pre-select a product on the first line
- *  - Computes total_cost per line from quantity × unit_cost
- *  - Supports a per-line note field (stored in the line's flag/notes area)
- *  - Notes field on the receipt header
- */
 class Receive extends Component
 {
     // ── Receipt header ────────────────────────────────────────────────────────
@@ -44,7 +34,9 @@ class Receive extends Component
     /**
      * Each line:
      *   product_id, location_id, batch_no, manufacturing_date, expiry_date,
-     *   quantity, unit_cost (decimal ETB string), flag, line_notes
+     *   quantity, unit_cost (decimal ETB string), flag, line_notes,
+     *   selling_price (decimal ETB string), selling_price_effective
+     *   (datetime-local string), selling_price_reason
      *
      * @var array<int, array<string, mixed>>
      */
@@ -74,6 +66,10 @@ class Receive extends Component
             'unit_cost'          => '',   // decimal ETB — converted to santim on submit
             'flag'               => 'ok',
             'line_notes'         => '',
+            // Pricing (OW/PM only — set when the product arrives)
+            'selling_price'          => '',
+            'selling_price_effective' => now()->format('Y-m-d\TH:i'),
+            'selling_price_reason'    => '',
         ];
     }
 
@@ -89,6 +85,8 @@ class Receive extends Component
      * Auto-fill batch_no from expiry date (YYYY-MM) when the user sets an
      * expiry date and has not already typed a batch number.
      * Also clears computed total if quantity or cost change.
+     * Pre-fills the line's selling price with the product's current retail
+     * price so OW/PM only adjust when needed.
      */
     public function updatedLines(mixed $value, string $key): void
     {
@@ -109,6 +107,15 @@ class Receive extends Component
                 } catch (\Throwable) {
                     // Invalid date — leave as-is
                 }
+            }
+        }
+
+        if ($field === 'product_id' && ! empty($value)) {
+            $product = Product::with('latestPrice')->find((int) $value);
+            if ($product) {
+                $this->lines[$index]['selling_price'] = $product->latestPrice
+                    ? number_format($product->latestPrice->price / 100, 2, '.', '')
+                    : '';
             }
         }
     }
@@ -155,7 +162,7 @@ class Receive extends Component
 
     // ── Submit ────────────────────────────────────────────────────────────────
 
-    public function submit(SubmitStockReceipt $action): mixed
+    public function submit(SubmitStockReceipt $action, SetSellingPrice $setPrice): mixed
     {
         $user = Auth::user();
         if (! $user || ! $user->hasPermission('stock.receive')) {
@@ -164,20 +171,71 @@ class Receive extends Component
 
         $this->resetValidation();
 
+        // Only Owner / PM (price.set) may submit selling prices with the receipt
+        $canSetPrice = $user->hasPermission('price.set');
+        // Buying-price field is only visible to users with cost.view (OW/PM)
+        $canViewCost = $user->hasPermission('cost.view');
+
         // Build lines for the action — convert unit_cost from decimal ETB to santim
         $actionLines = [];
-        foreach ($this->lines as $line) {
+        $priceLines  = []; // [index => [product_id, santim, effective, reason]]
+        foreach ($this->lines as $index => $line) {
             $unitCostSantim = null;
-            if (isset($line['unit_cost']) && trim((string) $line['unit_cost']) !== '') {
-                $unitCostSantim = (int) round((float) $line['unit_cost'] * 100);
+            $unitCostStr = trim((string) ($line['unit_cost'] ?? ''));
+            if ($unitCostStr !== '') {
+                $unitCostSantim = (int) round((float) $unitCostStr * 100);
+            }
+
+            // ── Buying Price validation ────────────────────────────────────
+            // The buying-price field is only shown to users with cost.view
+            // (Owner / Pharmacy Manager); for them it is mandatory per line.
+            if ($canViewCost && ($unitCostSantim === null || $unitCostSantim <= 0)) {
+                $this->addError("lines.{$index}.unit_cost", __('catalogue.buying_price_required'));
+            }
+
+            // ── Pricing validation (OW/PM only) ────────────────────────────
+            $sellingPriceStr = trim((string) ($line['selling_price'] ?? ''));
+            $priceSantim     = null;
+            if ($sellingPriceStr !== '' && $canSetPrice) {
+                $priceSantim = (int) round((float) $sellingPriceStr * 100);
+                $reason      = trim((string) ($line['selling_price_reason'] ?? ''));
+                $effective   = trim((string) ($line['selling_price_effective'] ?? ''));
+
+                if ($priceSantim <= 0) {
+                    $this->addError("lines.{$index}.selling_price", __('catalogue.price_must_be_positive'));
+                }
+                if ($reason === '') {
+                    $this->addError("lines.{$index}.selling_price_reason", __('catalogue.price_reason_required'));
+                }
+                if (empty($line['product_id'])) {
+                    $this->addError("lines.{$index}.product_id", __('catalogue.select_product'));
+                }
+
+                if (! $this->hasErrors()) {
+                    $priceLines[$index] = [
+                        'product_id' => (int) $line['product_id'],
+                        'santim'     => $priceSantim,
+                        'effective'  => $effective !== ''
+                            ? Carbon::parse($effective)
+                            : now(),
+                        'reason'     => $reason !== ''
+                            ? $reason
+                            : __('catalogue.price_updated_reason'),
+                    ];
+                }
             }
 
             unset($line['location_id']);
+            unset($line['selling_price'], $line['selling_price_effective'], $line['selling_price_reason']);
 
             $actionLines[] = array_merge($line, [
                 'unit_cost'  => $unitCostSantim,
                 'product_id' => $line['product_id'] !== '' ? (int) $line['product_id'] : null,
             ]);
+        }
+
+        if ($this->hasErrors()) {
+            return null;
         }
 
         // Merge purchase invoice into the notes if provided
@@ -201,6 +259,29 @@ class Receive extends Component
                 $this->overrideReason
             );
 
+            // ── Apply selling prices (OW/PM only, per receipt line) ──────────
+            foreach ($priceLines as $price) {
+                $product = Product::find($price['product_id']);
+                if (! $product) {
+                    continue;
+                }
+
+                // Skip when the price is unchanged from the latest retail price
+                $latest = $product->latestPrice;
+                if ($latest && (int) $latest->price === $price['santim']) {
+                    continue;
+                }
+
+                $setPrice->execute(
+                    $product,
+                    $price['santim'],
+                    $price['effective'],
+                    $price['reason'],
+                    null,
+                    $user
+                );
+            }
+
             session()->flash('message', __('catalogue.receipt_submitted_success', ['reference' => $receipt->reference]));
 
             return redirect()->route('inventory.receipts.show', $receipt);
@@ -211,12 +292,18 @@ class Receive extends Component
         return null;
     }
 
+    private function hasErrors(): bool
+    {
+        return $this->getErrorBag()->isNotEmpty();
+    }
+
     // ── Render ────────────────────────────────────────────────────────────────
 
     public function render()
     {
         $user       = Auth::user();
         $canViewCost = $user?->hasPermission('cost.view') ?? false;
+        $canSetPrice = $user?->hasPermission('price.set') ?? false;
 
         return view('livewire.inventory.receive', [
             'products'        => Product::where('is_active', true)
@@ -234,6 +321,7 @@ class Receive extends Component
                     ->get()
                 : collect(),
             'canViewCost'     => $canViewCost,
+            'canSetPrice'     => $canSetPrice,
             'lineTotals'      => $this->getLineTotals(),
             'grandTotal'      => $this->getGrandTotal(),
         ])->layout('layouts.app', ['title' => __('catalogue.receive_stock')]);

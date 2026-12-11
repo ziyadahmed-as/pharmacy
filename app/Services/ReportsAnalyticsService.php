@@ -159,7 +159,7 @@ final class ReportsAnalyticsService
                     ['key' => 'transactions',        'label' => 'Transactions',          'value' => number_format($salesStats['sales_count']),                    'icon' => 'receipt',  'color' => 'blue'],
                     ['key' => 'total_products',      'label' => 'Products',              'value' => number_format($inventoryStats['total_products']),              'icon' => 'package',  'color' => 'slate'],
                     ['key' => 'stock_units',         'label' => 'Sellable Units',        'value' => number_format($inventoryStats['total_sellable_units']),        'icon' => 'stack',    'color' => 'teal'],
-                    ['key' => 'inv_purchase_value',  'label' => 'Inventory Cost Value',  'value' => $fmtMoney($inventoryStats['purchase_value']),                  'icon' => 'currency', 'color' => 'amber'],
+                    ['key' => 'inv_purchase_value',  'label' => 'Inventory Buying Value', 'value' => $fmtMoney($inventoryStats['purchase_value']),                  'icon' => 'currency', 'color' => 'amber'],
                     ['key' => 'inv_selling_value',   'label' => 'Inventory Sell Value',  'value' => $fmtMoney($inventoryStats['selling_value']),                   'icon' => 'currency', 'color' => 'emerald'],
                     ['key' => 'gross_profit',        'label' => 'Gross Profit',          'value' => $fmtMoney($salesStats['gross_profit']),                        'icon' => 'trending', 'color' => 'emerald'],
                     ['key' => 'expenses',            'label' => 'Operating Expenses',    'value' => $fmtMoney($financeStats['expenses_total'] ?? 0),               'icon' => 'expense',  'color' => 'rose'],

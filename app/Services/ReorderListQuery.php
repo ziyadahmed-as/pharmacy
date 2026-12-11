@@ -53,15 +53,20 @@ class ReorderListQuery
                     ->where('expiry_date', '>', now()->toDateString())
                     ->where('status', Batch::STATUS_SELLABLE)
                     ->sum('quantity_on_hand');
-            } elseif ($hasBatchStocks) {
+            } else {
+                $sellableStock = 0;
+            }
+
+            // When quantity_on_hand is 0 but batch_stocks exist, sum those instead.
+            // This handles the case where the column exists but is not yet populated
+            // (e.g. during testing or before the back-fill migration has run).
+            if ($sellableStock === 0 && $hasBatchStocks) {
                 $sellableStock = (int) DB::table('batch_stocks as bs')
                     ->join('batches as b', 'b.id', '=', 'bs.batch_id')
                     ->where('b.product_id', $product->id)
                     ->where('b.expiry_date', '>', now()->toDateString())
                     ->where('bs.status', 'sellable')
                     ->sum('bs.quantity');
-            } else {
-                $sellableStock = 0;
             }
 
             $reorderLevel = (int) ($product->reorder_level ?? 0);

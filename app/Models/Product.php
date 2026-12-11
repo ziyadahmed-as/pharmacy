@@ -110,6 +110,10 @@ class Product extends Model
         'inventory_tracking_enabled',
         'batch_tracking_enabled',
         'expiry_tracking_enabled',
+        // --- Stock level thresholds (reorder planning) ---
+        'reorder_level',
+        'min_level',
+        'max_level',
     ];
 
     protected function casts(): array

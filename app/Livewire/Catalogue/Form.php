@@ -128,15 +128,11 @@ class Form extends Component
     public string $special_storage_instructions = '';
 
     // =========================================================================
-    // SECTION 6: Pricing (OW/PM only)
+    // SECTION 6: Pricing — REMOVED
+    // Pricing (selling price, effective date, reason) is now captured on the
+    // Receive Stock form (Inventory\Receive) per receipt line when stock
+    // arrives. See SetSellingPrice action.
     // =========================================================================
-
-    /** Selling price as decimal ETB string (e.g. "45.00"). Empty = not set. */
-    public string $sellingPrice = '';
-
-    public string $sellingPriceReason = '';
-
-    public string $sellingPriceEffective = '';
 
     // =========================================================================
     // SECTION 7: Inventory Configuration (tracking toggles only — no stock levels)
@@ -220,7 +216,6 @@ class Form extends Component
         abort_unless($user && $user->hasPermission('catalogue.manage'), 403);
 
         $this->saveIdempotencyKey = (string) Str::uuid();
-        $this->sellingPriceEffective = now()->format('Y-m-d\TH:i');
 
         if (! $product || ! $product->exists) {
             $this->registrationMode = 'single';
@@ -278,11 +273,7 @@ class Form extends Component
         $this->min_shelf_life_days = $product->min_shelf_life_days;
         $this->special_storage_instructions = $product->special_storage_instructions ?? '';
 
-        // --- Section 6: Pricing ---
-        $latestPrice = $product->latestPrice;
-        if ($latestPrice) {
-            $this->sellingPrice = number_format($latestPrice->price / 100, 2, '.', '');
-        }
+        // --- Section 6: Pricing — removed; pricing is captured on Receive Stock ---
 
         // --- Section 7: Inventory Config ---
         $this->inventory_tracking_enabled = (bool) ($product->inventory_tracking_enabled ?? true);
@@ -339,21 +330,6 @@ class Form extends Component
         return SaleLine::whereHas('sale', fn ($q) => $q->where('status', 'completed'))
             ->where('product_id', $this->productId)
             ->exists();
-    }
-
-    #[Computed]
-    public function priceBelowCostWarning(): ?string
-    {
-        $selling = $this->sellingPriceInSantim();
-        $buying = $this->batchBuyingPriceInSantim();
-        if ($selling !== null && $buying !== null && $selling > 0 && $selling <= $buying) {
-            return __('catalogue.price_below_buying_warning', [
-                'selling' => number_format($selling / 100, 2),
-                'buying' => number_format($buying / 100, 2),
-            ]);
-        }
-
-        return null;
     }
 
     #[Computed]
@@ -604,10 +580,7 @@ class Form extends Component
             'is_cold_chain' => $this->is_cold_chain,
             'min_shelf_life_days' => $this->min_shelf_life_days,
             'special_storage_instructions' => $this->special_storage_instructions ?: null,
-            // Section 6
-            'selling_price_santim' => $this->sellingPriceInSantim(),
-            'selling_price_reason' => $this->sellingPriceReason,
-            'selling_price_effective' => $this->sellingPriceEffective ?: now()->toIso8601String(),
+            // Section 6 — pricing removed (set on the Receive Stock form)
             // Section 7 — tracking toggles only
             'inventory_tracking_enabled' => $this->inventory_tracking_enabled,
             'batch_tracking_enabled' => $this->batch_tracking_enabled,
@@ -715,16 +688,6 @@ class Form extends Component
             || $this->batchExpiryDate !== ''
             || $this->batchBuyingPrice !== ''
             || $this->batchQuantity !== '';
-    }
-
-    private function sellingPriceInSantim(): ?int
-    {
-        $v = trim($this->sellingPrice);
-        if ($v === '' || (float) $v <= 0) {
-            return null;
-        }
-
-        return (int) round((float) $v * 100);
     }
 
     private function batchBuyingPriceInSantim(): ?int

@@ -48,8 +48,8 @@ class StockExportController extends Controller
             'Location',
             'Status',
             'Quantity',
-            'Unit Cost (ETB)',
-            'Valuation (ETB)',
+            'Buying Price (ETB)',
+            'Total Buying Value (ETB)',
         ];
 
         $rows = [];

@@ -28,6 +28,7 @@ use Livewire\Component;
  * Enhanced Report Run Component (UC-30).
  * Features:
  * - Common filters: date range, till, staff, category, product, search.
+ * - Sub-report tab navigation for consolidated reports.
  * - Saved filter presets per user.
  * - Sorting, pagination, column visibility.
  * - Totals / summary rows.
@@ -93,6 +94,13 @@ class Run extends Component
 
     #[Url]
     public string $month = '';
+
+    /**
+     * Active sub-report tab for consolidated reports.
+     * Corresponds to a key in BaseConsolidatedReport::constituents().
+     */
+    #[Url(except: '')]
+    public string $subReport = '';
 
     public int $pageSize = 25;
 
@@ -240,6 +248,18 @@ class Run extends Component
         $this->page = 1;
     }
 
+    /**
+     * Switch the active sub-report tab within a consolidated report.
+     * Resets pagination but preserves date filters.
+     */
+    public function setSubReport(string $key): void
+    {
+        $this->subReport = $key;
+        $this->page = 1;
+        $this->sortCol = null;
+        $this->sortDir = 'asc';
+    }
+
     public function saveCurrentFilter(): void
     {
         if (trim($this->filterPresetName) === '' || ! Schema::hasTable('report_saved_filters')) {
@@ -381,6 +401,21 @@ class Run extends Component
         $availableFilters = $definition->availableFilters();
         $filters = $this->currentFilters();
 
+        // ── Sub-report resolution for consolidated reports ────────────────────
+        $isConsolidated = $definition instanceof \App\Reports\Definitions\BaseConsolidatedReport;
+        $tabs = [];
+        $activeSubReport = '';
+
+        if ($isConsolidated) {
+            $tabs = $definition->tabs();
+            // If no sub_report set yet, default to the first constituent
+            if ($this->subReport === '' && ! empty($tabs)) {
+                $this->subReport = $tabs[0]['key'];
+                $filters['sub_report'] = $this->subReport;
+            }
+            $activeSubReport = $this->subReport;
+        }
+
         $startTime = microtime(true);
         $result = $definition->query($filters, $user);
         $this->renderDurationMs = round((microtime(true) - $startTime) * 1000, 2);
@@ -463,26 +498,30 @@ class Run extends Component
         $breakdownChart = $this->buildBreakdownChart($definition, $result['headers'], $allRows, $chartData);
 
         return view('livewire.reports.run', [
-            'definition' => $definition,
+            'definition'       => $definition,
             'availableFilters' => $availableFilters,
-            'headers' => $result['headers'],
-            'rows' => $paginatedRows,
-            'allRowsCount' => $totalRows,
-            'totalPages' => $totalPages,
-            'summary' => $result['summary'],
-            'categories' => $categories,
-            'staffUsers' => $staffUsers,
-            'tills' => $tills,
-            'products' => $products,
-            'customers' => $customers,
-            'savedFilters' => $savedFilters,
-            'recentExports' => $recentExports,
+            'headers'          => $result['headers'],
+            'rows'             => $paginatedRows,
+            'allRowsCount'     => $totalRows,
+            'totalPages'       => $totalPages,
+            'summary'          => $result['summary'],
+            'categories'       => $categories,
+            'staffUsers'       => $staffUsers,
+            'tills'            => $tills,
+            'products'         => $products,
+            'customers'        => $customers,
+            'savedFilters'     => $savedFilters,
+            'recentExports'    => $recentExports,
             'hasActiveFilters' => $hasActiveFilters,
-            'chartData' => $chartData,
-            'breakdownChart' => $breakdownChart,
-            'canViewCost' => $definition->canViewCost($user),
-            'currency' => setting('profile.currency', 'ETB'),
-            'isOwner' => $user->hasRole(Role::Owner),
+            'chartData'        => $chartData,
+            'breakdownChart'   => $breakdownChart,
+            'canViewCost'      => $definition->canViewCost($user),
+            'currency'         => setting('profile.currency', 'ETB'),
+            'isOwner'          => $user->hasRole(Role::Owner),
+            // Consolidated report tab data
+            'isConsolidated'   => $isConsolidated,
+            'tabs'             => $tabs,
+            'activeSubReport'  => $activeSubReport,
         ]);
     }
 
@@ -490,23 +529,24 @@ class Run extends Component
     private function currentFilters(): array
     {
         return [
-            'start_date' => $this->startDate,
-            'end_date' => $this->endDate,
-            'group_by' => $this->groupBy,
-            'search' => $this->search,
-            'category_id' => $this->categoryId,
-            'user_id' => $this->userId,
-            'till_id' => $this->tillId,
-            'product_id' => $this->productId,
-            'status' => $this->status,
-            'batch_id' => $this->batchId,
-            'batch_no' => $this->batchNo,
-            'method' => $this->method,
-            'threshold_days' => $this->thresholdDays,
-            'customer_id' => $this->customerId,
-            'reason' => $this->reason,
-            'action' => $this->action,
-            'month' => $this->month,
+            'start_date'    => $this->startDate,
+            'end_date'      => $this->endDate,
+            'group_by'      => $this->groupBy,
+            'search'        => $this->search,
+            'category_id'   => $this->categoryId,
+            'user_id'       => $this->userId,
+            'till_id'       => $this->tillId,
+            'product_id'    => $this->productId,
+            'status'        => $this->status,
+            'batch_id'      => $this->batchId,
+            'batch_no'      => $this->batchNo,
+            'method'        => $this->method,
+            'threshold_days'=> $this->thresholdDays,
+            'customer_id'   => $this->customerId,
+            'reason'        => $this->reason,
+            'action'        => $this->action,
+            'month'         => $this->month,
+            'sub_report'    => $this->subReport,   // active tab within consolidated reports
         ];
     }
 

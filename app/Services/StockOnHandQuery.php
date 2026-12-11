@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Query object for Stock on Hand (UC-11 Step 1).
  * Supports search (name, generic, barcode), filters (low_stock, near_expiry, expired, quarantine).
- * Strictly hides unit cost and valuation from users without cost.view permission (BR-06).
+ * Strictly hides buying price and buying value from users without cost.view permission (BR-06).
  *
  * @uc UC-11 @fr FR-2.10, 7.2 @br BR-06 @ac AC-16
  */
