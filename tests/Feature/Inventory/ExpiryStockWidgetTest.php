@@ -497,8 +497,8 @@ test('ExpiryStockWidget renders for PM with all columns visible', function () {
     Livewire::actingAs($pmUser)
         ->test(\App\Livewire\Inventory\ExpiryStockWidget::class)
         ->assertSee('Render Test')
-        ->assertSee('Unit Cost')       // OW/PM cost column header
-        ->assertSee('Stock Value');    // OW/PM stock value column header
+        ->assertSee('Buying Price')       // OW/PM cost column header (renamed from Unit Cost)
+        ->assertSee('Total Buying Value'); // OW/PM stock value column header (renamed)
 });
 
 test('ExpiryStockWidget renders for PP without cost columns', function () {
@@ -510,6 +510,6 @@ test('ExpiryStockWidget renders for PP without cost columns', function () {
     Livewire::actingAs($psUser)
         ->test(\App\Livewire\Inventory\ExpiryStockWidget::class)
         ->assertSee('PP Render Test')
-        ->assertDontSee('Unit Cost')
-        ->assertDontSee('Stock Value');
+        ->assertDontSee('Buying Price')      // buying price hidden for staff
+        ->assertDontSee('Total Buying Value'); // buying value hidden for staff
 });

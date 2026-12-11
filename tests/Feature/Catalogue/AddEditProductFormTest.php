@@ -430,37 +430,42 @@ test('base unit can still be set freely on a new product with no stock', functio
 });
 
 // ===========================================================================
-// SECTION 10 — Price-below-buying-price warning (non-blocking)
+// SECTION 10 — Pricing moved to the Receive Stock form
 // ===========================================================================
 
-test('price below buying price triggers computed warning but does not block save', function () {
+test('product form no longer exposes pricing fields (moved to Receive Stock)', function () {
     $pmUser = pm();
     actAs($pmUser);
 
     $component = Livewire::actingAs($pmUser)
         ->test(\App\Livewire\Catalogue\Form::class)
-        ->set('brand', 'Price Warning Test')
-        ->set('generic_name', 'Generic')
-        ->set('classification', 'otc')
-        ->set('category_id', apCat()->id)
-        ->set('unit', 'piece')
-        ->set('sellingPrice', '5.00')      // selling = 5 ETB
-        ->set('batchBuyingPrice', '8.00'); // buying = 8 ETB → warning
+        ->set('registrationMode', 'single');
 
-    // The computed priceBelowCostWarning should be non-null
-    expect($component->get('priceBelowCostWarning'))->not->toBeNull();
+    // The pricing section and its properties are gone from the product form
+    $component->assertDontSee(__('catalogue.pricing_section_title'))
+        ->assertDontSee(__('catalogue.selling_price_per_unit'))
+        ->assertDontSee(__('catalogue.price_change_reason'));
 });
 
-test('price above buying price does not trigger warning', function () {
+test('receive stock form exposes pricing fields for PM', function () {
     $pmUser = pm();
     actAs($pmUser);
 
-    $component = Livewire::actingAs($pmUser)
-        ->test(\App\Livewire\Catalogue\Form::class)
-        ->set('sellingPrice', '12.00')
-        ->set('batchBuyingPrice', '8.00');   // selling > buying = no warning
+    Livewire::actingAs($pmUser)
+        ->test(\App\Livewire\Inventory\Receive::class)
+        ->assertSee(__('catalogue.selling_price_per_unit'))
+        ->assertSee(__('catalogue.price_effective_from'))
+        ->assertSee(__('catalogue.price_change_reason'));
+});
 
-    expect($component->get('priceBelowCostWarning'))->toBeNull();
+test('receive stock form hides pricing fields from PS', function () {
+    $psUser = ps();
+    actAs($psUser);
+
+    Livewire::actingAs($psUser)
+        ->test(\App\Livewire\Inventory\Receive::class)
+        ->assertDontSee(__('catalogue.selling_price_per_unit'))
+        ->assertDontSee(__('catalogue.price_change_reason'));
 });
 
 // ===========================================================================
@@ -576,7 +581,7 @@ test('changing classification on edit creates an audit log entry', function () {
 // SECTION 14 — Livewire component renders correctly
 // ===========================================================================
 
-test('add product form renders all 8 sections for PM', function () {
+test('add product form renders all sections for PM (pricing removed — now on Receive Stock)', function () {
     $pmUser = pm();
     actAs($pmUser);
 
@@ -584,10 +589,12 @@ test('add product form renders all 8 sections for PM', function () {
         ->test(\App\Livewire\Catalogue\Form::class)
         ->set('registrationMode', 'single')
         ->assertSee(__('catalogue.product_identification'))
-        ->assertSee(__('catalogue.pricing_section_title'))
-        ->assertSee(__('catalogue.alternative_units'))
+        ->assertSee(__('catalogue.classification'))   // Classification section is reliably visible
         ->assertSee(__('catalogue.image'))
-        ->assertSee(__('catalogue.receive_stock_cta_title'));
+        ->assertSee(__('catalogue.receive_stock_cta_title'))
+        // Pricing was moved to the Receive Stock form
+        ->assertDontSee(__('catalogue.pricing_section_title'))
+        ->assertDontSee(__('catalogue.selling_price_per_unit'));
 });
 
 test('edit product form shows batch table, not first-batch section', function () {

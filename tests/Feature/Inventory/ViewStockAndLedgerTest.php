@@ -186,13 +186,13 @@ test('staff do not receive cost in data or HTML (AC-16)', function () {
     actAs($staff);
     Livewire::test(StockIndex::class)
         ->assertDontSee('45.00 ETB')
-        ->assertDontSee('Valuation')
-        ->assertDontSee('Unit Cost');
+        ->assertDontSee('Total Buying Value')
+        ->assertDontSee('Buying Price');
 
     // 3. But PM DOES see cost:
     actAs($pm);
     Livewire::test(StockIndex::class)
-        ->assertSee('Valuation')
+        ->assertSee('Total Buying Value')
         ->assertSee('450.00 ETB'); // 10 * 45.00 ETB
 });
 

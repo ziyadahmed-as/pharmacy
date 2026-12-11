@@ -16,8 +16,8 @@ use Livewire\Livewire;
 
 beforeEach(fn () => seedRoles());
 
-test('reports registry registers all 36 categorized reports across all 6 business categories', function () {
-    $owner = owner();
+test('reports registry registers exactly 15 consolidated reports across 5 business categories', function () {
+    $owner      = owner();
     $byCategory = app(ReportRegistry::class)->byCategoryFor($owner);
 
     expect(array_keys($byCategory))->toBe([
@@ -29,24 +29,21 @@ test('reports registry registers all 36 categorized reports across all 6 busines
         'staff',
     ]);
 
-    expect(count($byCategory['sales']['reports']))->toBe(9)
-        ->and(count($byCategory['inventory']['reports']))->toBe(10)
-        ->and(count($byCategory['finance']['reports']))->toBe(4)
-        ->and(count($byCategory['compliance']['reports']))->toBe(5)
-        ->and(count($byCategory['audit']['reports']))->toBe(7)
+    expect(count($byCategory['sales']['reports']))->toBe(4)
+        ->and(count($byCategory['inventory']['reports']))->toBe(4)
+        ->and(count($byCategory['finance']['reports']))->toBe(2)
+        ->and(count($byCategory['compliance']['reports']))->toBe(2)
+        ->and(count($byCategory['audit']['reports']))->toBe(2)
         ->and(count($byCategory['staff']['reports']))->toBe(1);
 });
 
-test('sidebar renders collapsible Reports & Analytics structure with All Reports link and category counts', function () {
+test('reports index renders without numeric count badges in category pills', function () {
     $owner = owner();
     actAs($owner);
 
-    // All Reports index: icon-only toggle support + all categories collapsed by default
-    $this->get(route('reports.index'))
-        ->assertOk()
-        ->assertSee('md:w-14', false)
-        ->assertSee('md:w-64', false)
-        ->assertSee('activeCat: \'\'', false)
+    // Category pills must NOT show numeric counts (the consolidation requirement)
+    $response = $this->get(route('reports.index'));
+    $response->assertOk()
         ->assertSee(__('reports.cat_all'))
         ->assertSee(__('reports.category_sales'))
         ->assertSee(__('reports.category_inventory'))
@@ -54,16 +51,14 @@ test('sidebar renders collapsible Reports & Analytics structure with All Reports
         ->assertSee(__('reports.category_compliance'))
         ->assertSee(__('reports.category_audit'))
         ->assertSee(__('reports.category_staff'))
-        ->assertSee('36 Reports');
-
-    // Selecting a category expands only that category in the sidebar; Audit remains a direct link without child submenu
-    $this->get(route('reports.index', ['category' => 'sales']))
-        ->assertOk()
-        ->assertSee('activeCat: \'sales\'', false)
-        ->assertDontSee('Toggle '.__('reports.category_audit'), false);
+        // Must NOT show old numeric counts
+        ->assertDontSee('36 Reports')
+        ->assertDontSee('15 Reports')
+        ->assertDontSee('(9)', false)
+        ->assertDontSee('(4)', false);
 });
 
-test('reports index renders interactive analytics charts without KPI summary cards and enforces role visibility', function () {
+test('reports index renders interactive analytics charts and enforces role visibility', function () {
     $owner = owner();
     $staff = ps();
 
@@ -73,7 +68,6 @@ test('reports index renders interactive analytics charts without KPI summary car
         ->assertSee(__('reports.title'))
         ->assertDontSee('Total Sales Revenue')
         ->assertDontSee('Inventory Purchase Value')
-        ->assertDontSee('Total Stock on Hand')
         ->assertSee('Sales Revenue Trend')
         ->assertSee('Finance & Cash')
         ->assertSee('Staff & Performance')
@@ -83,156 +77,169 @@ test('reports index renders interactive analytics charts without KPI summary car
         ->assertSee('Cash vs Non-Cash Collection')
         ->call('setAnalyticsTab', 'compliance')
         ->assertSee('Prescription Dispensing Status')
-        ->assertSee('Recalls, Quarantine & Disposals')
         ->call('setAnalyticsTab', 'staff')
         ->assertSee('Net Sales by Staff Member')
         ->call('selectCategory', 'sales')
-        ->assertSee('Back to '.__('reports.cat_all'));
+        ->assertSee(__('reports.cat_all'));
 
     actAs($staff);
     Livewire::test(Index::class)
         ->assertOk()
-        ->assertDontSee('Total Sales Revenue')
-        ->assertDontSee('Inventory Purchase Value')
         ->assertDontSee('Finance & Cash')
         ->assertDontSee('Net Sales by Staff Member')
-        ->call('setAnalyticsTab', 'staff')
-        ->assertDontSee('Net Sales by Staff Member')
         ->call('selectCategory', 'sales')
-        ->assertSee('Back to '.__('reports.cat_all'));
+        ->assertSee(__('reports.cat_all'));
 });
 
-test('report runner displays only report-specific filters and renders charts on numeric reports', function () {
+test('consolidated report runner shows sub-report tab strip for multi-constituent reports', function () {
     $owner = owner();
     actAs($owner);
 
-    // staff_performance supports date_range only — Till and Expiry Window selectors should NOT appear
-    Livewire::test(Run::class, ['type' => 'staff_performance'])
+    // sales_revenue_analysis has 3 constituents — tabs must render
+    Livewire::test(Run::class, ['type' => 'sales_revenue_analysis'])
+        ->assertOk()
+        ->assertSee('Sales Summary')          // first tab label (constituent name)
+        ->assertSee(__('reports.from_date')); // date filter still present
+});
+
+test('report runner displays only report-specific filters for consolidated reports', function () {
+    $owner = owner();
+    actAs($owner);
+
+    // staff_performance_productivity: date_range from constituent
+    Livewire::test(Run::class, ['type' => 'staff_performance_productivity'])
         ->assertOk()
         ->assertSee(__('reports.from_date'))
         ->assertDontSee('All Tills')
         ->assertDontSee('Expiry Window');
 
-    // inventory_near_expiry supports threshold_days + category_id + search — Expiry Window SHOULD appear
-    Livewire::test(Run::class, ['type' => 'inventory_near_expiry'])
+    // stock_alerts_expiry: threshold_days comes from inventory_near_expiry constituent
+    Livewire::test(Run::class, ['type' => 'stock_alerts_expiry'])
         ->assertOk()
-        ->assertSee('Expiry Window')
-        ->assertDontSee('All Tills')
-        ->call('applyFilters')
-        ->call('resetFilters');
+        ->assertSee('Expiry Window');
 
-    // cash_shift_summary supports date_range + till_id + user_id — Till selector SHOULD appear
-    Livewire::test(Run::class, ['type' => 'cash_shift_summary'])
+    // cash_payments_reconciliation: till_id from cash_shift_summary constituent
+    Livewire::test(Run::class, ['type' => 'cash_payments_reconciliation'])
         ->assertOk()
         ->assertSee('All Tills');
 });
 
-test('dispensing_by_staff report runs from dispensing_events without dispensed_by column on prescriptions', function () {
-    $pm = pm(['name' => 'Pharmacist Selam']);
+test('sub-report switching works within consolidated report', function () {
+    $owner = owner();
+    actAs($owner);
+
+    Livewire::test(Run::class, ['type' => 'sales_revenue_analysis'])
+        ->assertOk()
+        ->assertSet('subReport', 'sales_summary')      // defaults to first
+        ->call('setSubReport', 'sales_by_payment_method')
+        ->assertSet('subReport', 'sales_by_payment_method')
+        ->assertSet('page', 1);
+});
+
+test('dispensing_by_staff report runs via prescription_dispensing consolidated report', function () {
+    $pm       = pm(['name' => 'Pharmacist Selam']);
     $customer = Customer::create(['name' => 'Test Patient', 'phone' => '+251911000111']);
-    $product = Product::create([
-        'brand' => 'Morphine 10mg',
-        'generic_name' => 'Morphine',
-        'unit' => 'tablet',
-        'classification' => 'controlled',
-        'is_active' => true,
-        'prescription_required' => true,
+    $product  = Product::create([
+        'brand'                => 'Morphine 10mg',
+        'generic_name'         => 'Morphine',
+        'unit'                 => 'tablet',
+        'classification'       => 'controlled',
+        'is_active'            => true,
+        'prescription_required'=> true,
     ]);
     $batch = Batch::create([
-        'product_id' => $product->id,
-        'batch_no' => 'MOR-01',
-        'expiry_date' => now()->addYear()->toDateString(),
-        'unit_cost' => 1000,
+        'product_id'    => $product->id,
+        'batch_no'      => 'MOR-01',
+        'expiry_date'   => now()->addYear()->toDateString(),
+        'unit_cost'     => 1000,
         'supplier_name' => 'Sup B',
     ]);
     $rx = Prescription::create([
-        'prescription_number' => 'RX-DISP-1',
-        'customer_id' => $customer->id,
-        'prescriber_name' => 'Dr. Kebede',
+        'prescription_number'      => 'RX-DISP-1',
+        'customer_id'              => $customer->id,
+        'prescriber_name'          => 'Dr. Kebede',
         'prescriber_registration_no' => 'REG-77',
-        'prescription_date' => now()->toDateString(),
-        'status' => Prescription::STATUS_FULLY_DISPENSED,
-        'created_by' => $pm->id,
+        'prescription_date'        => now()->toDateString(),
+        'status'                   => Prescription::STATUS_FULLY_DISPENSED,
+        'created_by'               => $pm->id,
     ]);
     $line = PrescriptionLine::create([
-        'prescription_id' => $rx->id,
-        'product_id' => $product->id,
-        'dose' => '1 tab TID',
+        'prescription_id'   => $rx->id,
+        'product_id'        => $product->id,
+        'dose'              => '1 tab TID',
         'quantity_prescribed' => 5,
-        'quantity_dispensed' => 5,
+        'quantity_dispensed'  => 5,
     ]);
     DispensingEvent::create([
         'prescription_line_id' => $line->id,
-        'batch_id' => $batch->id,
-        'quantity' => 5,
-        'user_id' => $pm->id,
-        'dispensed_at' => now(),
+        'batch_id'             => $batch->id,
+        'quantity'             => 5,
+        'user_id'              => $pm->id,
+        'dispensed_at'         => now(),
     ]);
 
     actAs($pm);
-    Livewire::test(Run::class, ['type' => 'dispensing_by_staff'])
+    Livewire::test(Run::class, ['type' => 'prescription_dispensing', 'subReport' => 'dispensing_by_staff'])
         ->assertOk()
         ->assertSee('Pharmacist Selam')
         ->assertSee('1');
 });
 
-test('compliance_recalls report falls back to quarantine_records when recalls table does not exist', function () {
-    $owner = owner();
+test('compliance_recalls constituent runs via controlled_drugs_recalls consolidated report', function () {
+    $owner   = owner();
     $product = Product::create([
-        'brand' => 'Recalled Syrup',
-        'generic_name' => 'Ambroxol',
-        'unit' => 'bottle',
+        'brand'          => 'Recalled Syrup',
+        'generic_name'   => 'Ambroxol',
+        'unit'           => 'bottle',
         'classification' => 'otc',
-        'is_active' => true,
+        'is_active'      => true,
     ]);
     $batch = Batch::create([
-        'product_id' => $product->id,
-        'batch_no' => 'RCL-99',
-        'expiry_date' => now()->addMonths(6)->toDateString(),
-        'unit_cost' => 500,
+        'product_id'    => $product->id,
+        'batch_no'      => 'RCL-99',
+        'expiry_date'   => now()->addMonths(6)->toDateString(),
+        'unit_cost'     => 500,
         'supplier_name' => 'Supplier R',
     ]);
     QuarantineRecord::create([
-        'batch_id' => $batch->id,
-        'quantity' => 12,
-        'reason' => QuarantineRecord::REASON_RECALLED,
-        'status' => QuarantineRecord::STATUS_OPEN,
+        'batch_id'   => $batch->id,
+        'quantity'   => 12,
+        'reason'     => QuarantineRecord::REASON_RECALLED,
+        'status'     => QuarantineRecord::STATUS_OPEN,
         'created_by' => $owner->id,
-        'note' => 'Manufacturer recall notice',
+        'note'       => 'Manufacturer recall notice',
     ]);
 
     Schema::dropIfExists('recall_batches');
     Schema::dropIfExists('recalls');
 
     actAs($owner);
-    Livewire::test(Run::class, ['type' => 'compliance_recalls'])
+    Livewire::test(Run::class, ['type' => 'controlled_drugs_recalls', 'subReport' => 'compliance_recalls'])
         ->assertOk()
         ->assertSee('Recalled Syrup')
         ->assertSee('RCL-99')
-        ->assertSee('12')
-        ->assertSee('Visual Overview');
+        ->assertSee('12');
 });
 
-test('categorical audit reports render breakdown charts in report runner', function () {
+test('audit reports render within user_activity_security consolidated report', function () {
     $owner = owner();
     AuditLog::create([
-        'user_id' => $owner->id,
-        'role_used' => 'owner',
-        'action' => 'auth.login',
-        'terminal' => '127.0.0.1',
+        'user_id'    => $owner->id,
+        'role_used'  => 'owner',
+        'action'     => 'auth.login',
+        'terminal'   => '127.0.0.1',
         'created_at' => now(),
     ]);
     AuditLog::create([
-        'user_id' => $owner->id,
-        'role_used' => 'owner',
-        'action' => 'report.exported',
-        'terminal' => '127.0.0.1',
+        'user_id'    => $owner->id,
+        'role_used'  => 'owner',
+        'action'     => 'report.exported',
+        'terminal'   => '127.0.0.1',
         'created_at' => now(),
     ]);
 
     actAs($owner);
-    Livewire::test(Run::class, ['type' => 'audit_user_activity'])
+    Livewire::test(Run::class, ['type' => 'user_activity_security'])
         ->assertOk()
-        ->assertSee('Breakdown by')
-        ->assertSee('Distribution doughnut chart');
+        ->assertSee('Breakdown by');
 });

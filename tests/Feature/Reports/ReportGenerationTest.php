@@ -125,9 +125,9 @@ test('System Admin is denied access to reports index and all report runs (E1, BR
     actAs($sa);
 
     $this->get(route('reports.index'))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'sales_summary']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'inventory_current_stock']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'audit_user_activity']))->assertStatus(403);
+    $this->get(route('reports.run', ['type' => 'sales_revenue_analysis']))->assertStatus(403);
+    $this->get(route('reports.run', ['type' => 'inventory_stock_valuation']))->assertStatus(403);
+    $this->get(route('reports.run', ['type' => 'user_activity_security']))->assertStatus(403);
 });
 
 test('Pharmacy staff is denied access to sensitive compliance and audit reports (E1, A1)', function () {
@@ -137,34 +137,24 @@ test('Pharmacy staff is denied access to sensitive compliance and audit reports 
     // Access to index is allowed for staff (operational scope)
     $this->get(route('reports.index'))->assertStatus(200);
 
-    // Restricted compliance reports
-    $this->get(route('reports.run', ['type' => 'compliance_controlled_drugs']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'compliance_recalls']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'compliance_disposals']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'inventory_disposals_returns']))->assertStatus(403);
-
-    // Restricted audit reports
-    $this->get(route('reports.run', ['type' => 'audit_user_activity']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'audit_voids']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'audit_refunds']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'audit_adjustments']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'audit_disposals']))->assertStatus(403);
-    $this->get(route('reports.run', ['type' => 'audit_price_changes']))->assertStatus(403);
+    // Restricted compliance/audit reports — these constituents are inside PM/OW-only consolidated reports
+    $this->get(route('reports.run', ['type' => 'controlled_drugs_recalls']))->assertStatus(403);
+    $this->get(route('reports.run', ['type' => 'stocktake_disposals']))->assertStatus(403);
+    $this->get(route('reports.run', ['type' => 'user_activity_security']))->assertStatus(403);
+    $this->get(route('reports.run', ['type' => 'approvals_governance_audit']))->assertStatus(403);
+    $this->get(route('reports.run', ['type' => 'expenses_profit_credit']))->assertStatus(403);
 });
 
 test('Pharmacy staff is allowed access to operational stock, sales, and prescription reports (A1)', function () {
     $staff = ps();
     actAs($staff);
 
-    $this->get(route('reports.run', ['type' => 'inventory_current_stock']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'inventory_low_stock']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'inventory_near_expiry']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'inventory_expired']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'inventory_batch_tracking']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'inventory_ledger']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'compliance_prescriptions']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'sales_summary']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'sales_by_staff']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'inventory_stock_valuation']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'stock_alerts_expiry']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'stock_movements_adjustments']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'prescription_dispensing']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'sales_revenue_analysis']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'product_category_sales']))->assertStatus(200);
 });
 
 test('Owner and Pharmacy Manager have access to all reports (FR-7.1 to 7.6)', function () {
@@ -172,15 +162,15 @@ test('Owner and Pharmacy Manager have access to all reports (FR-7.1 to 7.6)', fu
     actAs($owner);
 
     $this->get(route('reports.index'))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'sales_summary']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'compliance_controlled_drugs']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'audit_user_activity']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'sales_revenue_analysis']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'controlled_drugs_recalls']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'user_activity_security']))->assertStatus(200);
 
     $pm = pm();
     actAs($pm);
-    $this->get(route('reports.run', ['type' => 'sales_summary']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'compliance_controlled_drugs']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'audit_user_activity']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'sales_revenue_analysis']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'controlled_drugs_recalls']))->assertStatus(200);
+    $this->get(route('reports.run', ['type' => 'user_activity_security']))->assertStatus(200);
 });
 
 test('staff is strictly limited to their own sales and shift totals (A1)', function () {
@@ -192,7 +182,7 @@ test('staff is strictly limited to their own sales and shift totals (A1)', funct
     repSale($staffB, 45000, 'cash');
 
     $registry = app(ReportRegistry::class);
-    $report = $registry->get('sales_by_staff');
+    $report = new \App\Reports\Definitions\Sales\SalesByStaffReport;
 
     // Run query as staff A
     $resultA = $report->query([], $staffA);
@@ -210,10 +200,10 @@ test('staff is strictly limited to their own sales and shift totals (A1)', funct
 test('cost and profit columns are visible to Owner and PM, but completely omitted for Staff (STEP 5, BR-06)', function () {
     $pm = pm();
     $staff = ps();
-    $registry = app(ReportRegistry::class);
 
-    $salesSummary = $registry->get('sales_summary');
-    $currentStock = $registry->get('inventory_current_stock');
+    // Get constituent definitions directly (they still exist as classes)
+    $salesSummary = new \App\Reports\Definitions\Sales\SalesSummaryReport;
+    $currentStock = new \App\Reports\Definitions\Inventory\InventoryCurrentStockReport;
 
     // PM headers contain cost and profit
     $pmSalesHeaders = $salesSummary->headers($pm);
@@ -252,7 +242,7 @@ test('sales summary report computes correct figures on seeded data (FR-7.1)', fu
         'completed_at' => now(),
     ]);
 
-    $report = app(ReportRegistry::class)->get('sales_summary');
+    $report = (new \App\Reports\Definitions\Sales\SalesSummaryReport);
     $result = $report->query(['start_date' => now()->toDateString(), 'end_date' => now()->toDateString()], $pm);
 
     expect($result['summary']['total_gross_sales'])->toBe('200.00')
@@ -278,7 +268,7 @@ test('compliance controlled drug register report returns correct figures (FR-4.4
         'second_person_id' => $second->id,
     ]);
 
-    $report = app(ReportRegistry::class)->get('compliance_controlled_drugs');
+    $report = (new \App\Reports\Definitions\Compliance\ComplianceControlledDrugsReport);
     $result = $report->query([], $pm);
 
     expect($result['row_count'])->toBe(1)
@@ -313,7 +303,7 @@ test('disposal loss report returns financial loss and reason breakdown (FR-2.19)
         'disposed_at' => now(),
     ]);
 
-    $report = app(ReportRegistry::class)->get('compliance_disposals');
+    $report = (new \App\Reports\Definitions\Compliance\ComplianceDisposalsReport);
     $result = $report->query([], $pm);
 
     expect($result['row_count'])->toBe(1)
@@ -328,7 +318,7 @@ test('export to CSV returns 200, valid headers, and logs audit report.exported (
 
     repSale($pm, 10000);
 
-    $response = $this->get(route('reports.export', ['type' => 'sales_summary', 'format' => 'csv']));
+    $response = $this->get(route('reports.export', ['type' => 'sales_revenue_analysis', 'format' => 'csv']));
 
     $response->assertStatus(200);
     $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
@@ -343,7 +333,7 @@ test('export to PDF returns 200 and application/pdf (STEP 3, AC-29)', function (
 
     repSale($pm, 10000);
 
-    $response = $this->get(route('reports.export', ['type' => 'sales_summary', 'format' => 'pdf']));
+    $response = $this->get(route('reports.export', ['type' => 'sales_revenue_analysis', 'format' => 'pdf']));
 
     $response->assertStatus(200);
     $response->assertHeader('Content-Type', 'application/pdf');
@@ -355,7 +345,7 @@ test('print view returns 200 with pharmacy name and report table (STEP 3)', func
 
     repSale($pm, 10000);
 
-    $response = $this->get(route('reports.print', ['type' => 'sales_summary']));
+    $response = $this->get(route('reports.print', ['type' => 'sales_revenue_analysis']));
 
     $response->assertStatus(200);
     $response->assertSee('Sales Summary');
@@ -368,18 +358,18 @@ test('Livewire Index renders all allowed reports for user', function () {
     Livewire::test(Index::class)
         ->assertStatus(200)
         ->assertSee('Sales Summary')
-        ->assertSee('Current Stock on Hand')
-        ->assertSee('Controlled Drug Register')
-        ->assertSee('User Activity Audit');
+        ->assertSee('Inventory Overview')
+        ->assertSee('Controlled Drugs')
+        ->assertSee('User Activity');
 });
 
 test('Livewire Run component executes and measures execution duration (NFR-1)', function () {
     $pm = pm();
     actAs($pm);
 
-    Livewire::test(Run::class, ['type' => 'sales_summary'])
+    Livewire::test(Run::class, ['type' => 'sales_revenue_analysis'])
         ->assertStatus(200)
-        ->assertSet('type', 'sales_summary')
+        ->assertSet('type', 'sales_revenue_analysis')
         ->call('setThisMonth')
         ->assertStatus(200);
 });
@@ -409,7 +399,7 @@ test('performance benchmark: daily and one-year reports run under NFR-1 target t
     }
     DB::table('sales')->insert($salesChunk);
 
-    $report = app(ReportRegistry::class)->get('sales_summary');
+    $report = (new \App\Reports\Definitions\Sales\SalesSummaryReport);
 
     // 1. Measure Daily report execution (target < 5 seconds)
     $startDaily = microtime(true);
@@ -460,18 +450,16 @@ test('sales by product and category reports compute correct aggregations (FR-7.1
         'is_fefo_override' => false,
     ]);
 
-    $registry = app(ReportRegistry::class);
-
-    // Test Sales by Product
-    $prodReport = $registry->get('sales_by_product');
+    // Test Sales by Product — use original class directly
+    $prodReport = new \App\Reports\Definitions\Sales\SalesByProductReport;
     $prodResult = $prodReport->query([], $pm);
     expect($prodResult['row_count'])->toBe(1)
         ->and($prodResult['rows'][0][0])->toBe('Amoxil')
         ->and($prodResult['rows'][0][3])->toBe('2')
         ->and($prodResult['rows'][0][4])->toBe('20.00'); // 2000 santim = 20.00 ETB
 
-    // Test Sales by Category
-    $catReport = $registry->get('sales_by_category');
+    // Test Sales by Category — use original class directly
+    $catReport = new \App\Reports\Definitions\Sales\SalesByCategoryReport;
     $catResult = $catReport->query([], $pm);
     expect($catResult['row_count'])->toBe(1)
         ->and($catResult['rows'][0][0])->toBe('Antibiotics')
@@ -485,7 +473,7 @@ test('inventory low stock report returns items below reorder level (FR-7.2)', fu
     // Batch stock is only 20, which is <= 50 reorder level
     repBatch($prod, qty: 20);
 
-    $report = app(ReportRegistry::class)->get('inventory_low_stock');
+    $report = (new \App\Reports\Definitions\Inventory\InventoryLowStockReport);
     $result = $report->query([], $pm);
 
     expect($result['row_count'])->toBeGreaterThanOrEqual(1);
@@ -505,15 +493,13 @@ test('inventory expired and near-expiry reports return correct batches (FR-7.2)'
     // 2. Near-expiry batch (expires in 20 days)
     repBatch($prod, qty: 25, unitCost: 1000, expiry: now()->addDays(20)->format('Y-m-d'));
 
-    $registry = app(ReportRegistry::class);
-
-    $expiredReport = $registry->get('inventory_expired');
+    $expiredReport = new \App\Reports\Definitions\Inventory\InventoryExpiredReport;
     $expiredResult = $expiredReport->query([], $pm);
     expect($expiredResult['row_count'])->toBe(1)
         ->and($expiredResult['rows'][0][0])->toBe('Insulin')
         ->and($expiredResult['rows'][0][5])->toBe('15');
 
-    $nearExpiryReport = $registry->get('inventory_near_expiry');
+    $nearExpiryReport = new \App\Reports\Definitions\Inventory\InventoryNearExpiryReport;
     $nearExpiryResult = $nearExpiryReport->query(['threshold_days' => 30], $pm);
     expect($nearExpiryResult['row_count'])->toBe(1)
         ->and($nearExpiryResult['rows'][0][0])->toBe('Insulin')
@@ -537,7 +523,7 @@ test('compliance prescription report returns registered prescriptions (FR-4.12)'
         'created_by' => $pm->id,
     ]);
 
-    $report = app(ReportRegistry::class)->get('compliance_prescriptions');
+    $report = (new \App\Reports\Definitions\Compliance\CompliancePrescriptionsReport);
     $result = $report->query([], $pm);
 
     expect($result['row_count'])->toBe(1)
@@ -559,7 +545,7 @@ test('audit price changes report reflects updated selling prices (FR-1.5, FR-7.5
         'created_at' => now(),
     ]);
 
-    $report = app(ReportRegistry::class)->get('audit_price_changes');
+    $report = (new \App\Reports\Definitions\Audit\AuditPriceChangesReport);
     $result = $report->query([], $pm);
 
     expect($result['row_count'])->toBe(1)
@@ -573,13 +559,13 @@ test('export denied directly via URL when user does not have permission (E1)', f
     actAs($staff);
 
     // Direct URL access to export a restricted report like controlled drugs or audit
-    $this->get(route('reports.export', ['type' => 'compliance_controlled_drugs', 'format' => 'csv']))
+    $this->get(route('reports.export', ['type' => 'controlled_drugs_recalls', 'format' => 'csv']))
         ->assertStatus(403);
 
-    $this->get(route('reports.export', ['type' => 'audit_user_activity', 'format' => 'pdf']))
+    $this->get(route('reports.export', ['type' => 'user_activity_security', 'format' => 'pdf']))
         ->assertStatus(403);
 
-    $this->get(route('reports.print', ['type' => 'audit_user_activity']))
+    $this->get(route('reports.print', ['type' => 'user_activity_security']))
         ->assertStatus(403);
 });
 
@@ -589,16 +575,16 @@ test('export CSV and PDF content matches screen query results (AC-29)', function
 
     $sale = repSale($pm, 12000, 'cash');
 
-    // Run query directly (screen data)
-    $report = app(ReportRegistry::class)->get('sales_summary');
+    // Run query directly (screen data) — use original class
+    $report = (new \App\Reports\Definitions\Sales\SalesSummaryReport);
     $queryResult = $report->query([
         'start_date' => now()->toDateString(),
         'end_date' => now()->toDateString(),
     ], $pm);
 
-    // Check CSV Export output
+    // Check CSV Export output — use consolidated key
     $csvResponse = $this->get(route('reports.export', [
-        'type' => 'sales_summary',
+        'type' => 'sales_revenue_analysis',
         'format' => 'csv',
         'start_date' => now()->toDateString(),
         'end_date' => now()->toDateString(),
@@ -611,9 +597,9 @@ test('export CSV and PDF content matches screen query results (AC-29)', function
     expect($csvContent)->toContain('Gross Sales (ETB)')
         ->and($csvContent)->toContain('120.00');
 
-    // Check PDF Export output
+    // Check PDF Export output — use consolidated key
     $pdfResponse = $this->get(route('reports.export', [
-        'type' => 'sales_summary',
+        'type' => 'sales_revenue_analysis',
         'format' => 'pdf',
         'start_date' => now()->toDateString(),
         'end_date' => now()->toDateString(),
