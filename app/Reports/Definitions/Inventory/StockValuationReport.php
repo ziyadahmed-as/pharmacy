@@ -8,7 +8,7 @@ use App\Reports\Definitions\BaseReportDefinition;
 
 /**
  * Stock valuation report (UC-30/UC-11).
- * Shows inventory quantities valued at unit cost (for authorized roles) and selling price.
+ * Shows inventory quantities valued at buying price (for authorized roles) and selling price.
  */
 class StockValuationReport extends BaseReportDefinition
 {
@@ -29,7 +29,7 @@ class StockValuationReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.stock_valuation_desc', [], 'en') ?: 'Total value of sellable stock on hand at retail selling price and purchase cost.';
+        return __('reports.stock_valuation_desc', [], 'en') ?: 'Total value of sellable stock on hand at retail selling price and buying price.';
     }
 
     public function availableFilters(): array
@@ -49,7 +49,7 @@ class StockValuationReport extends BaseReportDefinition
         ];
 
         if ($this->canViewCost($user)) {
-            $headers[] = __('reports.col_cost_value', [], 'en') ?: 'Cost Value (COGS)';
+            $headers[] = __('reports.col_cost_value', [], 'en') ?: 'Buying Value (ETB)';
             $headers[] = __('reports.col_potential_profit', [], 'en') ?: 'Potential Margin';
         }
 
@@ -120,7 +120,7 @@ class StockValuationReport extends BaseReportDefinition
         ];
 
         if ($canCost) {
-            $summary['total_cost_value']       = $this->formatMoney($totalCost);
+            $summary['total_buying_value']     = $this->formatMoney($totalCost);
             $summary['total_potential_profit'] = $this->formatMoney($totalRetail - $totalCost);
         }
 

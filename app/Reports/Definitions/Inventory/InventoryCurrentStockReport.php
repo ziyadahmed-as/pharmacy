@@ -9,7 +9,7 @@ use App\Reports\Definitions\BaseReportDefinition;
 
 /**
  * Current stock on hand report (UC-30).
- * Unit cost and valuation hidden from non-authorized users (BR-06).
+ * Buying price and buying value hidden from non-authorized users (BR-06).
  *
  * @uc UC-30 @fr FR-7.2 @ac AC-29
  */
@@ -156,7 +156,7 @@ class InventoryCurrentStockReport extends BaseReportDefinition
         ];
 
         if ($canCost) {
-            $summary['total_valuation'] = $this->formatMoney($totValuation);
+            $summary['total_buying_value'] = $this->formatMoney($totValuation);
         }
 
         return [

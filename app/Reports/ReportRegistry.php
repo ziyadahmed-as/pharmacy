@@ -4,45 +4,29 @@ namespace App\Reports;
 
 use App\Models\User;
 use App\Reports\Contracts\ReportDefinition;
-use App\Reports\Definitions\Audit\ApprovalsLogReport;
-use App\Reports\Definitions\Audit\AuditAdjustmentsReport;
-use App\Reports\Definitions\Audit\AuditDisposalsReport;
-use App\Reports\Definitions\Audit\AuditPriceChangesReport;
-use App\Reports\Definitions\Audit\AuditRefundsReport;
-use App\Reports\Definitions\Audit\AuditUserActivityReport;
-use App\Reports\Definitions\Audit\AuditVoidsReport;
-use App\Reports\Definitions\Compliance\ComplianceControlledDrugsReport;
-use App\Reports\Definitions\Compliance\ComplianceDisposalsReport;
-use App\Reports\Definitions\Compliance\CompliancePrescriptionsReport;
-use App\Reports\Definitions\Compliance\ComplianceRecallsReport;
-use App\Reports\Definitions\Compliance\DispensingByStaffReport;
-use App\Reports\Definitions\Finance\CashShiftSummaryReport;
-use App\Reports\Definitions\Finance\CreditAgeingReport;
-use App\Reports\Definitions\Finance\DailyClosingHistoryReport;
-use App\Reports\Definitions\Finance\ExpensesByCategoryReport;
-use App\Reports\Definitions\Inventory\InventoryBatchTrackingReport;
-use App\Reports\Definitions\Inventory\InventoryCurrentStockReport;
-use App\Reports\Definitions\Inventory\InventoryDisposalsReturnsReport;
-use App\Reports\Definitions\Inventory\InventoryExpiredReport;
-use App\Reports\Definitions\Inventory\InventoryLedgerReport;
-use App\Reports\Definitions\Inventory\InventoryLowStockReport;
-use App\Reports\Definitions\Inventory\InventoryNearExpiryReport;
-use App\Reports\Definitions\Inventory\ProductMovementReport;
-use App\Reports\Definitions\Inventory\StocktakeVarianceReport;
-use App\Reports\Definitions\Inventory\StockValuationReport;
-use App\Reports\Definitions\Sales\CustomerPurchaseHistoryReport;
-use App\Reports\Definitions\Sales\SalesByBatchReport;
-use App\Reports\Definitions\Sales\SalesByCategoryReport;
-use App\Reports\Definitions\Sales\SalesByPaymentMethodReport;
-use App\Reports\Definitions\Sales\SalesByProductReport;
-use App\Reports\Definitions\Sales\SalesByStaffReport;
-use App\Reports\Definitions\Sales\SalesFEFOAllocationReport;
-use App\Reports\Definitions\Sales\SalesReturnsRefundsReport;
-use App\Reports\Definitions\Sales\SalesSummaryReport;
-use App\Reports\Definitions\Staff\StaffPerformanceReportDefinition;
+use App\Reports\Definitions\Consolidated\Audit\ApprovalsGovernanceAuditReport;
+use App\Reports\Definitions\Consolidated\Audit\UserActivitySecurityReport;
+use App\Reports\Definitions\Consolidated\Compliance\ControlledDrugsRecallsReport;
+use App\Reports\Definitions\Consolidated\Compliance\PrescriptionDispensingReport;
+use App\Reports\Definitions\Consolidated\Finance\CashPaymentsReconciliationReport;
+use App\Reports\Definitions\Consolidated\Finance\ExpensesProfitCreditReport;
+use App\Reports\Definitions\Consolidated\Inventory\InventoryStockValuationReport;
+use App\Reports\Definitions\Consolidated\Inventory\StockAlertsExpiryReport;
+use App\Reports\Definitions\Consolidated\Inventory\StockMovementsAdjustmentsReport;
+use App\Reports\Definitions\Consolidated\Inventory\StocktakeDisposalsReport;
+use App\Reports\Definitions\Consolidated\Sales\BatchFefoTraceabilityReport;
+use App\Reports\Definitions\Consolidated\Sales\ProductCategorySalesReport;
+use App\Reports\Definitions\Consolidated\Sales\ReturnsRefundsVoidsReport;
+use App\Reports\Definitions\Consolidated\Sales\SalesRevenueAnalysisReport;
+use App\Reports\Definitions\Consolidated\Staff\StaffPerformanceProductivityReport;
 
 /**
- * Registry of all available report definitions (UC-30).
+ * Registry of the 15 consolidated report definitions (UC-30).
+ *
+ * The original 36 reports have been merged into these 15 essential reports.
+ * See ConsolidationMap::map() for the full 36→15 mapping documentation.
+ * The original report definition classes are retained in their directories
+ * and are instantiated inside each consolidated report's constituents() method.
  *
  * @uc UC-30 @fr FR-7.1 to 7.6, 2.19, 4.12 @ac AC-29
  */
@@ -58,53 +42,32 @@ class ReportRegistry
 
     protected function registerDefaults(): void
     {
-        // Sales
-        $this->register(new SalesSummaryReport);
-        $this->register(new SalesByProductReport);
-        $this->register(new SalesByBatchReport);
-        $this->register(new SalesFEFOAllocationReport);
-        $this->register(new SalesByCategoryReport);
-        $this->register(new SalesByStaffReport);
-        $this->register(new SalesByPaymentMethodReport);
-        $this->register(new SalesReturnsRefundsReport);
-        $this->register(new CustomerPurchaseHistoryReport);
+        // ── Sales & Revenue (4 consolidated reports) ─────────────────────────
+        $this->register(new SalesRevenueAnalysisReport);    // was: sales_summary + sales_by_payment_method + customer_purchase_history
+        $this->register(new ProductCategorySalesReport);    // was: sales_by_product + sales_by_category + sales_by_staff
+        $this->register(new BatchFefoTraceabilityReport);   // was: sales_by_batch + sales_fefo_allocation
+        $this->register(new ReturnsRefundsVoidsReport);     // was: sales_returns_refunds + audit_voids + audit_refunds
 
-        // Inventory
-        $this->register(new InventoryCurrentStockReport);
-        $this->register(new InventoryLowStockReport);
-        $this->register(new InventoryNearExpiryReport);
-        $this->register(new InventoryExpiredReport);
-        $this->register(new InventoryBatchTrackingReport);
-        $this->register(new InventoryLedgerReport);
-        $this->register(new InventoryDisposalsReturnsReport);
-        $this->register(new ProductMovementReport);
-        $this->register(new StockValuationReport);
-        $this->register(new StocktakeVarianceReport);
+        // ── Inventory & Stock (4 consolidated reports) ────────────────────────
+        $this->register(new InventoryStockValuationReport); // was: inventory_current_stock + stock_valuation + inventory_batch_tracking
+        $this->register(new StockAlertsExpiryReport);       // was: inventory_low_stock + inventory_near_expiry + inventory_expired
+        $this->register(new StockMovementsAdjustmentsReport); // was: inventory_ledger + product_movement + audit_adjustments
+        $this->register(new StocktakeDisposalsReport);      // was: stocktake_variance + inventory_disposals_returns + compliance_disposals + audit_disposals
 
-        // Finance
-        $this->register(new CashShiftSummaryReport);
-        $this->register(new DailyClosingHistoryReport);
-        $this->register(new ExpensesByCategoryReport);
-        $this->register(new CreditAgeingReport);
+        // ── Finance (2 consolidated reports) ─────────────────────────────────
+        $this->register(new CashPaymentsReconciliationReport); // was: cash_shift_summary + daily_closing_history
+        $this->register(new ExpensesProfitCreditReport);    // was: expenses_by_category + credit_ageing + audit_price_changes
 
-        // Compliance
-        $this->register(new ComplianceControlledDrugsReport);
-        $this->register(new CompliancePrescriptionsReport);
-        $this->register(new ComplianceRecallsReport);
-        $this->register(new ComplianceDisposalsReport);
-        $this->register(new DispensingByStaffReport);
+        // ── Compliance & Regulatory (2 consolidated reports) ─────────────────
+        $this->register(new PrescriptionDispensingReport);  // was: compliance_prescriptions + dispensing_by_staff
+        $this->register(new ControlledDrugsRecallsReport);  // was: compliance_controlled_drugs + compliance_recalls
 
-        // Audit
-        $this->register(new AuditUserActivityReport);
-        $this->register(new AuditVoidsReport);
-        $this->register(new AuditRefundsReport);
-        $this->register(new AuditAdjustmentsReport);
-        $this->register(new AuditDisposalsReport);
-        $this->register(new AuditPriceChangesReport);
-        $this->register(new ApprovalsLogReport);
+        // ── Audit & Governance (2 consolidated reports) ───────────────────────
+        $this->register(new UserActivitySecurityReport);    // was: audit_user_activity
+        $this->register(new ApprovalsGovernanceAuditReport); // was: approvals_log
 
-        // Staff
-        $this->register(new StaffPerformanceReportDefinition);
+        // ── Staff & Performance (1 consolidated report) ───────────────────────
+        $this->register(new StaffPerformanceProductivityReport); // was: staff_performance + sales_by_staff (second view)
     }
 
     public function register(ReportDefinition $report): void
@@ -135,13 +98,14 @@ class ReportRegistry
     public function byCategoryFor(User $user): array
     {
         $available = $this->availableFor($user);
+
         $grouped = [
-            'sales' => ['title' => __('reports.category_sales'), 'reports' => []],
-            'inventory' => ['title' => __('reports.category_inventory'), 'reports' => []],
-            'finance' => ['title' => __('reports.category_finance', [], 'en') ?: 'Finance', 'reports' => []],
+            'sales'      => ['title' => __('reports.category_sales'),      'reports' => []],
+            'inventory'  => ['title' => __('reports.category_inventory'),  'reports' => []],
+            'finance'    => ['title' => __('reports.category_finance'),    'reports' => []],
             'compliance' => ['title' => __('reports.category_compliance'), 'reports' => []],
-            'audit' => ['title' => __('reports.category_audit'), 'reports' => []],
-            'staff' => ['title' => __('reports.category_staff'), 'reports' => []],
+            'audit'      => ['title' => __('reports.category_audit'),      'reports' => []],
+            'staff'      => ['title' => __('reports.category_staff'),      'reports' => []],
         ];
 
         foreach ($available as $key => $report) {

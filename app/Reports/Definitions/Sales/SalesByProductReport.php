@@ -165,8 +165,8 @@ class SalesByProductReport extends BaseReportDefinition
         ];
 
         if ($canCost) {
-            $summary['total_cost']         = $this->formatMoney($totCost);
-            $summary['total_gross_profit'] = $this->formatMoney($totProfit);
+            $summary['total_cost_of_goods_sold'] = $this->formatMoney($totCost);
+            $summary['total_gross_profit']        = $this->formatMoney($totProfit);
         }
 
         return [

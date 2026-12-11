@@ -210,8 +210,8 @@ class SalesByBatchReport extends BaseReportDefinition
         ];
 
         if ($canCost) {
-            $summary['total_cost']         = $this->formatMoney($totCost);
-            $summary['total_gross_profit'] = $this->formatMoney($totProfit);
+            $summary['total_cost_of_goods_sold'] = $this->formatMoney($totCost);
+            $summary['total_gross_profit']        = $this->formatMoney($totProfit);
             $overallMargin = $totRev > 0 ? round(($totProfit / $totRev) * 100, 1) : 0.0;
             $summary['overall_margin_pct'] = $overallMargin.'%';
         }
