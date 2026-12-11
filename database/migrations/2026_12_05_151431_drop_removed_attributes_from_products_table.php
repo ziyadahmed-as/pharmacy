@@ -30,8 +30,11 @@ return new class extends Migration
         // intentionally RETAINED — only the legacy text column 'therapeutic_class' is dropped.
 
         // ── 2. Drop the removed attribute columns (if still present) ─────────
+        // NOTE: min_level / reorder_level / max_level are RETAINED — they are
+        // actively used by reorder planning (ReorderListQuery), Reports &
+        // Analytics, and low-stock dashboard KPIs.
         $columns = array_values(array_filter(
-            ['barcode', 'therapeutic_class', 'atc_code', 'min_level', 'reorder_level', 'max_level'],
+            ['barcode', 'therapeutic_class', 'atc_code'],
             fn (string $col): bool => Schema::hasColumn('products', $col)
         ));
 
