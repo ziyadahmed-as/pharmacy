@@ -275,23 +275,24 @@
                         </div>
 
                         @if ($canViewCost)
-                        {{-- Unit Cost --}}
+                        {{-- Buying Price (purchase price per base unit) --}}
                         <div>
-                            <label class="{{ $lbl }}">{{ __('catalogue.unit_cost') }} (ETB)</label>
+                            <label class="{{ $lbl }}">{{ __('catalogue.unit_cost') }} (ETB) <span class="text-rose-500">*</span></label>
                             <div class="relative">
                                 <span class="absolute inset-y-0 left-2 flex items-center text-slate-400 text-[10px] font-semibold pointer-events-none">ETB</span>
-                                <input type="number" step="0.01" min="0"
+                                <input type="number" step="0.01" min="0.01"
                                        wire:model.live="lines.{{ $index }}.unit_cost"
                                        placeholder="0.00"
                                        class="{{ $inpSm }} pl-8">
                             </div>
+                            @error("lines.{$index}.unit_cost") <span class="{{ $err }}">{{ $message }}</span> @enderror
                         </div>
 
-                        {{-- Total Cost (read-only computed) --}}
+                        {{-- Total Buying Cost (read-only computed) --}}
                         <div>
                             <label class="{{ $lbl }}">{{ __('catalogue.total_cost') }} (ETB)</label>
                             <div class="h-[30px] flex items-center px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono font-semibold
-                                {{ isset($lineTotals[$index]) ? 'text-slate-800' : 'text-slate-400' }}">
+                                {{ isset($lineTotals[$index]) && $lineTotals[$index] !== null ? 'text-slate-800' : 'text-slate-400' }}">
                                 @if (isset($lineTotals[$index]) && $lineTotals[$index] !== null)
                                     {{ number_format($lineTotals[$index], 2) }}
                                 @else
@@ -310,6 +311,53 @@
                                    class="{{ $inpSm }}">
                         </div>
                     </div>
+
+                    {{-- Row 4: Pricing (Owner & Pharmacy Manager only — moved from
+                         the Product Management form; prices are captured here at
+                         the moment stock arrives) --}}
+                    @if ($canSetPrice)
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end pt-3 border-t border-slate-200/70">
+                        {{-- Selling Price (per base unit) --}}
+                        <div>
+                            <label class="{{ $lbl }}">
+                                {{ __('catalogue.selling_price_per_unit') }}
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-2 flex items-center text-slate-400 text-[10px] font-semibold pointer-events-none">ETB</span>
+                                <input type="number" step="0.01" min="0.01"
+                                       wire:model.live="lines.{{ $index }}.selling_price"
+                                       placeholder="0.00"
+                                       class="{{ $inpSm }} pl-8">
+                            </div>
+                            @error("lines.{$index}.selling_price") <span class="{{ $err }}">{{ $message }}</span> @enderror
+                        </div>
+
+                        {{-- Effective From --}}
+                        <div>
+                            <label class="{{ $lbl }}">{{ __('catalogue.price_effective_from') }}</label>
+                            <input type="datetime-local"
+                                   wire:model="lines.{{ $index }}.selling_price_effective"
+                                   class="{{ $inpSm }}">
+                            @error("lines.{$index}.selling_price_effective") <span class="{{ $err }}">{{ $message }}</span> @enderror
+                        </div>
+
+                        {{-- Reason for price change (required when a price is entered) --}}
+                        <div class="sm:col-span-2">
+                            <label class="{{ $lbl }}">
+                                {{ __('catalogue.price_change_reason') }}
+                                <span class="text-rose-500">*</span>
+                            </label>
+                            <input type="text"
+                                   wire:model="lines.{{ $index }}.selling_price_reason"
+                                   placeholder="{{ __('catalogue.price_change_reason_placeholder') }}"
+                                   class="{{ $inpSm }}">
+                            @error("lines.{$index}.selling_price_reason") <span class="{{ $err }}">{{ $message }}</span> @enderror
+                            <p class="mt-1 text-[10px] text-slate-400">
+                                {{ __('catalogue.pricing_only_ow_pm') }}
+                            </p>
+                        </div>
+                    </div>
+                    @endif
 
                 </div>
                 @endforeach

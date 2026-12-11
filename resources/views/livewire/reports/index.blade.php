@@ -70,18 +70,18 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                         </svg>
                     </span>
-                    <h1 class="text-xl font-bold tracking-tight text-slate-900">System Administration</h1>
-                    <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">Technical Dashboard</span>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">System Administration</h1>
+                    <span class="inline-flex items-center rounded-full bg-slate-100 px-3 py-0.5 text-xs font-semibold text-slate-600">Technical Dashboard</span>
                 </div>
-                <p class="mt-1 text-sm text-slate-500">User management, authentication events, audit logs, and system operations. No pharmacy business data is accessible from this view.</p>
+                <p class="mt-1.5 text-sm sm:text-base text-slate-500">User management, authentication events, audit logs, and system operations. No pharmacy business data is accessible from this view.</p>
             </div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('admin.backups') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
+                <a href="{{ route('admin.backups') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
                     Backup &amp; Restore
                 </a>
-                <a href="{{ route('users.index') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <a href="{{ route('users.index') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     Manage Users
                 </a>
             </div>
@@ -95,14 +95,14 @@
                         $c = $kpiColors[$stat['color'] ?? 'slate'] ?? $kpiColors['slate'];
                         $iconPath = $kpiIcons[$stat['icon'] ?? 'log'] ?? $kpiIcons['log'];
                     @endphp
-                    <div class="flex flex-col gap-2 rounded-xl border {{ $c['border'] }} {{ $c['bg'] }} p-3.5 shadow-xs">
+                    <div class="flex flex-col gap-2 rounded-xl border {{ $c['border'] }} {{ $c['bg'] }} p-4 shadow-xs">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ $stat['label'] }}</span>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $stat['label'] }}</span>
                             <svg class="h-4 w-4 {{ $c['icon'] }}" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/>
                             </svg>
                         </div>
-                        <p class="text-lg font-bold {{ $c['text'] }} leading-none">{{ $stat['value'] }}</p>
+                        <p class="text-xl font-bold {{ $c['text'] }} leading-none">{{ $stat['value'] }}</p>
                     </div>
                 @endforeach
             </div>
@@ -111,21 +111,21 @@
         {{-- SA Recent System Activity --}}
         @if (! empty($adminDashboard['recent_events']) && $adminDashboard['recent_events']->isNotEmpty())
             <div class="rounded-xl border border-slate-200 bg-white shadow-xs">
-                <div class="border-b border-slate-100 px-5 py-3">
-                    <h2 class="text-sm font-bold text-slate-800">Recent System Activity</h2>
-                    <p class="text-xs text-slate-400">Latest 10 audit log entries across all users</p>
+                <div class="border-b border-slate-100 px-5 py-3.5">
+                    <h2 class="text-base font-bold text-slate-800">Recent System Activity</h2>
+                    <p class="text-sm text-slate-400">Latest 10 audit log entries across all users</p>
                 </div>
                 <div class="divide-y divide-slate-50">
                     @foreach ($adminDashboard['recent_events'] as $evt)
-                        <div class="flex items-center justify-between gap-4 px-5 py-2.5 text-xs hover:bg-slate-50/60">
-                            <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700">{{ $evt->action }}</span>
-                            <span class="font-medium text-slate-700 truncate max-w-[140px]">{{ $evt->user_name ?? $evt->username ?? 'System' }}</span>
+                        <div class="flex items-center justify-between gap-4 px-5 py-3 text-sm hover:bg-slate-50/60">
+                            <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-700">{{ $evt->action }}</span>
+                            <span class="font-medium text-slate-700 truncate max-w-[160px]">{{ $evt->user_name ?? $evt->username ?? 'System' }}</span>
                             <span class="ml-auto shrink-0 text-slate-400">{{ $evt->created_at ? \Carbon\Carbon::parse($evt->created_at)->diffForHumans() : '' }}</span>
                         </div>
                     @endforeach
                 </div>
-                <div class="border-t border-slate-100 px-5 py-2.5">
-                    <a href="{{ route('audit.index') }}" class="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline">View full audit log &rarr;</a>
+                <div class="border-t border-slate-100 px-5 py-3">
+                    <a href="{{ route('audit.index') }}" class="text-sm font-semibold text-slate-600 hover:text-slate-900 hover:underline">View full audit log &rarr;</a>
                 </div>
             </div>
         @endif
@@ -139,27 +139,24 @@
         <div class="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
             <div>
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <h1 class="text-xl font-bold tracking-tight text-gray-900">{{ __('reports.title') }}</h1>
-                    <span class="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                        {{ $totalReportCount }} Reports
-                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">{{ __('reports.title') }}</h1>
                     @if ($analytics)
-                        <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+                        <span class="inline-flex items-center rounded-full bg-gray-100 px-3 py-0.5 text-sm font-medium text-gray-600">
                             {{ $analytics['period_from'] }} to {{ $analytics['period_to'] }}
                         </span>
                     @endif
                     @if ($isOwner)
-                        <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700">Executive View</span>
+                        <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-indigo-700">Executive View</span>
                     @elseif ($isManager)
-                        <span class="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-700">Operations View</span>
+                        <span class="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-teal-700">Operations View</span>
                     @elseif ($isStaff)
-                        <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">Staff View</span>
+                        <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-700">Staff View</span>
                     @endif
                 </div>
-                <p class="mt-1 text-sm text-gray-500">{{ __('reports.subtitle') }}</p>
+                <p class="mt-1.5 text-sm sm:text-base text-gray-500">{{ __('reports.subtitle') }}</p>
                 @if ($isStaff)
-                    <p class="mt-2 inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 border border-amber-200">
-                        <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <p class="mt-2 inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-800 border border-amber-200">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         {{ __('reports.staff_scope_notice') }}
                     </p>
                 @endif
@@ -168,15 +165,15 @@
             {{-- Report Search --}}
             <div class="w-full lg:w-80">
                 <div class="relative">
-                    <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg class="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
                     </svg>
                     <input type="text"
                            wire:model.live.debounce.250ms="search"
                            placeholder="{{ __('reports.search_placeholder') }}"
-                           class="w-full rounded-lg border border-gray-300 bg-gray-50 py-2 pl-9 pr-8 text-sm text-gray-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+                           class="w-full rounded-lg border border-gray-300 bg-gray-50 py-2.5 pl-9 pr-8 text-sm sm:text-base text-gray-900 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
                     @if ($search !== '')
-                        <button type="button" wire:click="$set('search', '')" class="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600" title="Clear search">
+                        <button type="button" wire:click="$set('search', '')" class="absolute right-2.5 top-3 text-gray-400 hover:text-gray-600" title="Clear search">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     @endif
@@ -184,22 +181,19 @@
             </div>
         </div>
 
-        {{-- Category Navigation Pills --}}
+        {{-- Category Navigation Pills — no numeric counts --}}
         <div class="flex flex-wrap items-center gap-2">
             <button type="button"
                     wire:click="selectCategory('all')"
-                    class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition {{ $selectedCategory === 'all' ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50' }}">
-                <span>{{ __('reports.cat_all') }}</span>
-                <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $selectedCategory === 'all' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600' }}">{{ $totalReportCount }}</span>
+                    class="inline-flex items-center rounded-lg border px-3.5 py-2 text-sm font-semibold transition {{ $selectedCategory === 'all' ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50' }}">
+                {{ __('reports.cat_all') }}
             </button>
 
             @foreach ($allCategories as $catKey => $reps)
-                @php $activePill = $selectedCategory === $catKey; @endphp
                 <button type="button"
                         wire:click="selectCategory('{{ $catKey }}')"
-                        class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition {{ $activePill ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50' }}">
-                    <span>{{ $catLabel($catKey) }}</span>
-                    <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $activePill ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600' }}">{{ $categoryCounts[$catKey] ?? count($reps) }}</span>
+                        class="inline-flex items-center rounded-lg border px-3.5 py-2 text-sm font-semibold transition {{ $selectedCategory === $catKey ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50' }}">
+                    {{ $catLabel($catKey) }}
                 </button>
             @endforeach
         </div>
@@ -221,12 +215,12 @@
                 $rolePeriodLabel = $analytics['period_from'] . ' – ' . $analytics['period_to'];
             @endphp
             <div class="rounded-xl border border-gray-200 bg-white shadow-xs">
-                <div class="flex items-center justify-between border-b border-gray-100 px-5 py-3">
-                    <div class="flex items-center gap-2">
-                        <h2 class="text-sm font-bold text-gray-800">{{ $roleLabel }}</h2>
-                        <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-500">{{ $rolePeriodLabel }}</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-3.5">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h2 class="text-base font-bold text-gray-800">{{ $roleLabel }}</h2>
+                        <span class="rounded-full bg-gray-100 px-3 py-0.5 text-sm font-medium text-gray-600">{{ $rolePeriodLabel }}</span>
                     </div>
-                    <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Live data</span>
+                    <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Live data</span>
                 </div>
                 <div class="grid grid-cols-2 gap-px bg-gray-100 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
                     @foreach ($roleDash['stats'] as $stat)
@@ -234,14 +228,14 @@
                             $c = $kpiColors[$stat['color'] ?? 'slate'] ?? $kpiColors['slate'];
                             $iconPath = $kpiIcons[$stat['icon'] ?? 'chart'] ?? $kpiIcons['chart'];
                         @endphp
-                        <div class="flex flex-col gap-1.5 bg-white p-4 hover:bg-gray-50/60 transition">
-                            <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-400 leading-tight">{{ $stat['label'] }}</span>
-                                <svg class="h-3.5 w-3.5 shrink-0 {{ $c['icon'] }}" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <div class="flex flex-col gap-2 bg-white p-4 sm:p-5 hover:bg-gray-50/60 transition">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wide text-gray-500 leading-snug">{{ $stat['label'] }}</span>
+                                <svg class="h-4 w-4 shrink-0 mt-0.5 {{ $c['icon'] }}" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/>
                                 </svg>
                             </div>
-                            <p class="text-sm font-bold {{ $c['text'] }} leading-tight font-mono">{{ $stat['value'] }}</p>
+                            <p class="text-base sm:text-lg font-bold {{ $c['text'] }} leading-tight font-mono">{{ $stat['value'] }}</p>
                         </div>
                     @endforeach
                 </div>
@@ -258,7 +252,7 @@
                     @foreach (['today' => __('reports.today'), 'yesterday' => __('reports.yesterday'), 'week' => __('reports.this_week'), 'month' => __('reports.this_month'), 'year' => __('reports.this_year'), 'custom' => 'Custom'] as $pKey => $pLabel)
                         <button type="button"
                                 wire:click="setPeriod('{{ $pKey }}')"
-                                class="rounded-md px-2.5 py-1 text-xs font-medium transition {{ $period === $pKey ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                                class="rounded-md px-3 py-1.5 text-sm font-medium transition {{ $period === $pKey ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                             {{ $pLabel }}
                         </button>
                     @endforeach
@@ -266,26 +260,26 @@
 
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($period === 'custom')
-                        <input type="date" wire:model.live="startDate" class="rounded-md border border-gray-300 px-2.5 py-1 text-xs text-gray-700 focus:border-indigo-500 focus:outline-none">
-                        <span class="text-xs text-gray-400">to</span>
-                        <input type="date" wire:model.live="endDate" class="rounded-md border border-gray-300 px-2.5 py-1 text-xs text-gray-700 focus:border-indigo-500 focus:outline-none">
+                        <input type="date" wire:model.live="startDate" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
+                        <span class="text-sm text-gray-400">to</span>
+                        <input type="date" wire:model.live="endDate" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
                     @endif
 
-                    <select wire:model.live="categoryId" class="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 focus:border-indigo-500 focus:outline-none">
+                    <select wire:model.live="categoryId" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
                         <option value="">{{ __('reports.all_categories') }}</option>
                         @foreach ($categoriesList as $cat)
                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                         @endforeach
                     </select>
 
-                    <select wire:model.live="groupBy" class="rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 focus:border-indigo-500 focus:outline-none">
+                    <select wire:model.live="groupBy" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
                         <option value="day">{{ __('reports.group_day') }}</option>
                         <option value="week">{{ __('reports.group_week') }}</option>
                         <option value="month">{{ __('reports.group_month') }}</option>
                     </select>
 
                     @if ($period !== 'month' || $categoryId !== '' || $groupBy !== 'day')
-                        <button type="button" wire:click="resetDashboardFilters" class="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50">
+                        <button type="button" wire:click="resetDashboardFilters" class="rounded-md border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50">
                             Reset
                         </button>
                     @endif
@@ -294,34 +288,34 @@
 
             {{-- Interactive Analytics Domain Tabs --}}
             <div class="rounded-xl border border-gray-200 bg-white shadow-xs">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-5 py-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-5 py-3.5">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button type="button" wire:click="setAnalyticsTab('sales')"
-                                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $analyticsTab === 'sales' ? 'bg-indigo-50 text-indigo-700' : 'text-gray-600 hover:bg-gray-100' }}">
+                                class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'sales' ? 'bg-indigo-50 text-indigo-700' : 'text-gray-600 hover:bg-gray-100' }}">
                             Sales &amp; Revenue
                         </button>
                         <button type="button" wire:click="setAnalyticsTab('inventory')"
-                                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $analyticsTab === 'inventory' ? 'bg-teal-50 text-teal-700' : 'text-gray-600 hover:bg-gray-100' }}">
+                                class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'inventory' ? 'bg-teal-50 text-teal-700' : 'text-gray-600 hover:bg-gray-100' }}">
                             Inventory &amp; Stock
                         </button>
                         @if (! $isStaff)
                             <button type="button" wire:click="setAnalyticsTab('finance')"
-                                    class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $analyticsTab === 'finance' ? 'bg-emerald-50 text-emerald-700' : 'text-gray-600 hover:bg-gray-100' }}">
+                                    class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'finance' ? 'bg-emerald-50 text-emerald-700' : 'text-gray-600 hover:bg-gray-100' }}">
                                 Finance &amp; Cash
                             </button>
                         @endif
                         <button type="button" wire:click="setAnalyticsTab('compliance')"
-                                class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $analyticsTab === 'compliance' ? 'bg-amber-50 text-amber-700' : 'text-gray-600 hover:bg-gray-100' }}">
+                                class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'compliance' ? 'bg-amber-50 text-amber-700' : 'text-gray-600 hover:bg-gray-100' }}">
                             Compliance &amp; Regulatory
                         </button>
                         @if (! $isStaff)
                             <button type="button" wire:click="setAnalyticsTab('staff')"
-                                    class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $analyticsTab === 'staff' ? 'bg-purple-50 text-purple-700' : 'text-gray-600 hover:bg-gray-100' }}">
+                                    class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'staff' ? 'bg-purple-50 text-purple-700' : 'text-gray-600 hover:bg-gray-100' }}">
                                 Staff &amp; Performance
                             </button>
                         @endif
                     </div>
-                    <span class="text-xs text-gray-400">Live database graphs</span>
+                    <span class="text-sm text-gray-400">Live database graphs</span>
                 </div>
 
                 <div class="p-5">
@@ -357,48 +351,48 @@
                             ]];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-8">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-8">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Sales Revenue Trend</h3>
-                                        <p class="text-xs text-gray-500">Gross sales, returns, and net sales grouped {{ $groupBy }}</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Sales Revenue Trend</h3>
+                                        <p class="text-sm text-gray-500">Gross sales, returns, and net sales grouped {{ $groupBy }}</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'sales_summary']) }}" class="text-xs font-medium text-indigo-600 hover:underline">Open report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'sales_revenue_analysis']) }}" class="text-sm font-medium text-indigo-600 hover:underline">Open report &rarr;</a>
                                 </div>
                                 <x-charts.line :labels="$trendLabels" :series="$trendSeries" value-suffix=" ETB" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-4">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-4">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Sales by Category</h3>
-                                        <p class="text-xs text-gray-500">Revenue share</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Sales by Category</h3>
+                                        <p class="text-sm text-gray-500">Revenue share</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'sales_by_category']) }}" class="text-xs font-medium text-indigo-600 hover:underline">Report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'product_category_sales', 'subReport' => 'sales_by_category']) }}" class="text-sm font-medium text-indigo-600 hover:underline">Report &rarr;</a>
                                 </div>
                                 <x-charts.doughnut :items="$catDoughnut" center-label="Net / Gross" :center-value="$fmtEtb($sData['gross_sales'])" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-6">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
                                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Top-Selling Products</h3>
-                                        <p class="text-xs text-gray-500">Ranked by {{ $topMeasure === 'quantity' ? 'units sold' : 'sales revenue' }}</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Top-Selling Products</h3>
+                                        <p class="text-sm text-gray-500">Ranked by {{ $topMeasure === 'quantity' ? 'units sold' : 'sales revenue' }}</p>
                                     </div>
-                                    <div class="inline-flex rounded-md border border-gray-200 bg-gray-50 p-0.5 text-[11px] font-medium">
+                                    <div class="inline-flex rounded-md border border-gray-200 bg-gray-50 p-0.5 text-xs sm:text-sm font-medium">
                                         <button type="button" wire:click="$set('topMeasure', 'revenue')"
-                                                class="rounded px-2 py-0.5 {{ $topMeasure === 'revenue' ? 'bg-white text-indigo-700 shadow-xs' : 'text-gray-600' }}">Revenue</button>
+                                                class="rounded px-2.5 py-1 {{ $topMeasure === 'revenue' ? 'bg-white text-indigo-700 shadow-xs' : 'text-gray-600' }}">Revenue</button>
                                         <button type="button" wire:click="$set('topMeasure', 'quantity')"
-                                                class="rounded px-2 py-0.5 {{ $topMeasure === 'quantity' ? 'bg-white text-indigo-700 shadow-xs' : 'text-gray-600' }}">Quantity</button>
+                                                class="rounded px-2.5 py-1 {{ $topMeasure === 'quantity' ? 'bg-white text-indigo-700 shadow-xs' : 'text-gray-600' }}">Quantity</button>
                                     </div>
                                 </div>
                                 <x-charts.horizontal-bar :items="$topProdItems" default-color="#4F46E5" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-6">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Payment Method Breakdown</h3>
-                                        <p class="text-xs text-gray-500">Tender amounts &amp; transaction counts</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Payment Method Breakdown</h3>
+                                        <p class="text-sm text-gray-500">Tender amounts &amp; transaction counts</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'sales_by_payment_method']) }}" class="text-xs font-medium text-indigo-600 hover:underline">Report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'sales_revenue_analysis', 'subReport' => 'sales_by_payment_method']) }}" class="text-sm font-medium text-indigo-600 hover:underline">Report &rarr;</a>
                                 </div>
                                 <x-charts.bar :labels="$payLabels" :series="$paySeries" value-suffix=" ETB" />
                             </div>
@@ -433,55 +427,55 @@
                             ];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-5">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Stock Health Distribution</h3>
-                                        <p class="text-xs text-gray-500">Product counts across inventory states</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Stock Health Distribution</h3>
+                                        <p class="text-sm text-gray-500">Product counts across inventory states</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'inventory_current_stock']) }}" class="text-xs font-medium text-teal-700 hover:underline">Stock report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'inventory_stock_valuation']) }}" class="text-sm font-medium text-teal-700 hover:underline">Stock report &rarr;</a>
                                 </div>
                                 <x-charts.doughnut :items="$statusItems" center-label="Active SKUs" :center-value="number_format($inv['total_products'])" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-7">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-7">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Expiry Exposure Timeline</h3>
-                                        <p class="text-xs text-gray-500">Batch units segmented by days remaining to expiry</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Expiry Exposure Timeline</h3>
+                                        <p class="text-sm text-gray-500">Batch units segmented by days remaining to expiry</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'inventory_near_expiry']) }}" class="text-xs font-medium text-teal-700 hover:underline">Near expiry &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'stock_alerts_expiry', 'subReport' => 'inventory_near_expiry']) }}" class="text-sm font-medium text-teal-700 hover:underline">Near expiry &rarr;</a>
                                 </div>
                                 <x-charts.bar :labels="$expLabels" :series="$expSeries" value-suffix=" units" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-5">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Stock Movements (Last 30 Days)</h3>
-                                        <p class="text-xs text-gray-500">Ledger volume by movement type</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Stock Movements (Last 30 Days)</h3>
+                                        <p class="text-sm text-gray-500">Ledger volume by movement type</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'inventory_ledger']) }}" class="text-xs font-medium text-teal-700 hover:underline">Ledger &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'stock_movements_adjustments']) }}" class="text-sm font-medium text-teal-700 hover:underline">Ledger &rarr;</a>
                                 </div>
                                 <x-charts.horizontal-bar :items="$mvItems" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-7">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-7">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Fast-Moving vs Slow-Moving Inventory</h3>
-                                        <p class="text-xs text-gray-500">Velocity in the selected period</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Fast-Moving vs Slow-Moving Inventory</h3>
+                                        <p class="text-sm text-gray-500">Velocity in the selected period</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'product_movement']) }}" class="text-xs font-medium text-teal-700 hover:underline">Full analysis &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'stock_movements_adjustments', 'subReport' => 'product_movement']) }}" class="text-sm font-medium text-teal-700 hover:underline">Full analysis &rarr;</a>
                                 </div>
                                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
                                         <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">Fast Movers</div>
                                         <div class="space-y-2">
                                             @forelse ($inv['fast_movers'] ?? [] as $fm)
-                                                <div class="flex items-center justify-between rounded-md bg-emerald-50/60 px-2.5 py-1.5 text-xs">
+                                                <div class="flex items-center justify-between rounded-md bg-emerald-50/60 px-3 py-2 text-sm">
                                                     <span class="truncate font-medium text-gray-800">{{ $fm['label'] }}</span>
                                                     <span class="shrink-0 font-mono font-semibold text-emerald-700">{{ $fm['qty_sold'] }} sold ({{ $fm['stock'] }} left)</span>
                                                 </div>
                                             @empty
-                                                <p class="text-xs text-gray-400">No fast movers recorded in this period.</p>
+                                                <p class="text-sm text-gray-400">No fast movers recorded in this period.</p>
                                             @endforelse
                                         </div>
                                     </div>
@@ -489,12 +483,12 @@
                                         <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-700">Slow Movers</div>
                                         <div class="space-y-2">
                                             @forelse ($inv['slow_movers'] ?? [] as $sm)
-                                                <div class="flex items-center justify-between rounded-md bg-amber-50/60 px-2.5 py-1.5 text-xs">
+                                                <div class="flex items-center justify-between rounded-md bg-amber-50/60 px-3 py-2 text-sm">
                                                     <span class="truncate font-medium text-gray-800">{{ $sm['label'] }}</span>
                                                     <span class="shrink-0 font-mono font-semibold text-amber-800">{{ $sm['qty_sold'] }} sold ({{ $sm['stock'] }} left)</span>
                                                 </div>
                                             @empty
-                                                <p class="text-xs text-gray-400">No inventory items available.</p>
+                                                <p class="text-sm text-gray-400">No inventory items available.</p>
                                             @endforelse
                                         </div>
                                     </div>
@@ -532,30 +526,30 @@
                             ];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-7">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-7">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Revenue, Expenses &amp; Operating Position</h3>
-                                        <p class="text-xs text-gray-500">Outstanding Credit Receivables: <strong>{{ $fmtEtb($fin['credit_outstanding'] ?? 0) }}</strong></p>
+                                        <h3 class="text-base font-semibold text-gray-900">Revenue, Expenses &amp; Operating Position</h3>
+                                        <p class="text-sm text-gray-500">Outstanding Credit Receivables: <strong>{{ $fmtEtb($fin['credit_outstanding'] ?? 0) }}</strong></p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'expenses_by_category']) }}" class="text-xs font-medium text-emerald-700 hover:underline">Expenses report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'expenses_profit_credit']) }}" class="text-sm font-medium text-emerald-700 hover:underline">Expenses report &rarr;</a>
                                 </div>
                                 <x-charts.bar :labels="$finLabels" :series="$finSeries" value-suffix=" ETB" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-5">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Cash vs Non-Cash Collection</h3>
-                                        <p class="text-xs text-gray-500">Shift settlement split</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Cash vs Non-Cash Collection</h3>
+                                        <p class="text-sm text-gray-500">Shift settlement split</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'cash_shift_summary']) }}" class="text-xs font-medium text-emerald-700 hover:underline">Shift summary &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'cash_payments_reconciliation']) }}" class="text-sm font-medium text-emerald-700 hover:underline">Shift summary &rarr;</a>
                                 </div>
                                 <x-charts.doughnut :items="$cashItems" center-label="Total" :center-value="$fmtEtb(($fin['cash_total'] ?? 0) + ($fin['other_payments_total'] ?? 0))" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-12">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-12">
                                 <div class="mb-3 flex items-center justify-between">
-                                    <h3 class="text-sm font-semibold text-gray-900">Expenses Breakdown by Category</h3>
-                                    <a href="{{ route('reports.run', ['type' => 'credit_ageing']) }}" class="text-xs font-medium text-emerald-700 hover:underline">View Credit Ageing &rarr;</a>
+                                    <h3 class="text-base font-semibold text-gray-900">Expenses Breakdown by Category</h3>
+                                    <a href="{{ route('reports.run', ['type' => 'expenses_profit_credit', 'subReport' => 'credit_ageing']) }}" class="text-sm font-medium text-emerald-700 hover:underline">View Credit Ageing &rarr;</a>
                                 </div>
                                 <x-charts.horizontal-bar :items="$expItems" empty-text="No posted expenses recorded in this period." />
                             </div>
@@ -586,33 +580,33 @@
                             ]];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-6">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Prescription Dispensing Status</h3>
-                                        <p class="text-xs text-gray-500">Rx units sold in period: <strong>{{ number_format($comp['rx_units_sold'] ?? 0) }}</strong></p>
+                                        <h3 class="text-base font-semibold text-gray-900">Prescription Dispensing Status</h3>
+                                        <p class="text-sm text-gray-500">Rx units sold in period: <strong>{{ number_format($comp['rx_units_sold'] ?? 0) }}</strong></p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'compliance_prescriptions']) }}" class="text-xs font-medium text-amber-700 hover:underline">Rx Log &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'prescription_dispensing']) }}" class="text-sm font-medium text-amber-700 hover:underline">Rx Log &rarr;</a>
                                 </div>
                                 <x-charts.doughnut :items="$rxItems" center-label="Total Rx" :center-value="number_format(array_sum($rx))" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-6">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Controlled Drug Register Activity</h3>
-                                        <p class="text-xs text-gray-500">Total statutory entries: <strong>{{ number_format($comp['cdr_total'] ?? 0) }}</strong></p>
+                                        <h3 class="text-base font-semibold text-gray-900">Controlled Drug Register Activity</h3>
+                                        <p class="text-sm text-gray-500">Total statutory entries: <strong>{{ number_format($comp['cdr_total'] ?? 0) }}</strong></p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'compliance_controlled_drugs']) }}" class="text-xs font-medium text-amber-700 hover:underline">Register &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'controlled_drugs_recalls']) }}" class="text-sm font-medium text-amber-700 hover:underline">Register &rarr;</a>
                                 </div>
                                 <x-charts.bar :labels="$cdrLabels" :series="$cdrSeries" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-12">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-12">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Recalls, Quarantine &amp; Disposals</h3>
-                                        <p class="text-xs text-gray-500">Compliance stock holds and approved disposal volume</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Recalls, Quarantine &amp; Disposals</h3>
+                                        <p class="text-sm text-gray-500">Compliance stock holds and approved disposal volume</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'compliance_disposals']) }}" class="text-xs font-medium text-amber-700 hover:underline">Disposal Loss Report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'stocktake_disposals', 'subReport' => 'compliance_disposals']) }}" class="text-sm font-medium text-amber-700 hover:underline">Disposal Loss Report &rarr;</a>
                                 </div>
                                 <x-charts.bar :labels="$safetyLabels" :series="$safetySeries" />
                             </div>
@@ -631,47 +625,47 @@
                             ], $staffRows);
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 lg:col-span-5">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-sm font-semibold text-gray-900">Net Sales by Staff Member</h3>
-                                        <p class="text-xs text-gray-500">Top revenue contributors</p>
+                                        <h3 class="text-base font-semibold text-gray-900">Net Sales by Staff Member</h3>
+                                        <p class="text-sm text-gray-500">Top revenue contributors</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'staff_performance']) }}" class="text-xs font-medium text-purple-700 hover:underline">Full Staff Report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'staff_performance_productivity']) }}" class="text-sm font-medium text-purple-700 hover:underline">Full Staff Report &rarr;</a>
                                 </div>
                                 <x-charts.horizontal-bar :items="$staffBars" default-color="#7C3AED" />
                             </div>
                             <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-7">
-                                <table class="min-w-full divide-y divide-gray-200 text-xs">
-                                    <thead class="bg-gray-50 text-left font-semibold uppercase tracking-wider text-gray-500">
+                                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                                         <tr>
-                                            <th class="px-3.5 py-2.5">Staff Member</th>
-                                            <th class="px-3.5 py-2.5">Working Time</th>
-                                            <th class="px-3.5 py-2.5 text-right">Sales</th>
-                                            <th class="px-3.5 py-2.5 text-right">Units</th>
-                                            <th class="px-3.5 py-2.5 text-right">Rx Dispensed</th>
-                                            <th class="px-3.5 py-2.5 text-right">Net Sales</th>
+                                            <th class="px-3.5 py-3">Staff Member</th>
+                                            <th class="px-3.5 py-3">Working Time</th>
+                                            <th class="px-3.5 py-3 text-right">Sales</th>
+                                            <th class="px-3.5 py-3 text-right">Units</th>
+                                            <th class="px-3.5 py-3 text-right">Rx Dispensed</th>
+                                            <th class="px-3.5 py-3 text-right">Net Sales</th>
                                             @if ($analytics['can_view_cost'])
-                                                <th class="px-3.5 py-2.5 text-right">Gross Profit</th>
+                                                <th class="px-3.5 py-3 text-right">Gross Profit</th>
                                             @endif
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-100 bg-white">
                                         @forelse ($staffRows as $sr)
                                             <tr class="hover:bg-gray-50">
-                                                <td class="px-3.5 py-2.5 font-medium text-gray-900">{{ $sr['name'] }}</td>
-                                                <td class="px-3.5 py-2.5 font-mono text-gray-600">{{ $sr['worked_label'] }}</td>
-                                                <td class="px-3.5 py-2.5 text-right font-mono">{{ number_format($sr['sales_count']) }}</td>
-                                                <td class="px-3.5 py-2.5 text-right font-mono">{{ number_format($sr['units_sold']) }}</td>
-                                                <td class="px-3.5 py-2.5 text-right font-mono">{{ number_format($sr['dispensed_count']) }}</td>
-                                                <td class="px-3.5 py-2.5 text-right font-mono font-semibold text-gray-900">{{ $fmtEtb($sr['net_sales']) }}</td>
+                                                <td class="px-3.5 py-3 font-medium text-gray-900">{{ $sr['name'] }}</td>
+                                                <td class="px-3.5 py-3 font-mono text-gray-600">{{ $sr['worked_label'] }}</td>
+                                                <td class="px-3.5 py-3 text-right font-mono">{{ number_format($sr['sales_count']) }}</td>
+                                                <td class="px-3.5 py-3 text-right font-mono">{{ number_format($sr['units_sold']) }}</td>
+                                                <td class="px-3.5 py-3 text-right font-mono">{{ number_format($sr['dispensed_count']) }}</td>
+                                                <td class="px-3.5 py-3 text-right font-mono font-semibold text-gray-900">{{ $fmtEtb($sr['net_sales']) }}</td>
                                                 @if ($analytics['can_view_cost'])
-                                                    <td class="px-3.5 py-2.5 text-right font-mono font-semibold text-emerald-700">{{ $fmtEtb($sr['profit']) }}</td>
+                                                    <td class="px-3.5 py-3 text-right font-mono font-semibold text-emerald-700">{{ $fmtEtb($sr['profit']) }}</td>
                                                 @endif
                                             </tr>
                                         @empty
                                             <tr>
-                                                <td colspan="7" class="px-4 py-6 text-center text-gray-400">No active staff metrics found for this period.</td>
+                                                <td colspan="7" class="px-4 py-6 text-center text-sm text-gray-400">No active staff metrics found for this period.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>
@@ -691,13 +685,13 @@
                 @if (! empty($starredReports))
                     <div class="rounded-xl border border-amber-200/80 bg-white p-4 shadow-xs">
                         <div class="mb-3 flex items-center justify-between">
-                            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-700">{{ __('reports.starred_reports') }}</h2>
-                            <span class="text-xs text-gray-400">{{ count($starredReports) }} pinned</span>
+                            <h2 class="text-sm font-bold uppercase tracking-wider text-amber-700">{{ __('reports.starred_reports') }}</h2>
+                            <span class="text-sm text-gray-400">{{ count($starredReports) }} pinned</span>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             @foreach ($starredReports as $rep)
                                 <a href="{{ route('reports.run', ['type' => $rep->key()]) }}"
-                                   class="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/50 px-3 py-1.5 text-xs font-medium text-gray-800 hover:border-amber-400 hover:bg-amber-50">
+                                   class="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/50 px-3 py-1.5 text-sm font-medium text-gray-800 hover:border-amber-400 hover:bg-amber-50">
                                     <span class="text-amber-500">&#9733;</span>
                                     <span>{{ $rep->name() }}</span>
                                 </a>
@@ -708,13 +702,13 @@
                 @if (! empty($recentReports))
                     <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
                         <div class="mb-3 flex items-center justify-between">
-                            <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">{{ __('reports.recently_run') }}</h2>
-                            <span class="text-xs text-gray-400">Last {{ count($recentReports) }}</span>
+                            <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500">{{ __('reports.recently_run') }}</h2>
+                            <span class="text-sm text-gray-400">Last {{ count($recentReports) }}</span>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             @foreach ($recentReports as $rep)
                                 <a href="{{ route('reports.run', ['type' => $rep->key()]) }}"
-                                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-700 hover:border-indigo-300 hover:bg-indigo-50/40 hover:text-indigo-700">
+                                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm font-medium text-gray-700 hover:border-indigo-300 hover:bg-indigo-50/40 hover:text-indigo-700">
                                     <span>{{ $rep->name() }}</span>
                                     <span class="text-gray-400">&rarr;</span>
                                 </a>
@@ -732,13 +726,10 @@
             <div class="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/50 px-4 py-3">
                 <div class="flex items-center gap-2.5">
                     <span class="h-2.5 w-2.5 rounded-full {{ $catMeta[$selectedCategory]['dot'] ?? 'bg-indigo-500' }}"></span>
-                    <h2 class="text-sm font-bold text-gray-900">{{ $catLabel($selectedCategory) }}</h2>
-                    <span class="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-200">
-                        {{ count($categories[$selectedCategory] ?? []) }} reports
-                    </span>
+                    <h2 class="text-base font-bold text-gray-900">{{ $catLabel($selectedCategory) }}</h2>
                 </div>
-                <button type="button" wire:click="selectCategory('all')" class="text-xs font-semibold text-indigo-700 hover:underline">
-                    &larr; Back to {{ __('reports.cat_all') }}
+                <button type="button" wire:click="selectCategory('all')" class="text-sm font-semibold text-indigo-700 hover:underline">
+                    &larr; {{ __('reports.cat_all') }}
                 </button>
             </div>
         @endif
@@ -748,12 +739,9 @@
                 $meta = $catMeta[$category] ?? ['badge' => 'bg-gray-100 text-gray-700 border-gray-200', 'dot' => 'bg-gray-500'];
             @endphp
             <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <span class="h-2 w-2 rounded-full {{ $meta['dot'] }}"></span>
-                        <h2 class="text-sm font-bold uppercase tracking-wider text-gray-700">{{ $catLabel($category) }}</h2>
-                        <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">{{ count($reports) }}</span>
-                    </div>
+                <div class="flex items-center gap-2">
+                    <span class="h-2 w-2 rounded-full {{ $meta['dot'] }}"></span>
+                    <h2 class="text-base font-bold uppercase tracking-wider text-gray-700">{{ $catLabel($category) }}</h2>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -762,18 +750,18 @@
                             $isFav   = in_array($rep->key(), $favKeys, true);
                             $audience = $audienceMap[$rep->key()] ?? 'Authorized Roles';
                         @endphp
-                        <div class="group flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-indigo-300 hover:shadow-md">
+                        <div class="group flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-xs transition hover:border-indigo-300 hover:shadow-md">
                             <div>
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold {{ $meta['badge'] }}">
+                                        <span class="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold {{ $meta['badge'] }}">
                                             {{ $catLabel($category) }}
                                         </span>
-                                        <span class="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                                        <span class="inline-flex items-center rounded-md bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
                                             {{ $audience }}
                                         </span>
                                         @if ($rep->isSensitive())
-                                            <span class="inline-flex items-center rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                                            <span class="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">
                                                 Audited
                                             </span>
                                         @endif
@@ -781,25 +769,25 @@
                                     <button type="button"
                                             wire:click="toggleFavourite('{{ $rep->key() }}')"
                                             title="{{ $isFav ? 'Remove from favourites' : 'Add to favourites' }}"
-                                            class="rounded-md p-1 text-base leading-none transition {{ $isFav ? 'text-amber-500 hover:text-amber-600' : 'text-gray-300 hover:text-amber-400' }}">
+                                            class="rounded-md p-1 text-lg leading-none transition {{ $isFav ? 'text-amber-500 hover:text-amber-600' : 'text-gray-300 hover:text-amber-400' }}">
                                         {{ $isFav ? '★' : '☆' }}
                                     </button>
                                 </div>
 
-                                <h3 class="mt-2.5 text-sm font-bold text-gray-900 group-hover:text-indigo-700">
+                                <h3 class="mt-3 text-base font-bold text-gray-900 group-hover:text-indigo-700">
                                     <a href="{{ route('reports.run', ['type' => $rep->key()]) }}" class="hover:underline">
                                         {{ $rep->name() }}
                                     </a>
                                 </h3>
-                                <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-500">
+                                <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-gray-500">
                                     {{ $rep->description() }}
                                 </p>
                             </div>
 
                             <div class="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
-                                <span class="font-mono text-[11px] text-gray-400">{{ $rep->key() }}</span>
+                                <span class="font-mono text-xs text-gray-400">{{ $rep->key() }}</span>
                                 <a href="{{ route('reports.run', ['type' => $rep->key()]) }}"
-                                   class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-600 hover:text-white">
+                                   class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-600 hover:text-white">
                                     {{ __('reports.run_report') }}
                                     <span aria-hidden="true">&rarr;</span>
                                 </a>
@@ -810,12 +798,12 @@
             </div>
         @empty
             <div class="rounded-xl border border-dashed border-gray-300 bg-white p-10 text-center">
-                <h3 class="text-sm font-semibold text-gray-900">{{ __('reports.no_reports_found') }}</h3>
-                <p class="mt-1 text-xs text-gray-500">{{ __('reports.no_reports_desc') }}</p>
+                <h3 class="text-base font-semibold text-gray-900">{{ __('reports.no_reports_found') }}</h3>
+                <p class="mt-1.5 text-sm text-gray-500">{{ __('reports.no_reports_desc') }}</p>
                 @if ($search !== '' || $selectedCategory !== 'all')
                     <button type="button"
                             wire:click="$set('search', ''); $set('selectedCategory', 'all')"
-                            class="mt-3 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
+                            class="mt-3 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
                         Show all reports
                     </button>
                 @endif

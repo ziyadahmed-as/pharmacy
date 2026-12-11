@@ -124,6 +124,53 @@
         </div>
     </div>
 
+    {{-- =====================================================================
+         SUB-REPORT TABS (consolidated reports only)
+         Renders a tab strip when $isConsolidated === true, allowing users to
+         switch between the constituent report definitions without leaving the page.
+         ===================================================================== --}}
+    @if ($isConsolidated && count($tabs) > 1)
+        @php
+            // Colour palette indexed by the consolidated report's category
+            $tabCat = $definition->category();
+            $tabActiveClass = match ($tabCat) {
+                'sales'      => 'border-b-2 border-indigo-600 text-indigo-700 bg-indigo-50/60',
+                'inventory'  => 'border-b-2 border-teal-600 text-teal-700 bg-teal-50/60',
+                'finance'    => 'border-b-2 border-emerald-600 text-emerald-700 bg-emerald-50/60',
+                'compliance' => 'border-b-2 border-amber-600 text-amber-700 bg-amber-50/60',
+                'audit'      => 'border-b-2 border-rose-600 text-rose-700 bg-rose-50/60',
+                'staff'      => 'border-b-2 border-purple-600 text-purple-700 bg-purple-50/60',
+                default      => 'border-b-2 border-slate-600 text-slate-700 bg-slate-50/60',
+            };
+        @endphp
+        <div class="rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+            {{-- Tab strip --}}
+            <div class="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800">
+                @foreach ($tabs as $tab)
+                    <button
+                        type="button"
+                        wire:click="setSubReport('{{ $tab['key'] }}')"
+                        class="flex shrink-0 items-center gap-2 px-4 py-3 text-xs font-semibold transition whitespace-nowrap
+                               {{ $activeSubReport === $tab['key']
+                                    ? $tabActiveClass
+                                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-slate-800' }}"
+                    >
+                        {{ $tab['label'] }}
+                    </button>
+                @endforeach
+            </div>
+            {{-- Active tab description --}}
+            @php
+                $activeMeta = collect($tabs)->firstWhere('key', $activeSubReport) ?? $tabs[0] ?? [];
+            @endphp
+            @if (! empty($activeMeta['description']))
+                <div class="px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 bg-slate-50/40">
+                    {{ $activeMeta['description'] }}
+                </div>
+            @endif
+        </div>
+    @endif
+
     {{-- Feedback alert message --}}
     @if ($feedbackMessage)
         <div class="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs font-medium text-teal-800 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300 flex items-center justify-between">

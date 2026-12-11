@@ -60,7 +60,7 @@
                 $receiptTotalCost = $receipt->lines->sum(fn ($l) => (int) ($l->quantity * ($l->unit_cost ?? 0)));
             @endphp
             <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-xs">
-                <div class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Total Receipt Value</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-indigo-700">{{ __('catalogue.total_purchase_cost') }}</div>
                 <div class="mt-1 font-mono text-sm font-bold text-indigo-950">{{ number_format($receiptTotalCost / 100, 2) }} ETB</div>
             </div>
         @endif
@@ -91,7 +91,7 @@
                         <th class="px-4 py-2.5 text-left">{{ __('catalogue.quantity') }}</th>
                         @if ($canViewCost)
                             <th class="px-4 py-2.5 text-left">{{ __('catalogue.unit_cost') }}</th>
-                            <th class="px-4 py-2.5 text-right">Line Total</th>
+                            <th class="px-4 py-2.5 text-right">{{ __('catalogue.total_cost') }}</th>
                         @endif
                         <th class="px-4 py-2.5 text-left">{{ __('catalogue.condition_flag') }}</th>
                     </tr>

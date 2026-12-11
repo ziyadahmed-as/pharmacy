@@ -58,7 +58,7 @@
                 <div class="mt-1.5 text-2xl font-bold text-indigo-950 font-mono">
                     {{ number_format(($stockSummary['total_valuation'] ?? 0) / 100, 2) }} <span class="text-xs font-sans font-semibold text-indigo-700">ETB</span>
                 </div>
-                <div class="mt-1 text-xs text-indigo-700">At batch unit cost</div>
+                <div class="mt-1 text-xs text-indigo-700">At batch buying price</div>
             </div>
         @endif
     </div>

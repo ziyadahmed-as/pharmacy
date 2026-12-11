@@ -39,7 +39,7 @@
 @endphp
 
 @if (count($segments) === 0 || $total <= 0)
-    <div class="flex h-44 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50/60 px-4 text-center text-xs text-gray-500">
+    <div class="flex h-44 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50/60 px-4 text-center text-sm text-gray-500">
         {{ $emptyText }}
     </div>
 @else
@@ -61,24 +61,24 @@
                 @endforeach
             </svg>
             <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-                <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">{{ $centerLabel }}</span>
-                <span class="mt-0.5 text-sm font-bold text-gray-900">{{ $centerValue }}</span>
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">{{ $centerLabel }}</span>
+                <span class="mt-0.5 text-sm sm:text-base font-bold text-gray-900">{{ $centerValue }}</span>
             </div>
         </div>
 
         <div class="space-y-2 sm:col-span-7">
             @foreach ($segments as $seg)
-                <div class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-xs transition"
+                <div class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm transition"
                      x-bind:class="active === {{ $seg['idx'] }} ? 'bg-gray-100' : 'hover:bg-gray-50'"
                      x-on:mouseenter="active = {{ $seg['idx'] }}"
                      x-on:mouseleave="active = null">
                     <div class="flex min-w-0 items-center gap-2">
-                        <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background-color: {{ $seg['color'] }}"></span>
+                        <span class="h-3 w-3 shrink-0 rounded-full" style="background-color: {{ $seg['color'] }}"></span>
                         <span class="truncate font-medium text-gray-700">{{ $seg['label'] }}</span>
                     </div>
                     <div class="shrink-0 text-right">
                         <span class="font-mono font-semibold text-gray-900">{{ $seg['display'] }}</span>
-                        <span class="ml-1 text-[11px] text-gray-400">{{ $seg['pct'] }}%</span>
+                        <span class="ml-1.5 text-xs text-gray-400">{{ $seg['pct'] }}%</span>
                     </div>
                 </div>
             @endforeach

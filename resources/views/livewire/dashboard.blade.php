@@ -293,17 +293,35 @@
 
             {{-- Inventory: Alerts --}}
             @if ($user->hasPermission('stock.view'))
-                <a href="{{ route('inventory.alerts') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-amber-500 transition group">
+                @php
+                    $lowQtyAlertCount = \Illuminate\Support\Facades\Schema::hasTable('stock_alerts')
+                        ? \App\Models\StockAlert::where('status', 'active')
+                            ->where('type', 'low_stock')
+                            ->where('dedupe_key', 'like', 'low-qty-product-%')
+                            ->count()
+                        : 0;
+                @endphp
+                <a href="{{ route('inventory.alerts') }}" class="rounded-xl border {{ ($stats['active_alerts_count'] ?? 0) > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white' }} p-5 shadow-sm hover:border-amber-500 transition group">
                     <div class="flex items-center justify-between">
                         <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_alerts') }}</dt>
-                        @if (($stats['critical_alerts_count'] ?? 0) > 0)
-                            <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800">
-                                {{ $stats['critical_alerts_count'] }} critical
-                            </span>
-                        @endif
+                        <div class="flex items-center gap-1.5">
+                            @if (($stats['critical_alerts_count'] ?? 0) > 0)
+                                <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800">
+                                    {{ $stats['critical_alerts_count'] }} critical
+                                </span>
+                            @endif
+                            @if ($lowQtyAlertCount > 0)
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800" title="{{ $lowQtyAlertCount }} product(s) have 10 or fewer units in stock">
+                                    <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                    </svg>
+                                    {{ $lowQtyAlertCount }} &le;10 units
+                                </span>
+                            @endif
+                        </div>
                     </div>
-                    <dd class="mt-2 text-2xl font-extrabold text-amber-600 group-hover:text-amber-700 transition">{{ number_format($stats['active_alerts_count'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Reorder & expiry alerts</p>
+                    <dd class="mt-2 text-2xl font-extrabold {{ ($stats['active_alerts_count'] ?? 0) > 0 ? 'text-amber-600' : 'text-slate-400' }} group-hover:text-amber-700 transition">{{ number_format($stats['active_alerts_count'] ?? 0) }}</dd>
+                    <p class="mt-1 text-xs text-slate-400">Stock reorder &amp; expiry alerts</p>
                 </a>
 
                 {{-- Quarantine Stock --}}

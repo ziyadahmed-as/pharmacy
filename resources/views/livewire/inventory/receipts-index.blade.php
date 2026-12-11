@@ -85,7 +85,7 @@
                         <th class="px-4 py-3 text-left">Submitted By</th>
                         <th class="px-4 py-3 text-left">Checked By</th>
                         @if ($canViewCost)
-                            <th class="px-4 py-3 text-right">Total Cost</th>
+                            <th class="px-4 py-3 text-right">{{ __('catalogue.total_cost') }}</th>
                         @endif
                         <th class="px-4 py-3 text-left">{{ __('common.status') }}</th>
                         <th class="px-4 py-3 text-right">{{ __('common.actions') }}</th>

@@ -66,13 +66,13 @@
 @endphp
 
 @if ($count === 0 || !$hasData)
-    <div class="flex h-44 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50/60 px-4 text-center text-xs text-gray-500">
+    <div class="flex h-44 items-center justify-center rounded-lg border border-dashed border-gray-200 bg-gray-50/60 px-4 text-center text-sm text-gray-500">
         {{ $emptyText }}
     </div>
 @else
     <div x-data="{ hover: null, rows: @js($hoverPayload) }" class="relative select-none">
         @if (count($series) > 1)
-            <div class="mb-2 flex flex-wrap items-center gap-4 text-xs text-gray-600">
+            <div class="mb-2 flex flex-wrap items-center gap-4 text-sm text-gray-600">
                 @foreach ($series as $s)
                     <span class="inline-flex items-center gap-1.5 font-medium">
                         <span class="h-2.5 w-2.5 rounded-sm" style="background-color: {{ $s['color'] ?? '#4F46E5' }}"></span>
@@ -94,7 +94,7 @@
                     @endphp
                     <line x1="{{ $padLeft }}" y1="{{ $gy }}" x2="{{ $w - $padRight }}" y2="{{ $gy }}"
                           stroke="#E5E7EB" stroke-width="1" @if($t > 0) stroke-dasharray="3 3" @endif />
-                    <text x="{{ $padLeft - 8 }}" y="{{ $gy + 3 }}" text-anchor="end" fill="#6B7280" font-size="10" font-family="ui-sans-serif, system-ui, sans-serif">
+                    <text x="{{ $padLeft - 8 }}" y="{{ $gy + 4 }}" text-anchor="end" fill="#6B7280" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">
                         {{ $tickLabel }}
                     </text>
                 @endforeach
@@ -124,7 +124,7 @@
                     @endforeach
 
                     @if ($i % $labelStep === 0 || $i === $count - 1)
-                        <text x="{{ round($slotX + ($slotW / 2), 2) }}" y="{{ $h - 10 }}" text-anchor="middle" fill="#6B7280" font-size="10" font-family="ui-sans-serif, system-ui, sans-serif">
+                        <text x="{{ round($slotX + ($slotW / 2), 2) }}" y="{{ $h - 10 }}" text-anchor="middle" fill="#6B7280" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">
                             {{ \Illuminate\Support\Str::limit((string) ($labels[$i] ?? ''), 12) }}
                         </text>
                     @endif
@@ -137,7 +137,7 @@
             </svg>
 
             <div x-show="hover !== null" x-cloak
-                 class="pointer-events-none absolute right-2 top-1 z-20 min-w-[150px] rounded-lg border border-gray-200 bg-white/95 px-3 py-2 text-xs shadow-lg backdrop-blur">
+                 class="pointer-events-none absolute right-2 top-1 z-20 min-w-[160px] rounded-lg border border-gray-200 bg-white/95 px-3 py-2 text-sm shadow-lg backdrop-blur">
                 <div class="mb-1 font-semibold text-gray-900" x-text="hover !== null && rows[hover] ? rows[hover].label : ''"></div>
                 <template x-if="hover !== null && rows[hover]">
                     <div class="space-y-1">
