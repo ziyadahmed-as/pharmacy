@@ -15,7 +15,11 @@ use App\Http\Controllers\RefundReceiptController;
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ShiftSummaryController;
 use App\Http\Controllers\StaffDocumentController;
+use App\Http\Controllers\StaffLicenceDocumentController;
 use App\Http\Controllers\StaffPhotoController;
+use App\Http\Controllers\UserDocumentController;
+use App\Http\Controllers\UserEducationController;
+use App\Http\Controllers\UserPhotoController;
 use App\Http\Controllers\StockExportController;
 use App\Livewire\Alerts as AlertsUi;
 use App\Livewire\Approvals as ApprovalsUi;
@@ -106,6 +110,14 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
             // UC-35 / UC-36: user accounts, recovery (row actions on the list)
             Route::get('/users', UsersUi\Index::class)->middleware('can:users.view')->name('users.index');
+            Route::get('/users/create', UsersUi\CreateEdit::class)->middleware('can:users.manage')->name('users.create');
+            Route::get('/users/account-security', UsersUi\AccountSecurity::class)->middleware('can:users.manage')->name('users.security');
+            Route::get('/users/{user}', UsersUi\Show::class)->middleware('can:users.view')->name('users.show');
+            Route::get('/users/{user}/edit', UsersUi\CreateEdit::class)->middleware('can:users.manage')->name('users.edit');
+            Route::get('/users/{user}/photo', [UserPhotoController::class, 'show'])->name('users.photo');
+            Route::get('/users/{user}/documents/{document}', [UserDocumentController::class, 'show'])->name('users.documents.show');
+            Route::get('/users/{user}/education/{education}', [UserEducationController::class, 'show'])->name('users.education.show');
+            Route::get('/staff/{staff}/licences/{licence}', [StaffLicenceDocumentController::class, 'show'])->name('staff.licences.show');
 
             // UC-34: approvals
             Route::get('/approvals', ApprovalsUi\Queue::class)->middleware('can:approvals.request')->name('approvals.index');
