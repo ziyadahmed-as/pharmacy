@@ -48,7 +48,6 @@ class Staff extends Model
     {
         return $this->hasMany(StaffLicence::class)->orderByDesc('expires_at')->orderByDesc('id');
     }
-
     public function documents(): HasMany
     {
         return $this->hasMany(StaffDocument::class)->orderByDesc('created_at');
