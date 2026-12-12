@@ -5,7 +5,7 @@
             <h1 class="text-2xl font-bold text-gray-900">{{ __('prescriptions.dispense') }}</h1>
             <p class="text-sm text-gray-500">
                 {{ __('prescriptions.fields.prescription_number') }}: <strong>{{ $prescription->prescription_number }}</strong>
-                &mdash; {{ $prescription->customer->name }}
+                &mdash; {{ $prescription->customer?->name ?? '—' }}
             </p>
         </div>
         <a href="{{ route('prescriptions.show', $prescription) }}"
@@ -276,7 +276,7 @@
                         {{ setting('profile.name') ?: 'Pharmacy' }} &mdash; {{ __('prescribers.dispensing_label', ['default' => 'Dispensing Label']) }}
                     </div>
                     <div class="flex justify-between">
-                        <span><strong>{{ __('prescriptions.fields.patient') }}:</strong> {{ $prescription->customer->name }}</span>
+                        <span><strong>{{ __('prescriptions.fields.patient') }}:</strong> {{ $prescription->customer?->name ?? '—' }}</span>
                         <span><strong>Rx:</strong> {{ $prescription->prescription_number }}</span>
                     </div>
                     <div class="flex justify-between">

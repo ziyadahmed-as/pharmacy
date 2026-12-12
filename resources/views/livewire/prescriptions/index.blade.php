@@ -80,7 +80,7 @@
                                 </a>
                             </td>
                             <td class="px-6 py-4 text-slate-900 dark:text-white font-medium">
-                                {{ $prescription->customer->name }}
+                                {{ $prescription->customer?->name ?? '—' }}
                             </td>
                             <td class="px-6 py-4 text-slate-600 dark:text-slate-300">
                                 <div>{{ $prescription->prescriber_name }}</div>

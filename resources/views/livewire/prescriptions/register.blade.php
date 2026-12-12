@@ -1,696 +1,339 @@
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="max-w-3xl mx-auto space-y-6">
+
+    {{-- Page header --}}
     <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ __('prescriptions.new_prescription') }}</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400">{{ __('prescriptions.subtitle') }}</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('prescriptions.new_prescription') }}</h1>
+            <p class="mt-1 text-sm text-slate-500">Record the prescriber details and attach the prescription document.</p>
         </div>
-        <a href="{{ route('prescriptions.index') }}" class="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">
-            &larr; {{ __('prescriptions.title') }}
+        <a href="{{ route('prescriptions.index') }}"
+           class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+            </svg>
+            {{ __('prescriptions.title') }}
         </a>
     </div>
 
-    @if($errorMessage)
-        <div class="p-4 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-sm text-rose-800 dark:text-rose-200">
+    @if ($errorMessage)
+        <div class="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
+            <svg class="h-4 w-4 mt-0.5 shrink-0 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
             {{ $errorMessage }}
         </div>
     @endif
 
-    <form wire:submit="save" class="space-y-6">
+    <form wire:submit="save" class="space-y-5" novalidate>
 
-        {{-- 1. Prescriber Information --}}
-        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-xs font-bold">1</span>
-                    <h2 class="text-base font-semibold text-slate-900 dark:text-white">
-                        {{ __('prescribers.prescriber_information', ['default' => 'Prescriber Information']) }}
-                    </h2>
+        {{-- ═══ 1. PRESCRIBER INFORMATION ═══════════════════════════════════ --}}
+        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div class="border-b border-slate-100 bg-slate-50/60 px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-700">1</span>
+                    <h2 class="text-sm font-bold text-slate-800">Prescriber Information</h2>
                 </div>
-                <button
-                    type="button"
-                    wire:click="openQuickAddPrescriber"
-                    class="text-xs font-semibold text-teal-600 hover:text-teal-700 dark:text-teal-400 dark:hover:text-teal-300 flex items-center gap-1"
-                >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    {{ __('prescribers.quick_add_prescriber', ['default' => '+ Quick Add Prescriber']) }}
-                </button>
-            </div>
-
-            @if($prescriberWarning)
-                <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
-                    <svg class="h-4 w-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    <span>{{ $prescriberWarning }}</span>
-                </div>
-            @endif
-
-            <div class="relative">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                    {{ __('prescribers.search_prescriber', ['default' => 'Search Registered Prescriber (Name or Licence #)']) }}
-                </label>
-                <div class="relative">
-                    <input
-                        type="text"
-                        wire:model.live.debounce.250ms="prescriberSearch"
-                        placeholder="{{ __('prescribers.search_placeholder', ['default' => 'Type prescriber name or licence number...']) }}"
-                        class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                    />
-                    @if($prescriberId)
-                        <button
-                            type="button"
-                            wire:click="clearPrescriber"
-                            class="absolute right-2.5 top-2.5 text-xs text-slate-400 hover:text-slate-600"
-                            title="Clear selected prescriber"
-                        >
-                            &times; Clear
-                        </button>
-                    @endif
-                </div>
-
-                @if(!empty($prescriberSearchResults))
-                    <div class="absolute z-20 left-0 right-0 mt-1 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 max-h-56 overflow-y-auto">
-                        @foreach($prescriberSearchResults as $p)
-                            <button
-                                type="button"
-                                wire:click="selectPrescriber({{ $p['id'] }})"
-                                class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm flex items-center justify-between border-b last:border-0 border-slate-100 dark:border-slate-700"
-                            >
-                                <div>
-                                    <div class="font-medium text-slate-900 dark:text-white">{{ $p['name'] }}</div>
-                                    <div class="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                                        {{ $p['licence_number'] ?? 'No licence #' }} {{ !empty($p['facility']) ? '· ' . $p['facility'] : '' }}
-                                    </div>
-                                </div>
-                                @if(!$p['is_active'])
-                                    <span class="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                                        Inactive
-                                    </span>
-                                @endif
-                            </button>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                        {{ __('prescriptions.fields.prescriber_name') }} <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        wire:model="prescriberName"
-                        class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                        required
-                    />
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                        {{ __('prescriptions.fields.prescriber_registration_no') }} <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        wire:model="prescriberRegNo"
-                        class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                        required
-                    />
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                        {{ __('prescriptions.fields.prescription_date') }} <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                        type="date"
-                        wire:model="prescriptionDate"
-                        max="{{ now()->toDateString() }}"
-                        class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                        required
-                    />
-                </div>
-            </div>
-        </div>
-
-        {{-- 2. Patient Information --}}
-        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-xs font-bold">2</span>
-                    <h2 class="text-base font-semibold text-slate-900 dark:text-white">
-                        {{ __('prescriptions.fields.patient') }}
-                    </h2>
-                </div>
-                @if($canRegisterPatient)
-                    <button
-                        type="button"
-                        wire:click="openQuickAddPatient"
-                        class="text-xs font-semibold text-teal-600 hover:text-teal-700 dark:text-teal-400 dark:hover:text-teal-300 flex items-center gap-1"
-                    >
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                        </svg>
-                        + Register New Patient
-                    </button>
-                @endif
-            </div>
-
-            {{-- Patient Search Lookup --}}
-            <div class="relative">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                    Patient Lookup (Search by Name or Phone)
-                </label>
-                <div class="relative">
-                    <input
-                        type="text"
-                        wire:model.live.debounce.250ms="patientSearch"
-                        placeholder="Search existing patient by name or phone..."
-                        class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                    />
-                    @if($customerId)
-                        <button
-                            type="button"
-                            wire:click="clearPatient"
-                            class="absolute right-2.5 top-2.5 text-xs text-slate-400 hover:text-slate-600"
-                        >
-                            &times; Clear
-                        </button>
-                    @endif
-                </div>
-
-                @if(!empty($patientSearchResults))
-                    <div class="absolute z-20 left-0 right-0 mt-1 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 max-h-48 overflow-y-auto">
-                        @foreach($patientSearchResults as $pt)
-                            <button
-                                type="button"
-                                wire:click="selectPatient({{ $pt['id'] }})"
-                                class="w-full text-left px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm flex items-center justify-between border-b last:border-0 border-slate-100 dark:border-slate-700"
-                            >
-                                <span class="font-medium text-slate-900 dark:text-white">{{ $pt['name'] }}</span>
-                                <span class="text-xs font-mono text-slate-500 dark:text-slate-400">{{ $pt['phone'] }}</span>
-                            </button>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                        Patient Name <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                        type="text"
-                        wire:model="patientName"
-                        placeholder="Enter patient full name"
-                        class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                        required
-                    />
-                    @if($customerFoundName)
-                        <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                            ✓ Linked to registered patient: {{ $customerFoundName }}
-                        </p>
-                    @endif
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                        Phone Number
-                    </label>
-                    <div class="flex gap-2">
-                        <input
-                            type="text"
-                            wire:model="patientPhone"
-                            placeholder="+251911..."
-                            class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white font-mono focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                        />
-                        <button
-                            type="button"
-                            wire:click="lookupPatient"
-                            class="px-3 py-2 bg-slate-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition whitespace-nowrap"
-                        >
-                            Look up
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- 3. Prescription Medicines (Stock-Integrated) --}}
-        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-xs font-bold">3</span>
-                    <div>
-                        <h2 class="text-base font-semibold text-slate-900 dark:text-white">Prescription Medicines</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Only active products with eligible sellable stock (FEFO) are selectable. Stock is deducted at POS checkout.</p>
-                    </div>
-                </div>
-                <button
-                    type="button"
-                    wire:click="addLine"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60 transition"
-                >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <button type="button" wire:click="openQuickAddPrescriber"
+                        class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-600 hover:text-teal-800 transition">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                     </svg>
-                    Add Product
+                    Quick Add Prescriber
                 </button>
             </div>
 
-            <div class="space-y-4">
-                @foreach($lines as $i => $line)
-                    <div wire:key="rx-line-{{ $line['temp_id'] }}" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-4">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                Medicine #{{ $i + 1 }}
-                                @if(!empty($line['classification']))
-                                    <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $line['classification'] === 'controlled' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' }}">
-                                        {{ strtoupper($line['classification']) }}
-                                    </span>
-                                @endif
-                            </span>
-                            @if(count($lines) > 1)
-                                <button
-                                    type="button"
-                                    wire:click="removeLine({{ $i }})"
-                                    class="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-800 dark:text-rose-400"
-                                >
-                                    &times; Remove Product Line
-                                </button>
-                            @endif
-                        </div>
+            <div class="p-6 space-y-5">
 
-                        {{-- Product Search + Live Stock / Batch / Expiry --}}
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-                            <div class="relative lg:col-span-6">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    {{ __('prescriptions.fields.product') }} (Stocked Rx / Controlled) <span class="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    wire:model.live.debounce.250ms="lines.{{ $i }}.search"
-                                    wire:change="searchProduct({{ $i }})"
-                                    placeholder="Search brand, generic name, or product code..."
-                                    class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                                />
-                                @if(!empty($line['results']))
-                                    <div class="absolute z-20 mt-1 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-60 overflow-y-auto">
-                                        @foreach($line['results'] as $result)
-                                            <button
-                                                type="button"
-                                                wire:click="selectProduct({{ $i }}, {{ $result['id'] }}, '{{ addslashes($result['label']) }}')"
-                                                class="w-full text-left px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm border-b border-slate-100 dark:border-slate-700 last:border-b-0 flex items-center justify-between gap-2"
-                                            >
-                                                <div>
-                                                    <div class="font-semibold text-slate-900 dark:text-white">
-                                                        {{ $result['brand'] }}
-                                                        <span class="text-xs font-normal text-slate-500 dark:text-slate-400">{{ $result['strength'] }} · {{ $result['generic_name'] }}</span>
-                                                    </div>
-                                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                                                        FEFO Batch: {{ $result['batch_no'] ?? '—' }} · Exp: {{ $result['expiry_date'] ?? '—' }}
-                                                    </div>
-                                                </div>
-                                                <span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                                                    {{ $result['available_stock'] }} in stock
-                                                </span>
-                                            </button>
-                                        @endforeach
-                                    </div>
-                                @elseif(strlen(trim((string) ($line['search'] ?? ''))) >= 2 && empty($line['product_id']))
-                                    <p class="mt-1 text-xs text-amber-600 dark:text-amber-400">
-                                        No active stocked Rx/controlled medicines match your search.
-                                    </p>
-                                @endif
-                            </div>
-
-                            {{-- Available Stock --}}
-                            <div class="lg:col-span-2">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    Available Stock
-                                </label>
-                                <div class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-semibold {{ ($line['available_stock'] ?? 0) > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400' }}">
-                                    {{ $line['product_id'] ? ($line['available_stock'] . ' units') : '—' }}
-                                </div>
-                            </div>
-
-                            {{-- FEFO Batch Number --}}
-                            <div class="lg:col-span-2">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    Batch # (FEFO)
-                                </label>
-                                <div class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono text-slate-700 dark:text-slate-300 truncate">
-                                    {{ $line['batch_no'] ?: '—' }}
-                                </div>
-                            </div>
-
-                            {{-- Nearest Expiry Date --}}
-                            <div class="lg:col-span-2">
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    Expiry Date
-                                </label>
-                                <div class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono text-slate-700 dark:text-slate-300">
-                                    {{ $line['expiry_date'] ?: '—' }}
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- Multi-batch FEFO Allocation Preview --}}
-                        @if(!empty($line['fefo_allocations']) && count($line['fefo_allocations']) > 1)
-                            <div class="p-2.5 rounded-lg bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs text-teal-800 dark:text-teal-200 flex flex-wrap items-center gap-2">
-                                <span class="font-semibold">FEFO Multi-Batch Fulfillment:</span>
-                                @foreach($line['fefo_allocations'] as $alloc)
-                                    <span class="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-teal-200 dark:border-teal-700 font-mono">
-                                        {{ $alloc['batch_no'] }} (Exp {{ $alloc['expiry_date'] ?? 'N/A' }}): {{ $alloc['quantity'] }} units
-                                    </span>
-                                @endforeach
-                            </div>
-                        @endif
-
-                        {{-- Clinical Regimen + Quantity --}}
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    {{ __('prescriptions.fields.dose') }} <span class="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    wire:model="lines.{{ $i }}.dose"
-                                    placeholder="e.g. 500mg"
-                                    class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    Frequency
-                                </label>
-                                <input
-                                    type="text"
-                                    wire:model="lines.{{ $i }}.frequency"
-                                    placeholder="e.g. Twice daily (BID)"
-                                    class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    Route
-                                </label>
-                                <input
-                                    type="text"
-                                    wire:model="lines.{{ $i }}.route"
-                                    placeholder="e.g. Oral, IV, Topical"
-                                    class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    Duration
-                                </label>
-                                <input
-                                    type="text"
-                                    wire:model="lines.{{ $i }}.duration"
-                                    placeholder="e.g. 7 days"
-                                    class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                    {{ __('prescriptions.fields.quantity_prescribed') }} <span class="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    type="number"
-                                    wire:model.live.debounce.200ms="lines.{{ $i }}.quantity"
-                                    min="1"
-                                    @if(($line['available_stock'] ?? 0) > 0) max="{{ $line['available_stock'] }}" @endif
-                                    class="w-full px-3 py-2 bg-white dark:bg-slate-800 border {{ !empty($line['stock_error']) ? 'border-rose-500' : 'border-slate-300 dark:border-slate-600' }} rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                                />
-                                @if(!empty($line['stock_error']))
-                                    <p class="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium">{{ $line['stock_error'] }}</p>
-                                @endif
-                            </div>
-                        </div>
-
-                        {{-- Instructions / Usage Notes --}}
-                        <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                                Instructions / Usage Notes
-                            </label>
-                            <input
-                                type="text"
-                                wire:model="lines.{{ $i }}.instructions"
-                                placeholder="e.g. Take after meals with a full glass of water"
-                                class="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                            />
-                        </div>
+                @if ($prescriberWarning)
+                    <div class="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+                        <svg class="h-4 w-4 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                        {{ $prescriberWarning }}
                     </div>
-                @endforeach
-            </div>
+                @endif
 
-            <button
-                type="button"
-                wire:click="addLine"
-                class="inline-flex items-center gap-1 text-sm font-medium text-teal-600 hover:text-teal-800 dark:text-teal-400 transition"
-            >
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Add Another Product
-            </button>
-        </div>
+                {{-- Search registered prescriber --}}
+                <div class="relative">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                        Search Registered Prescriber
+                    </label>
+                    <div class="relative">
+                        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+                        </svg>
+                        <input type="text"
+                               wire:model.live.debounce.250ms="prescriberSearch"
+                               placeholder="Search by name, licence number, hospital or phone…"
+                               class="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-10 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        @if ($prescriberId)
+                            <button type="button" wire:click="clearPrescriber"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-700 transition">
+                                ✕ Clear
+                            </button>
+                        @endif
+                    </div>
 
-        {{-- 4. Prescription Summary & Scan --}}
-        @php
-            $selectedLines = collect($lines)->filter(fn ($l) => ! empty($l['product_id']));
-            $totalUnits = $selectedLines->sum(fn ($l) => (int) ($l['quantity'] ?? 0));
-            $hasStockErrors = $selectedLines->contains(fn ($l) => ! empty($l['stock_error']));
-        @endphp
-        <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 space-y-4">
-            <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
-                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-xs font-bold">4</span>
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white">
-                    Prescription Summary &amp; Attachment
-                </h2>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-sm">
-                <div>
-                    <span class="block text-xs text-slate-500 dark:text-slate-400">Prescriber</span>
-                    <span class="font-semibold text-slate-900 dark:text-white">{{ $prescriberName ?: 'Not entered' }}</span>
-                </div>
-                <div>
-                    <span class="block text-xs text-slate-500 dark:text-slate-400">Patient</span>
-                    <span class="font-semibold text-slate-900 dark:text-white">{{ $patientName ?: 'Not entered' }}</span>
-                </div>
-                <div>
-                    <span class="block text-xs text-slate-500 dark:text-slate-400">Medicines / Units</span>
-                    <span class="font-semibold text-slate-900 dark:text-white">{{ $selectedLines->count() }} items · {{ $totalUnits }} units</span>
-                </div>
-                <div>
-                    <span class="block text-xs text-slate-500 dark:text-slate-400">Stock Readiness</span>
-                    @if($selectedLines->isEmpty())
-                        <span class="font-semibold text-slate-500">Select medicines</span>
-                    @elseif($hasStockErrors)
-                        <span class="font-semibold text-rose-600 dark:text-rose-400">Exceeds available stock</span>
-                    @else
-                        <span class="font-semibold text-emerald-600 dark:text-emerald-400">✓ FEFO Stock Verified</span>
+                    @if (! empty($prescriberSearchResults))
+                        <div class="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-xl max-h-56 overflow-y-auto">
+                            @foreach ($prescriberSearchResults as $p)
+                                <button type="button" wire:click="selectPrescriber({{ $p['id'] }})"
+                                        class="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition text-sm border-b border-slate-100 last:border-0 flex items-center justify-between gap-2">
+                                    <div>
+                                        <span class="font-semibold text-slate-900">{{ $p['name'] }}</span>
+                                        <span class="ml-2 text-xs text-slate-500">
+                                            {{ $p['licence_number'] ?? 'No licence #' }}
+                                            {{ ! empty($p['facility']) ? ' · ' . $p['facility'] : '' }}
+                                        </span>
+                                    </div>
+                                    @if (! $p['is_active'])
+                                        <span class="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Inactive</span>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
                     @endif
                 </div>
+
+                {{-- Doctor Name + Registration No + Date --}}
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <label for="f-doc-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Doctor Name <span class="text-rose-500">*</span>
+                        </label>
+                        <input id="f-doc-name" type="text" wire:model="prescriberName"
+                               placeholder="Dr. Full Name"
+                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        @error('prescriberName') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="f-reg-no" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Licence / Reg. No. <span class="text-rose-500">*</span>
+                        </label>
+                        <input id="f-reg-no" type="text" wire:model="prescriberRegNo"
+                               placeholder="e.g. MED-12345"
+                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm font-mono focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        @error('prescriberRegNo') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="f-rx-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Prescription Date <span class="text-rose-500">*</span>
+                        </label>
+                        <input id="f-rx-date" type="date" wire:model="prescriptionDate"
+                               max="{{ now()->toDateString() }}"
+                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        @error('prescriptionDate') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                {{-- Hospital / Clinic name --}}
+                <div>
+                    <label for="f-hospital" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                        Hospital / Clinic Name
+                    </label>
+                    <input id="f-hospital" type="text" wire:model="hospitalName"
+                           placeholder="e.g. Black Lion Hospital, Addis Ababa Clinic"
+                           class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                    @error('hospitalName') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                </div>
+
+            </div>
+        </section>
+
+        {{-- ═══ 2. PRESCRIPTION DOCUMENT ════════════════════════════════════ --}}
+        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <div class="border-b border-slate-100 bg-slate-50/60 px-6 py-4 flex items-center gap-3">
+                <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-700">2</span>
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800">Prescription Document</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Upload a photo or scan of the prescription. Accepted: JPG, PNG, PDF — max 5 MB.</p>
+                </div>
             </div>
 
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1">
-                    {{ __('prescriptions.fields.scan') }} (optional, image or PDF max 5 MB)
-                </label>
-                <input
-                    type="file"
-                    wire:model="scan"
-                    accept="image/*,application/pdf"
-                    class="block w-full text-sm text-slate-700 dark:text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 dark:file:bg-teal-950 dark:file:text-teal-300"
-                />
-                @if($scan)
-                    <p class="mt-1 text-xs text-emerald-600 dark:text-emerald-400">✓ File selected: {{ $scan->getClientOriginalName() }}</p>
-                @endif
-            </div>
-        </div>
+            <div class="p-6 space-y-4">
 
-        {{-- 5. Actions --}}
-        <div class="flex flex-wrap items-center justify-end gap-3">
-            <a href="{{ route('prescriptions.index') }}" class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                {{-- Upload area --}}
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+                        Prescription Image / Scan
+                        <span class="ml-1 font-normal normal-case text-slate-400">(optional but strongly recommended)</span>
+                    </label>
+
+                    <div class="relative">
+                        <input type="file" wire:model="scan"
+                               accept="image/jpeg,image/png,image/webp,application/pdf"
+                               class="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 transition cursor-pointer">
+                    </div>
+
+                    @error('scan')
+                        <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                    @enderror
+
+                    {{-- File preview --}}
+                    @if ($scan)
+                        <div class="mt-3 flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50 p-3">
+                            @php
+                                $ext = strtolower($scan->getClientOriginalExtension());
+                                $isImage = in_array($ext, ['jpg','jpeg','png','webp']);
+                            @endphp
+                            @if ($isImage)
+                                <img src="{{ $scan->temporaryUrl() }}" alt="Preview"
+                                     class="h-24 w-24 rounded-xl object-cover ring-1 ring-teal-200 shrink-0 shadow-sm">
+                            @else
+                                <div class="flex h-24 w-24 items-center justify-center rounded-xl bg-slate-100 ring-1 ring-slate-200 shrink-0">
+                                    <svg class="h-8 w-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                </div>
+                            @endif
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-teal-800 truncate">{{ $scan->getClientOriginalName() }}</p>
+                                <p class="text-xs text-teal-600 mt-0.5">
+                                    {{ number_format($scan->getSize() / 1024, 1) }} KB · {{ strtoupper($ext) }}
+                                </p>
+                                <p class="mt-1.5 text-xs text-emerald-700 font-medium">✓ Ready to upload</p>
+                            </div>
+                        </div>
+                    @else
+                        <div class="mt-3 flex items-center gap-2 text-xs text-slate-400">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            <span>No document selected. Take a clear photo of the prescription paper.</span>
+                        </div>
+                    @endif
+                </div>
+
+            </div>
+        </section>
+
+        {{-- ═══ FORM ACTIONS ══════════════════════════════════════════════ --}}
+        <div class="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 shadow-sm">
+            <a href="{{ route('prescriptions.index') }}"
+               class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition">
                 Cancel
             </a>
-            <button
-                type="button"
-                wire:click="save(true)"
-                wire:loading.attr="disabled"
-                class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
-            >
-                Save as Draft
+            <button type="button" wire:click="save(true)" wire:loading.attr="disabled"
+                    class="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-60">
+                <span wire:loading.remove wire:target="save">Save as Draft</span>
+                <span wire:loading wire:target="save" class="flex items-center gap-2">
+                    <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                    Saving…
+                </span>
             </button>
-            <button
-                type="submit"
-                class="px-5 py-2 rounded-lg text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition shadow-sm"
-                wire:loading.attr="disabled"
-            >
-                <span wire:loading.remove>Register Prescription</span>
-                <span wire:loading>Registering...</span>
+            <button type="submit" wire:loading.attr="disabled"
+                    class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition disabled:opacity-60">
+                <svg wire:loading.remove wire:target="save" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <svg wire:loading wire:target="save" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                Register Prescription
             </button>
         </div>
+
     </form>
 
-    {{-- Quick Add Prescriber Modal --}}
-    @if($showQuickAddModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700">
-                <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">
-                        {{ __('prescribers.quick_add_prescriber', ['default' => 'Quick Add Prescriber']) }}
-                    </h3>
-                    <button type="button" wire:click="$set('showQuickAddModal', false)" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+    {{-- ═══ QUICK ADD PRESCRIBER MODAL ════════════════════════════════════ --}}
+    @if ($showQuickAddModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+             role="dialog" aria-modal="true" wire:click.self="$set('showQuickAddModal', false)">
+            <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200">
+                <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+                    <h3 class="text-base font-bold text-slate-900">Quick Add Prescriber</h3>
+                    <button type="button" wire:click="$set('showQuickAddModal', false)"
+                            class="text-slate-400 hover:text-slate-700 transition">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
-
-                <form wire:submit="saveQuickAddPrescriber" class="space-y-3">
+                <form wire:submit="saveQuickAddPrescriber" class="p-6 space-y-4">
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            {{ __('prescribers.name', ['default' => 'Full Name']) }} <span class="text-rose-500">*</span>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Doctor Full Name <span class="text-rose-500">*</span>
                         </label>
-                        <input
-                            type="text"
-                            wire:model="quickAddName"
-                            placeholder="Dr. Meron Tadesse"
-                            class="mt-1 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-teal-500 focus:border-teal-500"
-                        />
-                        @error('quickAddName') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        <input type="text" wire:model="quickAddName"
+                               placeholder="Dr. Meron Tadesse"
+                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        @error('quickAddName') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
                     </div>
-
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            {{ __('prescribers.licence_number', ['default' => 'Licence Number']) }}
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Licence / Reg. No. <span class="text-rose-500">*</span>
                         </label>
-                        <input
-                            type="text"
-                            wire:model="quickAddLicence"
-                            placeholder="MED-77889"
-                            class="mt-1 w-full px-3 py-2 font-mono border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-teal-500 focus:border-teal-500"
-                        />
-                        @error('quickAddLicence') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        <input type="text" wire:model="quickAddLicence"
+                               placeholder="MED-12345"
+                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm font-mono focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        @error('quickAddLicence') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
                     </div>
-
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            {{ __('prescribers.facility', ['default' => 'Facility']) }}
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Hospital / Clinic
                         </label>
-                        <input
-                            type="text"
-                            wire:model="quickAddFacility"
-                            placeholder="St. Paul Hospital"
-                            class="mt-1 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-teal-500 focus:border-teal-500"
-                        />
+                        <input type="text" wire:model="quickAddFacility"
+                               placeholder="Black Lion Hospital"
+                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
                     </div>
-
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            {{ __('prescribers.phone', ['default' => 'Phone']) }}
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Phone
                         </label>
-                        <input
-                            type="text"
-                            wire:model="quickAddPhone"
-                            placeholder="0911002233"
-                            class="mt-1 w-full px-3 py-2 font-mono border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-teal-500 focus:border-teal-500"
-                        />
+                        <input type="tel" wire:model="quickAddPhone"
+                               placeholder="+251911…"
+                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm font-mono focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
                     </div>
 
-                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
-                        <button
-                            type="button"
-                            wire:click="$set('showQuickAddModal', false)"
-                            class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
-                        >
-                            {{ __('common.cancel', ['default' => 'Cancel']) }}
-                        </button>
-                        <button
-                            type="submit"
-                            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-semibold transition"
-                        >
-                            {{ __('common.save', ['default' => 'Save & Select']) }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    @endif
-
-    {{-- Quick Add Patient Modal --}}
-    @if($showQuickAddPatientModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
-            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700">
-                <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">
-                        Register New Patient
-                    </h3>
-                    <button type="button" wire:click="$set('showQuickAddPatientModal', false)" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
-                </div>
-
-                <form wire:submit="saveQuickAddPatient" class="space-y-3">
+                    {{-- Prescription document upload inside quick-add --}}
                     <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            Patient Full Name <span class="text-rose-500">*</span>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Prescription Document
+                            <span class="ml-1 font-normal normal-case text-slate-400">(optional — image or PDF, max 5 MB)</span>
                         </label>
-                        <input
-                            type="text"
-                            wire:model="quickPatientName"
-                            placeholder="Abebe Kebede"
-                            class="mt-1 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-teal-500 focus:border-teal-500"
-                        />
-                        @error('quickPatientName') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        <input type="file" wire:model="scan"
+                               accept="image/jpeg,image/png,image/webp,application/pdf"
+                               class="block w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 transition cursor-pointer">
+                        @error('scan')
+                            <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                        @enderror
+                        @if ($scan)
+                            @php $ext = strtolower($scan->getClientOriginalExtension()); $isImg = in_array($ext,['jpg','jpeg','png','webp']); @endphp
+                            <div class="mt-2 flex items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2">
+                                @if ($isImg)
+                                    <img src="{{ $scan->temporaryUrl() }}" alt="Preview"
+                                         class="h-10 w-10 rounded-lg object-cover ring-1 ring-teal-200 shrink-0">
+                                @else
+                                    <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 shrink-0">
+                                        <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </div>
+                                @endif
+                                <div class="min-w-0">
+                                    <p class="text-xs font-semibold text-teal-800 truncate">{{ $scan->getClientOriginalName() }}</p>
+                                    <p class="text-[11px] text-teal-600">{{ number_format($scan->getSize() / 1024, 1) }} KB · {{ strtoupper($ext) }}</p>
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            Phone Number <span class="text-rose-500">*</span>
-                        </label>
-                        <input
-                            type="text"
-                            wire:model="quickPatientPhone"
-                            placeholder="+251911223344"
-                            class="mt-1 w-full px-3 py-2 font-mono border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-teal-500 focus:border-teal-500"
-                        />
-                        @error('quickPatientPhone') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                            Address (Optional)
-                        </label>
-                        <input
-                            type="text"
-                            wire:model="quickPatientAddress"
-                            placeholder="Addis Ababa"
-                            class="mt-1 w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-teal-500 focus:border-teal-500"
-                        />
-                    </div>
-
-                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
-                        <button
-                            type="button"
-                            wire:click="$set('showQuickAddPatientModal', false)"
-                            class="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
-                        >
+                    <div class="flex justify-end gap-3 pt-2 border-t border-slate-100">                        <button type="button" wire:click="$set('showQuickAddModal', false)"
+                                class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
                             Cancel
                         </button>
-                        <button
-                            type="submit"
-                            class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-semibold transition"
-                        >
-                            Save &amp; Select Patient
+                        <button type="submit" wire:loading.attr="disabled"
+                                class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition disabled:opacity-60">
+                            Save Prescriber
                         </button>
                     </div>
                 </form>
             </div>
         </div>
     @endif
+
 </div>

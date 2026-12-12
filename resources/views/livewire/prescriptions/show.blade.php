@@ -20,7 +20,7 @@
                 </span>
             </div>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                {{ __('prescriptions.fields.patient') }}: {{ $prescription->customer->name }}
+                {{ __('prescriptions.fields.patient') }}: {{ $prescription->customer?->name ?? __('common.not_set') }}
             </p>
         </div>
         <div class="flex items-center gap-2">
@@ -162,10 +162,14 @@
             <div>
                 <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('prescriptions.fields.patient') }}</dt>
                 <dd class="mt-1 text-sm text-slate-900 dark:text-white">
-                    <a href="{{ route('customers.show', $prescription->customer) }}" class="text-teal-600 hover:text-teal-800 dark:text-teal-400">
-                        {{ $prescription->customer->name }}
-                    </a>
-                    <span class="text-slate-500 dark:text-slate-400 font-mono text-xs ml-2">{{ $prescription->customer->phone }}</span>
+                    @if ($prescription->customer)
+                        <a href="{{ route('customers.show', $prescription->customer) }}" class="text-teal-600 hover:text-teal-800 dark:text-teal-400">
+                            {{ $prescription->customer->name }}
+                        </a>
+                        <span class="text-slate-500 dark:text-slate-400 font-mono text-xs ml-2">{{ $prescription->customer->phone }}</span>
+                    @else
+                        <span class="text-slate-400 italic">{{ __('common.not_set') }}</span>
+                    @endif
                 </dd>
             </div>
             <div>
@@ -244,7 +248,7 @@
                 </span>
             </div>
 
-            @if(!$prescription->customer->consent_given)
+            @if(!$prescription->customer?->consent_given)
                 <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300">
                     {{ __('prescriptions.patient_consent_not_given') }}
                 </div>

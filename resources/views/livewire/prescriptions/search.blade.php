@@ -131,8 +131,8 @@
                         </td>
                         <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ $rx->prescription_date->format('Y-m-d') }}</td>
                         <td class="px-4 py-3 text-gray-900 font-medium">
-                            {{ $rx->customer->name }}
-                            <span class="block text-xs text-gray-500">{{ $rx->customer->phone }}</span>
+                            {{ $rx->customer?->name ?? '—' }}
+                            <span class="block text-xs text-gray-500">{{ $rx->customer?->phone ?? '' }}</span>
                         </td>
                         <td class="px-4 py-3 text-gray-700">
                             {{ $rx->prescriber_name }}

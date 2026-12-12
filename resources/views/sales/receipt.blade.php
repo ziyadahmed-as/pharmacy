@@ -204,6 +204,9 @@
         <a href="{{ request()->fullUrlWithQuery(['format' => 'a4']) }}" class="{{ $format === 'a4' ? 'active' : '' }}">A4</a>
         <button type="button" class="print-btn" onclick="window.print()">{{ __('sales.print_receipt') }}</button>
         <a href="{{ route('pos.sale') }}">{{ __('sales.return_to_pos') }}</a>
+        <a href="{{ route('pos.sale') }}" style="background:#0d9488;color:#fff;border-color:#0d9488;font-weight:bold;">
+            + New Sale
+        </a>
     </div>
 
     <div class="header">
@@ -251,6 +254,32 @@
             <td><strong>{{ __('sales.till') }}:</strong></td>
             <td class="text-right">{{ $sale->shift->till->name }}</td>
         </tr>
+        @if ($sale->customer)
+            <tr>
+                <td><strong>Patient / Customer:</strong></td>
+                <td class="text-right">{{ $sale->customer->name }}</td>
+            </tr>
+        @endif
+        @if ($sale->prescription)
+            <tr>
+                <td><strong>Rx No.:</strong></td>
+                <td class="text-right" style="font-weight:bold;">{{ $sale->prescription->prescription_number }}</td>
+            </tr>
+            <tr>
+                <td><strong>Prescriber:</strong></td>
+                <td class="text-right">{{ $sale->prescription->doctor_name ?: $sale->prescription->prescriber_name }}</td>
+            </tr>
+            @if ($sale->prescription->hospital_name)
+                <tr>
+                    <td><strong>Hospital:</strong></td>
+                    <td class="text-right">{{ $sale->prescription->hospital_name }}</td>
+                </tr>
+            @endif
+            <tr>
+                <td><strong>Rx Date:</strong></td>
+                <td class="text-right">{{ $sale->prescription->prescription_date?->format('Y-m-d') }}</td>
+            </tr>
+        @endif
     </table>
 
     <table class="items-table">
@@ -266,8 +295,16 @@
             @foreach ($sale->lines as $line)
                 <tr>
                     <td>
-                        <div><strong>{{ $line->product->brand }}</strong></div>
-                        <div class="subtitle">{{ $line->product->generic_name }} ({{ $line->batch->batch_no }})</div>
+                        <div>
+                            <strong>{{ $line->product->brand }}</strong>
+                            @if ($sale->prescription_id)
+                                <span style="display:inline-block;font-size:8px;font-weight:bold;padding:1px 3px;border:1px solid #000;border-radius:2px;margin-left:2px;">RX</span>
+                            @endif
+                        </div>
+                        <div class="subtitle">{{ $line->product->generic_name }} ({{ $line->batch->batch_no ?? '—' }})</div>
+                        @if ($line->batch && $line->batch->expiry_date)
+                            <div class="subtitle">Exp: {{ $line->batch->expiry_date->format('M Y') }}</div>
+                        @endif
                     </td>
                     <td class="text-right">
                         {{ $line->quantity }}
@@ -305,10 +342,32 @@
     </div>
 
     <div class="footer">
+        @if ($sale->prescription)
+            <div style="margin-bottom:4px;font-weight:bold;font-size:9px;">
+                Prescription: {{ $sale->prescription->prescription_number }}
+                —
+                @if ($sale->prescription->status === 'fully_dispensed')
+                    FULLY DISPENSED
+                @elseif ($sale->prescription->status === 'partially_dispensed')
+                    PARTIALLY DISPENSED
+                @else
+                    {{ strtoupper(str_replace('_', ' ', $sale->prescription->status)) }}
+                @endif
+            </div>
+        @endif
         <div>{{ setting('sales.receipt_footer') ?: __('sales.receipt_footer_default') }}</div>
         <div style="margin-top: 4px; font-size: 8px; color: #555;">
             {{ __('sales.fast_accurate_safe') }} • PMS v1.0
         </div>
     </div>
+
+    {{-- Auto-print on first load (not reprint) --}}
+    @if (! $isReprint && ! request()->boolean('noprint'))
+        <script>
+            window.addEventListener('load', function () {
+                setTimeout(function () { window.print(); }, 400);
+            });
+        </script>
+    @endif
 </body>
 </html>

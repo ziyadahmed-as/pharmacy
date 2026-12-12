@@ -122,8 +122,8 @@
                                 </td>
                             @endif
                             <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">
-                                {{ $reminder->customer->name }}
-                                <span class="block text-xs font-mono text-slate-500">{{ $reminder->customer->phone }}</span>
+                                {{ $reminder->customer?->name ?? '—' }}
+                                <span class="block text-xs font-mono text-slate-500">{{ $reminder->customer?->phone ?? '' }}</span>
                             </td>
                             <td class="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
                                 {{ $reminder->prescriptionLine?->prescription?->prescription_number ?? '—' }}
