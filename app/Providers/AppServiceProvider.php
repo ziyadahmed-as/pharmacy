@@ -19,6 +19,8 @@ use App\Approvals\Handlers\VoidSaleHandler;
 use App\Contracts\ExpiredBatchQuarantiner;
 use App\Enums\Role;
 use App\Models\User;
+use App\Models\UserEducation;
+use App\Policies\UserPolicy;
 use App\Reports\ReportRegistry;
 use App\Services\ExpiredBatchQuarantinerService;
 use App\Services\Messaging\LogMessageGateway;
@@ -75,6 +77,9 @@ class AppServiceProvider extends ServiceProvider
         foreach (Permissions::activeNames() as $permission) {
             Gate::define($permission, fn (User $user) => $user->hasPermission($permission));
         }
+
+        // Register model policies
+        Gate::policy(User::class, UserPolicy::class);
 
         // Patient, prescription, sales, cost and financial data: never the SA.
         Gate::define('access-business-data', fn (User $user) => $user->canAccessBusinessData());

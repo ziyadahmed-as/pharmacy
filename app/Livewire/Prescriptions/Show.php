@@ -180,7 +180,7 @@ class Show extends Component
             'statusBadgeClass' => $this->statusBadgeClass(),
             'statusLabel' => $this->statusLabel(),
             'canVerify' => $user?->hasPermission('prescriptions.verify') && $this->prescription->isPendingVerification(),
-            'canViewHealth' => $user?->hasPermission('customers.health.view') && $this->prescription->customer->consent_given,
+            'canViewHealth' => $user?->hasPermission('customers.health.view') && $this->prescription->customer?->consent_given,
         ]);
     }
 }

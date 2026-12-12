@@ -94,10 +94,19 @@ final class Navigation
                 ['label' => 'nav.cash_revenue', 'route' => 'finance.cash-revenue', 'any' => ['finance.expense.view']],
                 ['label' => 'nav.expenses', 'route' => 'finance.expenses.index', 'any' => ['finance.expense.view']],
             ]],
-            // Job Group 5: Staff
-            ['key' => 'staff', 'label' => 'nav.job.staff', 'items' => [
-                ['label' => 'nav.staff', 'route' => 'staff.index', 'any' => ['staff.manage', 'staff.view.own']],
-                ['label' => 'nav.roster', 'route' => 'roster.index', 'any' => ['staff.manage', 'staff.view.own']],
+            // Job Group 5: People Management (Staff + User accounts unified)
+            ['key' => 'people', 'label' => 'nav.job.people', 'items' => [
+                // ── Staff records ──────────────────────────────────────────
+                ['label' => 'nav.staff',           'route' => 'staff.index',       'any' => ['staff.manage', 'staff.view.own']],
+                ['label' => 'nav.staff_create',    'route' => 'staff.create',      'any' => ['staff.manage']],
+                ['label' => 'nav.roster',          'route' => 'roster.index',      'any' => ['staff.manage', 'staff.view.own']],
+                // ── User accounts ─────────────────────────────────────────
+                ['label' => 'nav.users',           'route' => 'users.index',       'any' => ['users.view']],
+                ['label' => 'nav.create_user',     'route' => 'users.create',      'any' => ['users.manage']],
+                // ── Governance ────────────────────────────────────────────
+                ['label' => 'nav.approvals',       'route' => 'approvals.index',   'any' => ['approvals.request'], 'badge' => 'approvals'],
+                ['label' => 'nav.audit',           'route' => 'audit.index',       'any' => ['audit.view', 'audit.view.technical']],
+                ['label' => 'nav.account_security','route' => 'users.security',    'any' => ['users.manage']],
             ]],
             // Job Group 6: Reports
             ['key' => 'reports', 'label' => 'nav.job.reports', 'items' => [
@@ -105,11 +114,8 @@ final class Navigation
             ]],
             // Job Group 7: Settings
             ['key' => 'settings', 'label' => 'nav.job.settings', 'items' => [
-                ['label' => 'nav.approvals', 'route' => 'approvals.index', 'any' => ['approvals.request'], 'badge' => 'approvals'],
-                ['label' => 'nav.users', 'route' => 'users.index', 'any' => ['users.view']],
-                ['label' => 'nav.audit', 'route' => 'audit.index', 'any' => ['audit.view', 'audit.view.technical']],
-                ['label' => 'nav.settings', 'route' => 'settings.index', 'any' => ['settings.view']],
-                ['label' => 'nav.restore_checklist', 'route' => 'backup.checklist', 'any' => ['audit.view']],
+                ['label' => 'nav.settings',          'route' => 'settings.index', 'any' => ['settings.view']],
+                ['label' => 'nav.restore_checklist', 'route' => 'backup.checklist','any' => ['audit.view']],
             ]],
         ];
     }

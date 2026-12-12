@@ -53,6 +53,8 @@ class Register extends Component
 
     public string $prescriptionDate = '';
 
+    public string $hospitalName = '';
+
     // Patient section
     public string $patientSearch = '';
 
@@ -517,55 +519,70 @@ class Register extends Component
             abort(403);
         }
 
-        // Build lines array
-        $lines = [];
-        foreach ($this->lines as $line) {
-            if (empty($line['product_id'])) {
-                continue;
-            }
-            $lines[] = [
-                'product_id' => (int) $line['product_id'],
-                'dose' => $line['dose'],
-                'frequency' => $line['frequency'] ?? null,
-                'route' => $line['route'] ?? null,
-                'duration' => $line['duration'] ?? null,
-                'instructions' => $line['instructions'] ?? null,
-                'suggested_batch_no' => $line['batch_no'] ?? null,
-                'suggested_expiry_date' => $line['expiry_date'] ?? null,
-                'quantity' => (int) $line['quantity'],
-            ];
-        }
+        // Validate only the fields shown in the simplified form
+        $this->validate([
+            'prescriberName'    => ['required', 'string', 'max:200'],
+            'prescriberRegNo'   => ['required', 'string', 'max:100'],
+            'prescriptionDate'  => ['required', 'date', 'before_or_equal:today'],
+            'hospitalName'      => ['nullable', 'string', 'max:300'],
+            'scan'              => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+        ]);
 
-        // Handle scan upload with validation (image or PDF, max 5MB)
+        // Handle prescription document upload
         $scanPath = null;
         if ($this->scan) {
-            $this->validate([
-                'scan' => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            ]);
-
-            $ext = $this->scan->getClientOriginalExtension();
-            $uuid = Str::uuid()->toString();
+            $ext      = $this->scan->getClientOriginalExtension();
+            $uuid     = Str::uuid()->toString();
             $scanPath = $this->scan->storeAs('prescriptions', "{$uuid}.{$ext}", 'private');
         }
 
-        $patientData = [
-            'customer_id' => $this->customerId,
-            'name' => $this->patientName,
-            'phone' => $this->patientPhone,
-        ];
-
         try {
-            $prescription = app(RegisterPrescription::class)->execute(
-                $user,
-                $this->prescriberName,
-                $this->prescriberRegNo,
-                $this->prescriptionDate,
-                $patientData,
-                $lines,
-                $scanPath,
-                $this->prescriberId,
-                requireStock: true,
-                saveAsDraft: $asDraft,
+            $prescription = \App\Services\DocumentSequence::next('prescription', 'RX');
+
+            $rx = \App\Models\Prescription::create([
+                'prescription_number'        => $prescription,
+                'prescriber_name'            => trim($this->prescriberName),
+                'prescriber_registration_no' => trim($this->prescriberRegNo),
+                'doctor_name'                => trim($this->prescriberName),
+                'hospital_name'              => trim($this->hospitalName) ?: null,
+                'prescription_date'          => $this->prescriptionDate,
+                'status'                     => \App\Models\Prescription::STATUS_REGISTERED,
+                'scan_path'                  => $scanPath,
+                'created_by'                 => $user->id,
+            ]);
+
+            // Record initial status history
+            $rx->statusHistory()->create([
+                'from_status' => null,
+                'to_status'   => \App\Models\Prescription::STATUS_REGISTERED,
+                'user_id'     => $user->id,
+                'role_used'   => \App\Services\ActingRole::for($user)?->value,
+                'notes'       => $asDraft
+                    ? 'Prescription saved as draft (header only)'
+                    : 'Prescription registered — awaiting medicine lines and verification',
+            ]);
+
+            if (! $asDraft) {
+                $rx->transitionStatus(
+                    \App\Models\Prescription::STATUS_PENDING_VERIFICATION,
+                    $user,
+                    'Awaiting pharmacist verification'
+                );
+            }
+
+            \App\Services\AuditLogger::record(
+                action: 'prescription.registered',
+                subject: $rx,
+                old: [],
+                new: [
+                    'prescription_number' => $rx->prescription_number,
+                    'prescriber'          => $this->prescriberName,
+                    'prescriber_reg'      => $this->prescriberRegNo,
+                    'hospital'            => $this->hospitalName ?: null,
+                    'has_scan'            => $scanPath !== null,
+                ],
+                user: $user,
+                description: "Prescription {$rx->prescription_number} registered by {$user->name}"
             );
 
             session()->flash(
@@ -574,8 +591,10 @@ class Register extends Component
                     ? 'Prescription saved as draft.'
                     : __('prescriptions.prescription_registered_successfully')
             );
-            $this->redirect(route('prescriptions.show', $prescription), navigate: true);
-        } catch (AuthorizationException|InvalidArgumentException|RuntimeException $e) {
+
+            $this->redirect(route('prescriptions.show', $rx), navigate: true);
+
+        } catch (\Throwable $e) {
             $this->errorMessage = $e->getMessage();
         }
     }

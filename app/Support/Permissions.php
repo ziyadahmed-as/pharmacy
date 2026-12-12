@@ -31,17 +31,19 @@ final class Permissions
 
         return [
             // --- Administration (Stage 1, active) ---
-            'users.manage' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW]],
-            'users.view' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM]],
-            'users.recover' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW]],
-            'users.activate' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM]],
+            // users.manage: Owner manages ALL users; PM manages only pharmacy_staff (enforced by UserPolicy)
+            'users.manage'      => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
+            'users.manage.all'  => ['module' => 'administration', 'active' => true, 'roles' => [$OW]],           // Owner-only: manage any user incl. managers
+            'users.view'        => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
+            'users.recover'     => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
+            'users.activate'    => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
             'approvals.request' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM, $PS]],
             'approvals.process' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
-            'audit.view' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
+            'audit.view'        => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM]],
             'audit.view.technical' => ['module' => 'administration', 'active' => true, 'roles' => [$SA]],
-            'audit.export' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM, $SA]],
-            'settings.view' => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM]],
-            'settings.edit' => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $SA]],
+            'audit.export'      => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $PM, $SA]],
+            'settings.view'     => ['module' => 'administration', 'active' => true, 'roles' => [$SA, $OW, $PM]],
+            'settings.edit'     => ['module' => 'administration', 'active' => true, 'roles' => [$OW, $SA]],
             // --- Staff (Stage 1, active) ---
             'staff.manage' => ['module' => 'staff', 'active' => true, 'roles' => [$OW, $PM]],
             'staff.view.own' => ['module' => 'staff', 'active' => true, 'roles' => [$PS]],

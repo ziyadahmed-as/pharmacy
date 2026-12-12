@@ -28,14 +28,14 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 #[Title('Point of Sale')]
 class Sale extends Component
 {
-    use WithPagination;
-
+    use WithFileUploads, WithPagination;
     // Pagination for the browse panel uses a named paginator so it doesn't
     // collide with any other paginated component on the page.
     protected string $paginationTheme = 'tailwind';
@@ -46,6 +46,44 @@ class Sale extends Component
     public string $search = '';
 
     public ?int $selectedPrescriptionId = null;
+
+    /**
+     * When true, the inline prescription creation drawer is open.
+     * Cart state is preserved while it is open.
+     */
+    public bool $rxDrawerOpen = false;
+
+    /**
+     * Product that triggered the prescription detection popup (not yet in cart).
+     * Null when no detection is active.
+     */
+    public ?int $pendingRxProductId = null;
+
+    public string $pendingRxBrand = '';
+
+    /**
+     * Inline prescription quick-create form fields (used by rxDrawer).
+     */
+    public string $rxPrescriberName       = '';
+    public string $rxPrescriberRegNo      = '';
+    public string $rxPrescriptionDate     = '';
+    public string $rxHospitalName         = '';
+    public string $rxPatientName          = '';
+    public string $rxPatientPhone         = '';
+    public ?int   $rxPatientCustomerId    = null;
+    public string $rxPatientSearch        = '';
+    public array  $rxPatientSearchResults = [];
+
+    /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
+    public $rxScan = null;
+
+    /**
+     * Medicine lines to add to the prescription at creation.
+     * Each entry: ['product_id' => int|null, 'product_name' => string, 'dose' => string,
+     *              'quantity' => int, 'search' => string, 'results' => array]
+     * @var list<array<string,mixed>>
+     */
+    public array $rxMedicineLines = [];
 
     /**
      * Search results dropdown.
@@ -370,9 +408,41 @@ class Sale extends Component
 
         $product = Product::with(['units'])->findOrFail($productId);
 
-        // A3: Check classification or prescription_required
-        if (in_array($product->classification, ['rx', 'controlled'], true) || (bool) $product->prescription_required) {
-            $this->warningMessage = __('sales.cart_contains_prescription_item', ['brand' => $product->brand]);
+        // A3: Prescription / controlled drug restriction
+        if (in_array($product->classification, ['rx', 'controlled'], true)) {
+            // If a prescription is already linked, check whether it covers this product.
+            if ($this->selectedPrescriptionId) {
+                $rx = \App\Models\Prescription::with('lines')->find($this->selectedPrescriptionId);
+
+                // Prescription found and has this product in its lines → allow
+                if ($rx && $rx->lines->contains('product_id', $product->id)) {
+                    // Fall through — add to cart normally below
+                } elseif ($rx && $rx->isDispensable()) {
+                    // Prescription is valid but doesn't cover this specific product
+                    $this->pendingRxProductId = $product->id;
+                    $this->pendingRxBrand     = $product->brand;
+                    $this->warningMessage     = '"' . $product->brand . '" is not in the linked prescription. Register a new prescription or select the correct one.';
+                    $this->search             = '';
+                    $this->searchResults      = [];
+                    return;
+                } else {
+                    // Prescription not dispensable or not found — block
+                    $this->pendingRxProductId = $product->id;
+                    $this->pendingRxBrand     = $product->brand;
+                    $this->warningMessage     = __('sales.cart_contains_prescription_item', ['brand' => $product->brand]);
+                    $this->search             = '';
+                    $this->searchResults      = [];
+                    return;
+                }
+            } else {
+                // No prescription linked at all — block
+                $this->pendingRxProductId = $product->id;
+                $this->pendingRxBrand     = $product->brand;
+                $this->warningMessage     = __('sales.cart_contains_prescription_item', ['brand' => $product->brand]);
+                $this->search             = '';
+                $this->searchResults      = [];
+                return;
+            }
         }
 
         $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
@@ -513,36 +583,26 @@ class Sale extends Component
             }
 
             $product = $pLine->product;
-            $alreadyInCartQty = collect($this->cart)
-                ->where('product_id', $product->id)
-                ->sum('quantity');
 
-            if ($alreadyInCartQty >= $remaining) {
+            // Skip if this prescription line is already in the cart
+            $alreadyInCart = collect($this->cart)
+                ->where('prescription_line_id', $pLine->id)
+                ->first();
+            if ($alreadyInCart) {
                 continue;
             }
 
             $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
-            $availableStock = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
+            $availableStock  = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
             if ($availableStock <= 0) {
                 $this->warningMessage = "Prescribed product \"{$product->brand}\" currently has no eligible sellable stock.";
-
                 continue;
             }
 
-            $qtyToLoad = min($remaining - $alreadyInCartQty, $availableStock);
-            $beforeCount = count($this->cart);
-            $this->addProduct($product->id);
+            $qtyToLoad = min($remaining, $availableStock);
 
-            // Set loaded quantity to min(remaining, available) on the cart line
-            foreach ($this->cart as $idx => $item) {
-                if ($item['product_id'] === $product->id && $item['unit_id'] === null && ! $item['is_fefo_override']) {
-                    $newQty = min($remaining, $alreadyInCartQty + $qtyToLoad);
-                    $this->cart[$idx]['quantity'] = max(1, $newQty);
-                    $this->cart[$idx]['subtotal'] = $this->cart[$idx]['quantity'] * $this->cart[$idx]['unit_price'];
-                    $this->cart[$idx]['max_prescribed_qty'] = $remaining;
-                    break;
-                }
-            }
+            // Add directly — bypasses Rx detection block since we have a prescription linked
+            $this->addRxProductToCart($product->id, $pLine->id, $qtyToLoad);
         }
 
         $this->recalculatePayments();
@@ -561,6 +621,16 @@ class Sale extends Component
 
                     return;
                 }
+
+                // Enforce per-line prescription quantity limit
+                if (! empty($line['prescription_line_id']) && $delta > 0) {
+                    $pLine = \App\Models\PrescriptionLine::find($line['prescription_line_id']);
+                    if ($pLine && $newQty > $pLine->remainingQuantity()) {
+                        $this->addError('cart', "Cannot exceed prescribed quantity ({$pLine->remaining_quantity}) for {$line['brand']}.");
+                        return;
+                    }
+                }
+
                 $this->cart[$index]['quantity'] = $newQty;
                 $this->cart[$index]['subtotal'] = $newQty * $line['unit_price'];
                 break;
@@ -742,10 +812,12 @@ class Sale extends Component
      */
     private function checkClassificationWarnings(): void
     {
-        $hasRx = collect($this->cart)->contains(fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true) || ! empty($l['prescription_required']));
+        $hasRx = collect($this->cart)->contains(
+            fn ($l) => in_array($l['classification'] ?? '', ['rx', 'controlled'], true)
+        );
         if (! $hasRx) {
             $this->warningMessage = null;
-            $this->selectedPrescriptionId = null;
+            // Don't clear selectedPrescriptionId — keep it so user can add more Rx items
         }
     }
 
@@ -880,8 +952,8 @@ class Sale extends Component
             return;
         }
 
-        // Check if Rx or controlled or prescription_required
-        $rxItem = collect($this->cart)->firstWhere(fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true) || ! empty($l['prescription_required']));
+        // Check if Rx or controlled items in cart without a linked prescription
+        $rxItem = collect($this->cart)->firstWhere(fn ($l) => in_array($l['classification'] ?? '', ['rx', 'controlled'], true));
         if ($rxItem && ! $this->selectedPrescriptionId) {
             $this->errorMessage = __('sales.prescription_required_error', ['product' => $rxItem['brand']]);
 
@@ -899,11 +971,12 @@ class Sale extends Component
 
         $items = array_map(function ($line) {
             return [
-                'product_id' => $line['product_id'],
-                'unit_id' => $line['unit_id'],
-                'quantity' => $line['quantity'],
-                'batch_id' => $line['is_fefo_override'] ? $line['batch_id'] : null,
-                'override_reason' => $line['override_reason'],
+                'product_id'           => $line['product_id'],
+                'unit_id'              => $line['unit_id'],
+                'quantity'             => $line['quantity'],
+                'batch_id'             => $line['is_fefo_override'] ? $line['batch_id'] : null,
+                'override_reason'      => $line['override_reason'],
+                'prescription_line_id' => $line['prescription_line_id'] ?? null,
             ];
         }, $this->cart);
 
@@ -924,7 +997,8 @@ class Sale extends Component
                 prescriptionId: $this->selectedPrescriptionId,
                 patientName: null,
                 prescriberName: null,
-                customerId: $this->selectedCustomerId
+                customerId: $this->selectedCustomerId,
+                syncPrescriptionLines: true,
             );
 
             $this->lastCompletedSaleId = $sale->id;
@@ -944,10 +1018,351 @@ class Sale extends Component
 
             session()->flash('status', __('sales.sale_completed_successfully', ['receipt' => $sale->receipt_no]));
 
-            $this->redirect(route('sales.receipt', ['sale' => $sale->id]), navigate: true);
-        } catch (PaymentMismatchException|InsufficientStockException|FefoOverrideException|SellabilityException|\InvalidArgumentException|\RuntimeException $e) {
+            $this->redirect(route('sales.receipt', ['sale' => $sale->id]));
+        } catch (PaymentMismatchException|InsufficientStockException|FefoOverrideException|SellabilityException|\InvalidArgumentException|\RuntimeException|\App\Exceptions\PrescriptionNotDispensableException|\Illuminate\Auth\Access\AuthorizationException|\App\Exceptions\NoOpenShiftException $e) {
             $this->errorMessage = $e->getMessage();
         }
+    }
+
+    // -------------------------------------------------------------------------
+    // Inline prescription creation (Rx drawer)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Open the Rx drawer (inline prescription quick-create).
+     * Preserves cart and payment state entirely.
+     */
+    public function openRxDrawer(): void
+    {
+        $this->rxDrawerOpen         = true;
+        $this->rxPrescriptionDate   = now()->toDateString();
+        $this->rxPrescriberName     = '';
+        $this->rxPrescriberRegNo    = '';
+        $this->rxHospitalName       = '';
+        $this->rxPatientName        = '';
+        $this->rxPatientPhone       = '';
+        $this->rxPatientCustomerId  = null;
+        $this->rxPatientSearch      = '';
+        $this->rxPatientSearchResults = [];
+        $this->rxScan               = null;
+        $this->rxMedicineLines      = [
+            ['product_id' => null, 'product_name' => '', 'dose' => '', 'quantity' => 1, 'search' => '', 'results' => []],
+        ];
+        $this->resetErrorBag();
+    }
+
+    /** Add a blank medicine line to the drawer form. */
+    public function rxAddMedicineLine(): void
+    {
+        $this->rxMedicineLines[] = [
+            'product_id'   => null,
+            'product_name' => '',
+            'dose'         => '',
+            'quantity'     => 1,
+            'search'       => '',
+            'results'      => [],
+        ];
+    }
+
+    /** Remove a medicine line from the drawer form. */
+    public function rxRemoveMedicineLine(int $index): void
+    {
+        if (count($this->rxMedicineLines) > 1) {
+            array_splice($this->rxMedicineLines, $index, 1);
+        }
+    }
+
+    /** Search Rx medicines inside the drawer. */
+    public function rxSearchMedicine(int $index): void
+    {
+        $term = trim($this->rxMedicineLines[$index]['search'] ?? '');
+        if (strlen($term) < 2) {
+            $this->rxMedicineLines[$index]['results'] = [];
+            return;
+        }
+        $results = \App\Models\Product::where('is_active', true)
+            ->whereIn('classification', ['rx', 'controlled'])
+            ->where(fn ($q) => $q->where('brand', 'like', "%{$term}%")
+                                 ->orWhere('generic_name', 'like', "%{$term}%")
+                                 ->orWhere('barcode', $term))
+            ->limit(8)
+            ->get(['id','brand','generic_name','strength','dosage_form'])
+            ->map(fn ($p) => [
+                'id'    => $p->id,
+                'label' => trim($p->brand . ' ' . ($p->strength ?? '') . ' ' . ($p->dosage_form ?? '')),
+            ])
+            ->all();
+        $this->rxMedicineLines[$index]['results'] = $results;
+    }
+
+    /** Select a product from the medicine search results. */
+    public function rxSelectMedicine(int $index, int $productId, string $label): void
+    {
+        $this->rxMedicineLines[$index]['product_id']   = $productId;
+        $this->rxMedicineLines[$index]['product_name'] = $label;
+        $this->rxMedicineLines[$index]['search']       = $label;
+        $this->rxMedicineLines[$index]['results']      = [];
+    }
+
+    /** Open Rx drawer specifically to handle the pending Rx product. */
+    public function dispensePendingRx(): void
+    {
+        $this->warningMessage = null;
+        $this->openRxDrawer();
+
+        // Pre-populate the first medicine line with the pending product
+        if ($this->pendingRxProductId) {
+            $product = \App\Models\Product::find($this->pendingRxProductId);
+            if ($product) {
+                $this->rxMedicineLines = [[
+                    'product_id'   => $product->id,
+                    'product_name' => $product->brand . ($product->strength ? ' ' . $product->strength : ''),
+                    'dose'         => '',
+                    'quantity'     => 1,
+                    'search'       => $product->brand,
+                    'results'      => [],
+                ]];
+            }
+        }
+    }
+
+    /** Dismiss detection without adding the product. */
+    public function dismissRxWarning(): void
+    {
+        $this->pendingRxProductId = null;
+        $this->pendingRxBrand     = '';
+        $this->warningMessage     = null;
+        $this->search             = '';
+        $this->searchResults      = [];
+    }
+
+    /** Close the Rx drawer without saving. */
+    public function closeRxDrawer(): void
+    {
+        $this->rxDrawerOpen       = false;
+        $this->rxScan             = null;
+        $this->rxMedicineLines    = [];
+        $this->pendingRxProductId = null;
+        $this->pendingRxBrand     = '';
+        $this->resetErrorBag();
+    }
+
+    /** Live patient search inside Rx drawer. */
+    public function updatedRxPatientSearch(): void
+    {
+        $term = trim($this->rxPatientSearch);
+        if (strlen($term) < 2) { $this->rxPatientSearchResults = []; return; }
+        $this->rxPatientSearchResults = \App\Models\Customer::query()
+            ->where(fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%"))
+            ->orderBy('name')->limit(6)->get(['id', 'name', 'phone'])->toArray();
+    }
+
+    /** Select a patient from the drawer search. */
+    public function rxSelectPatient(int $id): void
+    {
+        $c = \App\Models\Customer::find($id);
+        if (! $c) return;
+        $this->rxPatientCustomerId    = $c->id;
+        $this->rxPatientName          = $c->name;
+        $this->rxPatientPhone         = (string) $c->phone;
+        $this->rxPatientSearch        = "{$c->name} ({$c->phone})";
+        $this->rxPatientSearchResults = [];
+    }
+
+    /**
+     * Save the quick prescription, then add the pending Rx product to the cart.
+     */
+    public function saveRxAndDispense(): void
+    {
+        $this->validate([
+            'rxPrescriberName'   => ['required', 'string', 'max:200'],
+            'rxPrescriberRegNo'  => ['required', 'string', 'max:100'],
+            'rxPrescriptionDate' => ['required', 'date', 'before_or_equal:today'],
+            'rxHospitalName'     => ['nullable', 'string', 'max:300'],
+            'rxScan'             => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $user = Auth::user();
+        if (! $user || ! $user->hasPermission('prescriptions.register')) {
+            $this->addError('rxPrescriberName', __('prescriptions.unauthorized_to_register'));
+            return;
+        }
+
+        try {
+            $scanPath = null;
+            if ($this->rxScan) {
+                $ext      = $this->rxScan->getClientOriginalExtension();
+                $scanPath = $this->rxScan->storeAs('prescriptions', \Illuminate\Support\Str::uuid().".$ext", 'private');
+            }
+
+            $rx = \App\Models\Prescription::create([
+                'prescription_number'        => \App\Services\DocumentSequence::next('prescription', 'RX'),
+                'prescriber_name'            => trim($this->rxPrescriberName),
+                'prescriber_registration_no' => trim($this->rxPrescriberRegNo),
+                'doctor_name'                => trim($this->rxPrescriberName),
+                'hospital_name'              => trim($this->rxHospitalName) ?: null,
+                'prescription_date'          => $this->rxPrescriptionDate,
+                'customer_id'                => $this->rxPatientCustomerId,
+                'status'                     => \App\Models\Prescription::STATUS_VERIFIED,
+                'scan_path'                  => $scanPath,
+                'created_by'                 => $user->id,
+                'verified_by'                => $user->id,
+                'verified_at'                => now(),
+            ]);
+
+            // Record full status history: registered → verified in one step at POS
+            $rx->statusHistory()->create([
+                'from_status' => null,
+                'to_status'   => \App\Models\Prescription::STATUS_REGISTERED,
+                'user_id'     => $user->id,
+                'role_used'   => \App\Services\ActingRole::for($user)?->value,
+                'notes'       => 'Created from POS Rx drawer',
+            ]);
+            $rx->statusHistory()->create([
+                'from_status' => \App\Models\Prescription::STATUS_REGISTERED,
+                'to_status'   => \App\Models\Prescription::STATUS_VERIFIED,
+                'user_id'     => $user->id,
+                'role_used'   => \App\Services\ActingRole::for($user)?->value,
+                'notes'       => 'Auto-verified at POS by dispensing pharmacist',
+            ]);
+
+            \App\Services\AuditLogger::record('prescription.registered', $rx, [], [
+                'prescription_number' => $rx->prescription_number, 'created_from' => 'pos',
+            ], [], $user);
+
+            $this->selectedPrescriptionId = $rx->id;
+            if ($this->rxPatientCustomerId) {
+                $this->selectedCustomerId = $this->rxPatientCustomerId;
+            }
+
+            // Create prescription lines for all medicines entered in the drawer form.
+            $lineCols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('prescription_lines'));
+            $createdLines = [];
+
+            // If form has medicine lines, use them
+            $validDrawerLines = array_filter($this->rxMedicineLines, fn($l) => ! empty($l['product_id']));
+
+            if (! empty($validDrawerLines)) {
+                foreach ($validDrawerLines as $ml) {
+                    $qty = max(1, (int) ($ml['quantity'] ?? 1));
+                    $created = $rx->lines()->create(array_intersect_key([
+                        'product_id'          => (int) $ml['product_id'],
+                        'dose'                => $ml['dose'] ?: '—',
+                        'quantity_prescribed' => $qty,
+                        'quantity_dispensed'  => 0,
+                        'remaining_quantity'  => $qty,
+                        'refills_allowed'     => 0,
+                        'refills_used'        => 0,
+                    ], $lineCols));
+                    $createdLines[(int) $ml['product_id']] = $created;
+                }
+            } elseif ($this->pendingRxProductId) {
+                // Fallback: create a single line for the detected product
+                $qty = 1;
+                $created = $rx->lines()->create(array_intersect_key([
+                    'product_id'          => $this->pendingRxProductId,
+                    'dose'                => '—',
+                    'quantity_prescribed' => $qty,
+                    'quantity_dispensed'  => 0,
+                    'remaining_quantity'  => $qty,
+                    'refills_allowed'     => 0,
+                    'refills_used'        => 0,
+                ], $lineCols));
+                $createdLines[$this->pendingRxProductId] = $created;
+            }
+
+            // Add all created prescription lines to the cart
+            foreach ($createdLines as $productId => $line) {
+                $this->addRxProductToCart($productId, $line->id, $line->quantity_prescribed);
+            }
+
+            // Clear the pending detection state
+            $this->pendingRxProductId = null;
+            $this->pendingRxBrand     = '';
+            $this->warningMessage     = null;
+
+            $this->closeRxDrawer();
+            session()->flash('status', "Prescription {$rx->prescription_number} registered.");
+
+        } catch (\Throwable $e) {
+            $this->addError('rxPrescriberName', $e->getMessage());
+        }
+    }
+
+    /** Add an Rx product to the cart after prescription authorization is confirmed. */
+    private function addRxProductToCart(int $productId, ?int $prescriptionLineId = null, int $qty = 1): void
+    {
+        $product = \App\Models\Product::with(['units'])->findOrFail($productId);
+        $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
+        if ($eligibleBatches->isEmpty()) {
+            $this->errorMessage = __('sales.no_sellable_stock_for_product', ['brand' => $product->brand]);
+            return;
+        }
+        $earliest = $eligibleBatches->first();
+        try {
+            SellabilityGuard::check($product, $earliest, 1, Auth::user(), 'sell');
+        } catch (SellabilityException $e) {
+            $this->errorMessage = $e->getMessage();
+            return;
+        }
+        $priceRecord = PriceResolver::at($product, null);
+        if (! $priceRecord) {
+            $this->errorMessage = __('sales.no_price_configured', ['product' => $product->brand]);
+            return;
+        }
+        $batchesData = $eligibleBatches->map(fn ($b) => [
+            'id'       => $b->id,
+            'batch_no' => $b->batch_no,
+            'expiry'   => $b->expiry_date?->format('Y-m-d') ?? '-',
+            'stock'    => (int) ($b->quantity_on_hand ?? $b->stocks()->where('status', 'sellable')->sum('quantity')),
+        ])->all();
+
+        // If the same prescription line is already in the cart, increase quantity
+        if ($prescriptionLineId) {
+            foreach ($this->cart as $i => $item) {
+                if (($item['prescription_line_id'] ?? null) === $prescriptionLineId) {
+                    $this->cart[$i]['quantity'] += $qty;
+                    $this->cart[$i]['subtotal']  = $this->cart[$i]['quantity'] * $this->cart[$i]['unit_price'];
+                    $this->recalculatePayments();
+                    return;
+                }
+            }
+        } else {
+            // No prescription line — check for existing cart entry by product only
+            foreach ($this->cart as $i => $item) {
+                if ($item['product_id'] === $product->id && $item['unit_id'] === null && ! $item['is_fefo_override']) {
+                    $this->cart[$i]['quantity'] += $qty;
+                    $this->cart[$i]['subtotal']  = $this->cart[$i]['quantity'] * $this->cart[$i]['unit_price'];
+                    $this->recalculatePayments();
+                    return;
+                }
+            }
+        }
+
+        $this->cart[] = [
+            'temp_id'              => (string) \Illuminate\Support\Str::uuid(),
+            'product_id'           => $product->id,
+            'brand'                => $product->brand,
+            'generic_name'         => $product->generic_name,
+            'classification'       => $product->classification,
+            'prescription_required'=> false,
+            'unit_id'              => null,
+            'unit_name'            => $product->unit ?: 'piece',
+            'available_units'      => [],
+            'quantity'             => max(1, $qty),
+            'unit_price'           => (int) $priceRecord->price,
+            'subtotal'             => max(1, $qty) * (int) $priceRecord->price,
+            'batch_id'             => $earliest->id,
+            'batch_no'             => $earliest->batch_no,
+            'expiry_date'          => $earliest->expiry_date?->format('Y-m-d') ?? '-',
+            'is_fefo_override'     => false,
+            'override_reason'      => null,
+            'available_batches'    => $batchesData,
+            'thumbnail_url'        => ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
+            'rx_linked'            => true,
+            'prescription_line_id' => $prescriptionLineId,
+        ];
+        $this->recalculatePayments();
     }
 
     public function render(): View
@@ -973,11 +1388,16 @@ class Sale extends Component
         rsort($expiryWindows);
 
         $cartRequiresPrescription = collect($this->cart)->contains(
-            fn ($l) => in_array($l['classification'], ['rx', 'controlled'], true) || ! empty($l['prescription_required'])
+            fn ($l) => in_array($l['classification'] ?? '', ['rx', 'controlled'], true)
         );
         $hasPrescriptionTable = \Illuminate\Support\Facades\Schema::hasTable('prescriptions');
         $dispensablePrescriptions = $hasPrescriptionTable
-            ? \App\Models\Prescription::whereIn('status', [\App\Models\Prescription::STATUS_VERIFIED, \App\Models\Prescription::STATUS_PARTIALLY_DISPENSED])
+            ? \App\Models\Prescription::whereIn('status', [
+                    \App\Models\Prescription::STATUS_VERIFIED,
+                    \App\Models\Prescription::STATUS_PARTIALLY_DISPENSED,
+                    \App\Models\Prescription::STATUS_REGISTERED,         // created at POS, awaiting full verification
+                    \App\Models\Prescription::STATUS_PENDING_VERIFICATION,
+                ])
                 ->with(['customer', 'lines.product'])
                 ->latest('id')
                 ->limit(30)
@@ -989,6 +1409,17 @@ class Sale extends Component
         $selectedPrescription = $this->selectedPrescriptionId && $hasPrescriptionTable
             ? \App\Models\Prescription::with(['customer', 'lines.product'])->find((int) $this->selectedPrescriptionId)
             : null;
+
+        // Also compute prescription status for the selected one to pass to view
+        $prescriptionStatusClass = null;
+        if ($selectedPrescription) {
+            $prescriptionStatusClass = match ($selectedPrescription->status) {
+                'verified', 'registered' => 'border-emerald-300 bg-emerald-50/70',
+                'partially_dispensed'    => 'border-blue-300 bg-blue-50/70',
+                'fully_dispensed'        => 'border-slate-300 bg-slate-50',
+                default                  => 'border-amber-300 bg-amber-50/80',
+            };
+        }
 
         return view('livewire.pos.sale', [
             'currentShift' => $currentShift,
@@ -1004,6 +1435,7 @@ class Sale extends Component
             'cartRequiresPrescription' => $cartRequiresPrescription,
             'dispensablePrescriptions' => $dispensablePrescriptions,
             'selectedPrescription' => $selectedPrescription,
+            'prescriptionStatusClass' => $prescriptionStatusClass,
         ]);
     }
 }

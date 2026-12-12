@@ -19,7 +19,7 @@ class ReceiptController extends Controller
         $user = $request->user();
         abort_unless($user && ! $user->isSystemAdmin() && ($user->hasPermission('shifts.open') || $user->hasPermission('shifts.view')), 403);
 
-        $sale->load(['lines.product', 'lines.batch', 'lines.unit', 'payments', 'shift.till', 'user']);
+        $sale->load(['lines.product', 'lines.batch', 'lines.unit', 'payments', 'shift.till', 'user', 'prescription']);
 
         $hasPrintLogTable = \Illuminate\Support\Facades\Schema::hasTable('receipt_print_logs');
 

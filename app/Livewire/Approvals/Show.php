@@ -10,6 +10,7 @@ use App\Models\Expense;
 use App\Models\QuarantineRecord;
 use App\Models\Recall;
 use App\Models\RestoreRequest;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\Staff;
@@ -92,19 +93,75 @@ class Show extends Component
 
     public function render()
     {
-        $request = ApprovalRequest::with(['initiator', 'approver', 'concernedUser'])->findOrFail($this->requestId);
+        $request = ApprovalRequest::with(['initiator', 'approver', 'concernedUser.roles', 'concernedUser.staff'])->findOrFail($this->requestId);
         Gate::authorize('view', $request);
 
         $payload = AuditLogger::mask($request->payload ?? []);
         unset($payload['password']);
 
         return view('livewire.approvals.show', [
-            'r' => $request,
-            'payload' => $payload,
+            'r'              => $request,
+            'payload'        => $payload,
             'contextDetails' => $this->resolveContext($request, $payload),
-            'canDecide' => Gate::allows('decide', $request),
-            'canCancel' => Gate::allows('cancel', $request),
+            'userContext'    => $this->resolveUserContext($request, $payload),
+            'canDecide'      => Gate::allows('decide', $request),
+            'canCancel'      => Gate::allows('cancel', $request),
         ])->layout('layouts.app', ['title' => __('approvals.detail')]);
+    }
+
+    /**
+     * Rich user/account context for user.create, user.roles.update, user.deactivate,
+     * user.reactivate. Returns null for non-user approval types.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function resolveUserContext(ApprovalRequest $request, array $payload): ?array
+    {
+        $userTypes = ['user.create', 'user.roles.update', 'user.deactivate', 'user.reactivate'];
+
+        if (! in_array($request->type, $userTypes, true)) {
+            return null;
+        }
+
+        $user = $request->concernedUser;
+        if (! $user) {
+            return null;
+        }
+
+        // Staff record linked to this user
+        $staff = null;
+        if (Schema::hasTable('staff')) {
+            $staff = Staff::find($payload['staff_id'] ?? null) ?? $user->staff;
+        }
+
+        // Current roles (as displayed labels)
+        $currentRoles = $user->roles->map(fn ($r) => $r->name)->join(', ') ?: '—';
+
+        // Requested / future roles
+        $futureRoleSlugs = $payload['roles'] ?? $payload['new_roles'] ?? [];
+        $futureRoles = collect($futureRoleSlugs)->map(function ($slug) {
+            $role = \App\Models\Role::where('slug', $slug)->first();
+            return $role?->name ?? ucwords(str_replace('_', ' ', $slug));
+        })->join(', ');
+
+        // Old roles for a role-change request
+        $oldRoleSlugs = $payload['old_roles'] ?? [];
+        $oldRoles = collect($oldRoleSlugs)->map(function ($slug) {
+            $role = \App\Models\Role::where('slug', $slug)->first();
+            return $role?->name ?? ucwords(str_replace('_', ' ', $slug));
+        })->join(', ');
+
+        return [
+            'user'         => $user,
+            'staff'        => $staff,
+            'currentRoles' => $currentRoles,
+            'futureRoles'  => $futureRoles ?: null,
+            'oldRoles'     => $oldRoles ?: null,
+            'isCreate'     => $request->type === 'user.create',
+            'isRoleChange' => $request->type === 'user.roles.update',
+            'isDeactivate' => $request->type === 'user.deactivate',
+            'isReactivate' => $request->type === 'user.reactivate',
+        ];
     }
 
     /**

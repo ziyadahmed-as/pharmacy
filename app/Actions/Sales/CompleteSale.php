@@ -132,7 +132,15 @@ class CompleteSale
                     }
 
                     if (! app(LicenceGate::class)->allows($user, 'prescription.dispense')) {
-                        throw new PrescriptionNotDispensableException(__('prescriptions.dispense_refused_licence'));
+                        // Licence gate: only enforce when the setting is configured.
+                        // If no licence categories are configured (empty setting), any
+                        // authorized staff member may dispense without a licence record.
+                        $requiredCategories = array_values(array_filter(
+                            (array) setting('prescriptions.licence_categories_allowed', [])
+                        ));
+                        if ($requiredCategories !== []) {
+                            throw new PrescriptionNotDispensableException(__('prescriptions.dispense_refused_licence'));
+                        }
                     }
 
                     $customerId ??= $prescription->customer_id;
@@ -141,24 +149,36 @@ class CompleteSale
 
                     foreach ($items as $item) {
                         $product = Product::findOrFail($item['product_id']);
-                        $pLine = $prescription->lines->firstWhere('product_id', $product->id);
-                        $needsRx = in_array($product->classification, ['rx', 'controlled'], true) || (bool) $product->prescription_required;
+                        $needsRx = in_array($product->classification, ['rx', 'controlled'], true);
+
+                        // Resolve the prescription line:
+                        // 1. Use the explicit prescription_line_id when provided (multi-medicine support)
+                        // 2. Fall back to matching by product_id for backward compatibility
+                        $pLine = null;
+                        if (! empty($item['prescription_line_id'])) {
+                            $pLine = $prescription->lines->firstWhere('id', (int) $item['prescription_line_id']);
+                        }
+                        if (! $pLine) {
+                            $pLine = $prescription->lines->firstWhere('product_id', $product->id);
+                        }
 
                         if (! $pLine) {
                             if ($needsRx) {
                                 throw new PrescriptionNotDispensableException(__('prescriptions.product_not_in_prescription', ['product' => $product->brand]));
                             }
-
-                            continue;
+                            continue; // OTC item in a mixed cart — allowed
                         }
 
                         $unit = ! empty($item['unit_id']) ? ProductUnit::find($item['unit_id']) : null;
                         $factor = $unit ? $unit->factor : 1;
                         $quantityInBaseUnits = max(1, (int) $item['quantity']) * $factor;
-                        $alreadyPlanned = $prescriptionLineUsage[$pLine->id] ?? 0;
-                        $remaining = $pLine->remainingQuantity();
 
-                        if (($alreadyPlanned + $quantityInBaseUnits) > $remaining && ! ($allowPrescriptionOverride && ! empty($item['override_reason']))) {
+                        // Track usage PER LINE (not per product) to handle multi-line prescriptions correctly
+                        $alreadyPlanned = $prescriptionLineUsage[$pLine->id] ?? 0;
+                        $remaining      = $pLine->remainingQuantity();
+
+                        if (($alreadyPlanned + $quantityInBaseUnits) > $remaining
+                            && ! ($allowPrescriptionOverride && ! empty($item['override_reason']))) {
                             throw new PrescriptionNotDispensableException(__('prescriptions.quantity_exceeds_prescribed', [
                                 'requested' => $alreadyPlanned + $quantityInBaseUnits,
                                 'remaining' => $remaining,
@@ -177,7 +197,7 @@ class CompleteSale
                     $product = Product::findOrFail($item['product_id']);
 
                     // A3: Prescription / Controlled drug restriction
-                    if ((in_array($product->classification, ['rx', 'controlled'], true) || (bool) $product->prescription_required) && $prescriptionId === null) {
+                    if (in_array($product->classification, ['rx', 'controlled'], true) && $prescriptionId === null) {
                         throw new InvalidArgumentException(__('sales.prescription_required_error', ['product' => $product->brand]));
                     }
 
@@ -243,19 +263,27 @@ class CompleteSale
                             $allocatedSubtotal += $allocSubtotal;
                         }
 
-                        $matchedPLine = $prescription?->lines->firstWhere('product_id', $product->id);
+                        // Use explicit prescription_line_id from item when provided
+                        $explicitLineId = ! empty($item['prescription_line_id']) ? (int) $item['prescription_line_id'] : null;
+                        $matchedPLine = null;
+                        if ($explicitLineId && $prescription) {
+                            $matchedPLine = $prescription->lines->firstWhere('id', $explicitLineId);
+                        }
+                        if (! $matchedPLine && $prescription) {
+                            $matchedPLine = $prescription->lines->firstWhere('product_id', $product->id);
+                        }
 
                         $plannedLines[] = [
-                            'product_id' => $product->id,
-                            'unit_id' => $unit?->id,
-                            'batch_id' => $alloc['batch']->id,
-                            'batch' => $alloc['batch'],
+                            'product_id'           => $product->id,
+                            'unit_id'              => $unit?->id,
+                            'batch_id'             => $alloc['batch']->id,
+                            'batch'                => $alloc['batch'],
                             'prescription_line_id' => $matchedPLine?->id,
-                            'quantity' => $allocQty,
-                            'unit_price' => $unitPriceSantim,
-                            'subtotal' => $allocSubtotal,
-                            'is_fefo_override' => $alloc['is_override'],
-                            'override_reason' => $alloc['override_reason'],
+                            'quantity'             => $allocQty,
+                            'unit_price'           => $unitPriceSantim,
+                            'subtotal'             => $allocSubtotal,
+                            'is_fefo_override'     => $alloc['is_override'],
+                            'override_reason'      => $alloc['override_reason'],
                         ];
                     }
                 }
@@ -357,7 +385,14 @@ class CompleteSale
                     );
 
                     if ($prescription && $syncPrescriptionLines) {
-                        $pLine = $prescription->lines->firstWhere('product_id', $lineData['product_id']);
+                        // Prefer explicit prescription_line_id from the item, fall back to product match
+                        $pLine = null;
+                        if (! empty($lineData['prescription_line_id'])) {
+                            $pLine = $prescription->lines->firstWhere('id', (int) $lineData['prescription_line_id']);
+                        }
+                        if (! $pLine) {
+                            $pLine = $prescription->lines->firstWhere('product_id', $lineData['product_id']);
+                        }
                         if ($pLine) {
                             $dispensed = (int) $lineData['quantity'];
                             $pLine->quantity_dispensed = (int) $pLine->quantity_dispensed + $dispensed;
