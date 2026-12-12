@@ -11,6 +11,9 @@ return [
     'leave' => 'የፍቃድ ጥያቄዎች',
     'approvals' => 'ማጽደቂያዎች',
     'users' => 'የተጠቃሚ መለያዎች',
+    'create_user' => 'ተጠቃሚ ፍጠር',
+    'roles_permissions' => 'ሚናዎች እና ፈቃዶች',
+    'account_security' => 'የመለያ ደህንነት',
     'account_recovery' => 'የመለያ ማገገሚያ',
     'audit' => 'የኦዲት መዝገብ',
     'settings' => 'ቅንብሮች',
@@ -52,6 +55,7 @@ return [
         'money' => 'ፋይናንስ (ገንዘብ)',
         'staff' => 'ሠራተኞች',
         'reports' => 'ሪፖርቶች',
+        'user_management' => 'የተጠቃሚ አስተዳደር',
         'settings' => 'ቅንብሮች',
     ],
     'group' => [

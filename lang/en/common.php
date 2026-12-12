@@ -15,6 +15,7 @@ return [
     'filter' => 'Filter',
     'all' => 'All',
     'none' => 'None',
+    'select' => 'Select…',
     'yes' => 'Yes',
     'no' => 'No',
     'actions' => 'Actions',
