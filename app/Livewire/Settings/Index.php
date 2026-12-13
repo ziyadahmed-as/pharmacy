@@ -74,7 +74,7 @@ class Index extends Component
 
         try {
             if ($key === 'profile.logo') {
-                $this->validate(['logo' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
+                $this->validate(['logo' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048']]);
                 $raw = $this->logo->store('settings', 'local');
             }
             $action->execute(Auth::user(), $key, $raw);
@@ -98,7 +98,7 @@ class Index extends Component
 
         try {
             if ($key === 'profile.logo') {
-                $this->validate(['logo' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
+                $this->validate(['logo' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048']]);
                 $raw = $this->logo->store('settings', 'local');
             }
             $action->execute(Auth::user(), $key, $raw, $this->reason ?: null);
@@ -110,6 +110,24 @@ class Index extends Component
             return;
         }
 
+        $this->cancel();
+        session()->flash('status', __('settings.request_sent'));
+    }
+
+    public function removeLogo(SaveSettingDirectly $action): void
+    {
+        Gate::authorize('settings.edit');
+        abort_unless(Auth::user()->hasRole('owner'), 403);
+
+        $action->execute(Auth::user(), 'profile.logo', '');
+        $this->cancel();
+        session()->flash('status', __('settings.logo_removed'));
+    }
+
+    public function requestLogoRemoval(RequestSettingChange $action): void
+    {
+        Gate::authorize('settings.edit');
+        $action->execute(Auth::user(), 'profile.logo', '', $this->reason ?: __('settings.remove_logo'));
         $this->cancel();
         session()->flash('status', __('settings.request_sent'));
     }

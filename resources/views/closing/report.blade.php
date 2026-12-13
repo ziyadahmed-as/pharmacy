@@ -81,7 +81,10 @@
         <div class="card">
             {{-- Header --}}
             <div class="border-b text-center pb-4 mb-4">
-                <h1 style="font-size: 20px; margin: 0; text-transform: uppercase; font-weight: 900;">{{ setting('profile.name', 'PMS Pharmacy') }}</h1>
+                @if ($logoDataUri = pharmacy_logo_data_uri())
+                    <img src="{{ $logoDataUri }}" alt="{{ pharmacy_name() }}" style="max-height: 48px; margin: 0 auto 6px; display: block; object-fit: contain;">
+                @endif
+                <h1 style="font-size: 20px; margin: 0; text-transform: uppercase; font-weight: 900;">{{ pharmacy_name() }}</h1>
                 <p class="font-bold text-teal" style="font-size: 14px; margin: 4px 0 0 0;">{{ __('closing.report_title') }}</p>
                 <p class="font-mono text-slate-500" style="font-size: 12px; margin: 2px 0 0 0;">Date: {{ $closing->date }} · Status: {{ strtoupper($closing->status) }}</p>
             </div>

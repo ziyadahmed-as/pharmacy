@@ -45,8 +45,16 @@ return [
         'money' => 'Enter an amount of zero or more.',
         'payment_methods' => 'Choose from: cash, mobile_money, card, bank_transfer.',
         'locale' => 'Choose a supported language.',
+        'invalid_logo' => 'Upload a valid PNG, JPG, JPEG, or WEBP logo image.',
         'pending_exists' => 'A change for this setting is already waiting for approval.',
     ],
+
+    'logo_active' => 'Current pharmacy logo',
+    'logo_new_preview' => 'New logo preview',
+    'logo_hint' => 'Supported formats: PNG, JPG, JPEG, WEBP (max 2 MB).',
+    'logo_uploading' => 'Uploading preview...',
+    'remove_logo' => 'Remove Logo',
+    'logo_removed' => 'Pharmacy logo removed.',
 
     // Payment methods master (UC-30)
     'payment_method_created' => 'Payment method created successfully.',

@@ -203,6 +203,7 @@
         <a href="{{ request()->fullUrlWithQuery(['format' => '58mm']) }}" class="{{ $format === '58mm' ? 'active' : '' }}">58mm POS</a>
         <a href="{{ request()->fullUrlWithQuery(['format' => 'a4']) }}" class="{{ $format === 'a4' ? 'active' : '' }}">A4</a>
         <button type="button" class="print-btn" onclick="window.print()">{{ __('sales.print_receipt') }}</button>
+        <a href="{{ route('sales.receipt.pdf', $sale) }}">{{ __('sales.download_pdf') }}</a>
         <a href="{{ route('pos.sale') }}">{{ __('sales.return_to_pos') }}</a>
         <a href="{{ route('pos.sale') }}" style="background:#0d9488;color:#fff;border-color:#0d9488;font-weight:bold;">
             + New Sale
@@ -210,12 +211,12 @@
     </div>
 
     <div class="header">
-        @if (setting('profile.logo_path'))
-            <img src="{{ asset('storage/' . ltrim(setting('profile.logo_path'), '/')) }}" alt="{{ setting('profile.name') }}" style="max-height: 44px; margin: 0 auto 4px; display: block; object-fit: contain;">
+        @if ($receiptLogo = (pharmacy_logo_data_uri() ?: pharmacy_logo_url()))
+            <img src="{{ $receiptLogo }}" alt="{{ pharmacy_name() }}" style="max-height: 44px; margin: 0 auto 4px; display: block; object-fit: contain;">
         @else
             <div style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid #000; font-weight: 800; font-size: 13px; margin: 0 auto 4px;">Rx</div>
         @endif
-        <div class="pharmacy-name">{{ setting('profile.name') ?: config('app.name', 'Pharmacy Management System') }}</div>
+        <div class="pharmacy-name">{{ pharmacy_name() }}</div>
         @if (setting('profile.address'))
             <div class="subtitle">{{ setting('profile.address') }}</div>
         @endif
@@ -355,7 +356,7 @@
                 @endif
             </div>
         @endif
-        <div>{{ setting('sales.receipt_footer') ?: __('sales.receipt_footer_default') }}</div>
+        <div>{{ setting('profile.receipt_footer') ?: __('sales.receipt_footer_default') }}</div>
         <div style="margin-top: 4px; font-size: 8px; color: #555;">
             {{ __('sales.fast_accurate_safe') }} • PMS v1.0
         </div>

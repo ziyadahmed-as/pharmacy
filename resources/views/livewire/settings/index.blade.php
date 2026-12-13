@@ -101,10 +101,18 @@
                                     {{ __('settings.not_configured') }}
                                 </span>
                             @elseif (($row['type'] ?? '') === 'image' && $row['current'])
-                                <span class="inline-flex items-center gap-1.5 font-mono text-slate-700 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 text-xs">
-                                    <svg class="h-3.5 w-3.5 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                    <span class="truncate max-w-[200px]">{{ basename($row['current']) }}</span>
-                                </span>
+                                @php $logoPreviewUrl = pharmacy_logo_url(); @endphp
+                                <div class="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                    @if ($logoPreviewUrl)
+                                        <img src="{{ $logoPreviewUrl }}" alt="{{ pharmacy_name() }}" class="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5">
+                                    @else
+                                        <svg class="h-5 w-5 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-semibold text-slate-700">{{ __('settings.logo_active') }}</div>
+                                        <div class="truncate max-w-[180px] font-mono text-[11px] text-slate-500">{{ basename($row['current']) }}</div>
+                                    </div>
+                                </div>
                             @elseif (($row['type'] ?? '') === 'bool')
                                 <span @class([
                                     'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold',
@@ -188,10 +196,42 @@
 
                 <div class="mt-4 space-y-4">
                     @if ($editKey === 'profile.logo')
-                        <div>
-                            <label for="logo" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('settings.logo') }}</label>
-                            <input id="logo" type="file" wire:model="logo" accept="image/*" class="mt-1 block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
-                            @error('logo') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+                        @php $currentLogoUrl = pharmacy_logo_url(); @endphp
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                                @if ($logo && method_exists($logo, 'temporaryUrl') && str_starts_with((string) $logo->getMimeType(), 'image/'))
+                                    <img src="{{ $logo->temporaryUrl() }}" alt="Logo preview" class="h-16 w-16 shrink-0 rounded-xl border border-teal-200 bg-white object-contain p-1 shadow-xs">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-xs font-semibold text-teal-800">{{ __('settings.logo_new_preview') }}</div>
+                                        <div class="truncate text-[11px] text-slate-500">{{ $logo->getClientOriginalName() }}</div>
+                                    </div>
+                                @elseif ($currentLogoUrl)
+                                    <img src="{{ $currentLogoUrl }}" alt="{{ pharmacy_name() }}" class="h-16 w-16 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-1 shadow-xs">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-xs font-semibold text-slate-700">{{ __('settings.logo_active') }}</div>
+                                        <div class="truncate text-[11px] font-mono text-slate-500">{{ basename((string) setting('profile.logo')) }}</div>
+                                    </div>
+                                @else
+                                    <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-xs font-bold text-slate-400">Rx</div>
+                                    <div class="text-xs text-slate-500">{{ __('settings.not_configured') }}</div>
+                                @endif
+                            </div>
+
+                            <div>
+                                <label for="logo" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">{{ __('settings.logo') }}</label>
+                                <input id="logo" type="file" wire:model="logo" accept="image/png,image/jpeg,image/webp" class="mt-1 block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
+                                <p class="mt-1 text-[11px] text-slate-400">{{ __('settings.logo_hint') }}</p>
+                                <div wire:loading wire:target="logo" class="mt-1 text-xs font-medium text-teal-700">{{ __('settings.logo_uploading') }}</div>
+                                @error('logo') <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p> @enderror
+                            </div>
+
+                            @if ($currentLogoUrl)
+                                <div class="pt-1">
+                                    <button type="button" wire:click="{{ $isOwner ? 'removeLogo' : 'requestLogoRemoval' }}" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">
+                                        {{ __('settings.remove_logo') }}
+                                    </button>
+                                </div>
+                            @endif
                         </div>
                     @elseif (($editDefinition['type'] ?? '') === 'bool')
                         <div>

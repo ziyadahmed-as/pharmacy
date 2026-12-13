@@ -1,9 +1,13 @@
 <div>
     <div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-600 text-2xl font-extrabold text-white shadow-lg mb-3">
-            Rx
-        </div>
-        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ setting('profile.name') ?: __('common.app_name') }}</h1>
+        @if ($loginLogoUrl = pharmacy_logo_url())
+            <img src="{{ $loginLogoUrl }}" alt="{{ pharmacy_name() }}" class="mx-auto h-16 w-16 rounded-2xl border border-slate-200 bg-white object-contain p-1 shadow-lg mb-3">
+        @else
+            <div class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-600 text-2xl font-extrabold text-white shadow-lg mb-3">
+                Rx
+            </div>
+        @endif
+        <h1 class="text-3xl font-extrabold tracking-tight text-slate-900">{{ pharmacy_name() }}</h1>
         <p class="mt-2 text-sm text-slate-500 font-medium">{{ __('auth.login_subtitle') }}</p>
     </div>
 

@@ -128,9 +128,12 @@
     </div>
 
     <div class="header">
-        <div class="pharmacy-name">{{ setting('pharmacy.name', 'PMS Pharmacy') }}</div>
-        <div>{{ setting('pharmacy.address', 'Addis Ababa, Ethiopia') }}</div>
-        <div>Tel: {{ setting('pharmacy.phone', '+251 11 000 0000') }}</div>
+        @if ($logoDataUri = pharmacy_logo_data_uri())
+            <img src="{{ $logoDataUri }}" alt="{{ pharmacy_name() }}" style="max-height: 44px; margin: 0 auto 4px; display: block; object-fit: contain;">
+        @endif
+        <div class="pharmacy-name">{{ pharmacy_name() }}</div>
+        <div>{{ setting('profile.address', 'Addis Ababa, Ethiopia') }}</div>
+        <div>Tel: {{ setting('profile.phone', '+251 11 000 0000') }}</div>
         <div class="badge">REFUND / ተመላሽ</div>
     </div>
 

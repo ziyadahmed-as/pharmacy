@@ -272,8 +272,11 @@
             {{-- Dispensing Label Preview --}}
             @if($this->selectedLine())
                 <div class="mt-4 p-4 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-700 space-y-1.5 font-mono">
-                    <div class="font-bold uppercase tracking-wider text-slate-800 text-center pb-1 border-b border-dashed border-slate-300">
-                        {{ setting('profile.name') ?: 'Pharmacy' }} &mdash; {{ __('prescribers.dispensing_label', ['default' => 'Dispensing Label']) }}
+                    <div class="font-bold uppercase tracking-wider text-slate-800 text-center pb-1 border-b border-dashed border-slate-300 flex items-center justify-center gap-2">
+                        @if ($labelLogoUrl = pharmacy_logo_url())
+                            <img src="{{ $labelLogoUrl }}" alt="{{ pharmacy_name() }}" class="h-5 w-5 rounded object-contain">
+                        @endif
+                        <span>{{ pharmacy_name() }} &mdash; {{ __('prescribers.dispensing_label', ['default' => 'Dispensing Label']) }}</span>
                     </div>
                     <div class="flex justify-between">
                         <span><strong>{{ __('prescriptions.fields.patient') }}:</strong> {{ $prescription->customer?->name ?? '—' }}</span>

@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\ReceiptPrintLog;
 use App\Models\Sale;
 use App\Services\AuditLogger;
+use App\Services\ReceiptPdfGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReceiptController extends Controller
 {
@@ -16,12 +19,39 @@ class ReceiptController extends Controller
      */
     public function show(Request $request, Sale $sale): View
     {
+        $isReprint = $this->prepareReceipt($request, $sale);
+
+        return view('sales.receipt', [
+            'sale' => $sale,
+            'isReprint' => $isReprint,
+        ]);
+    }
+
+    /**
+     * Download the PDF version of the receipt with embedded pharmacy branding and logo.
+     */
+    public function pdf(Request $request, Sale $sale): Response
+    {
+        $isReprint = $this->prepareReceipt($request, $sale);
+        $pdf = ReceiptPdfGenerator::render($sale, $isReprint);
+        $safeFilename = preg_replace('/[^A-Za-z0-9._\-]/', '-', (string) $sale->receipt_no) ?: (string) $sale->id;
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="receipt-'.$safeFilename.'.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    private function prepareReceipt(Request $request, Sale $sale): bool
+    {
         $user = $request->user();
         abort_unless($user && ! $user->isSystemAdmin() && ($user->hasPermission('shifts.open') || $user->hasPermission('shifts.view')), 403);
 
-        $sale->load(['lines.product', 'lines.batch', 'lines.unit', 'payments', 'shift.till', 'user', 'prescription']);
+        $sale->load(['lines.product', 'lines.batch', 'lines.unit', 'payments', 'shift.till', 'user', 'prescription', 'customer']);
 
-        $hasPrintLogTable = \Illuminate\Support\Facades\Schema::hasTable('receipt_print_logs');
+        $hasPrintLogTable = Schema::hasTable('receipt_print_logs');
 
         // Check if there are existing print logs or reprint_count > 0
         $existingPrintsCount = $hasPrintLogTable ? $sale->receiptPrintLogs()->count() : 0;
@@ -74,9 +104,6 @@ class ReceiptController extends Controller
             }
         }
 
-        return view('sales.receipt', [
-            'sale' => $sale,
-            'isReprint' => $isReprint,
-        ]);
+        return $isReprint;
     }
 }

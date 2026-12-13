@@ -84,7 +84,10 @@
 
         <div class="card">
             <div class="text-center mb-4">
-                <h1 style="margin: 0 0 4px 0; font-size: 20px;">{{ setting('profile.name', 'Pharmacy Management System') }}</h1>
+                @if ($logoDataUri = pharmacy_logo_data_uri())
+                    <img src="{{ $logoDataUri }}" alt="{{ pharmacy_name() }}" style="max-height: 44px; margin: 0 auto 6px; display: block; object-fit: contain;">
+                @endif
+                <h1 style="margin: 0 0 4px 0; font-size: 20px;">{{ pharmacy_name() }}</h1>
                 <h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #334155;">{{ __('cash_revenue.title') }}</h2>
                 <p style="margin: 4px 0 0 0; color: #64748b; font-size: 12px;">{{ __('cash_revenue.date') }}: {{ $startDate }} @if($startDate !== $endDate) to {{ $endDate }} @endif</p>
             </div>

@@ -8,6 +8,7 @@ use App\Services\SettingsRepository;
 use App\Support\SettingsCatalogue;
 use App\Support\SettingValidator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -29,6 +30,10 @@ class SaveSettingDirectly
         $old = $this->settings->get($key);
 
         $this->settings->put($key, $new, $owner->id);
+
+        if ($key === 'profile.logo' && is_string($old) && $old !== '' && $old !== $new && str_starts_with($old, 'settings/')) {
+            Storage::disk('local')->delete($old);
+        }
 
         AuditLogger::record(
             'settings.value.updated',

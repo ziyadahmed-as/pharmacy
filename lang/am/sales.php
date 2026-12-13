@@ -63,6 +63,7 @@ return [
     'view_print_receipt' => 'ደረሰኝ አትም',
     'receipt' => 'ደረሰኝ',
     'print_receipt' => 'የሙቀት ደረሰኝ አትም',
+    'download_pdf' => 'PDF አውርድ',
     'return_to_pos' => 'ወደ ሽያጭ ማሽን ተመለስ',
     'operational_receipt' => 'የክወና ደረሰኝ',
     'not_a_tax_invoice' => 'የታክስ ደረሰኝ አይደለም',

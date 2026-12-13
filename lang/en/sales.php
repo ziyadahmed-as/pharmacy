@@ -63,6 +63,7 @@ return [
     'view_print_receipt' => 'Print Receipt',
     'receipt' => 'Receipt',
     'print_receipt' => 'Print Thermal Receipt',
+    'download_pdf' => 'Download PDF',
     'return_to_pos' => 'Return to POS',
     'operational_receipt' => 'OPERATIONAL RECEIPT',
     'not_a_tax_invoice' => 'NOT A TAX INVOICE',

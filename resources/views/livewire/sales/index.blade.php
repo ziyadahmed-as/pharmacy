@@ -150,6 +150,9 @@
                                     <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="rounded-lg bg-teal-50 px-2.5 py-1 font-semibold text-teal-700 hover:bg-teal-100 transition">
                                         Open Receipt
                                     </a>
+                                    <a href="{{ route('sales.receipt.pdf', $sale) }}" class="rounded-lg border border-teal-200 bg-white px-2.5 py-1 font-semibold text-teal-700 hover:bg-teal-50 transition">
+                                        PDF
+                                    </a>
                                     <a href="{{ route('sales.show', $sale) }}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50 transition">
                                         {{ __('common.details') }}
                                     </a>

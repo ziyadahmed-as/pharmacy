@@ -2,6 +2,7 @@
 
 use App\Enums\Role;
 use App\Http\Controllers\AuditExportController;
+use App\Http\Controllers\BrandLogoController;
 use App\Http\Controllers\CashRevenueExportController;
 use App\Http\Controllers\ControlledDrugExportController;
 use App\Http\Controllers\DailyClosingReportController;
@@ -72,6 +73,7 @@ use Illuminate\Support\Facades\Storage;
 */
 
 Route::get('/locale/{locale}', LocaleController::class)->name('locale.switch');
+Route::get('/branding/logo', BrandLogoController::class)->name('branding.logo');
 
 Route::middleware(['guest', 'throttle:auth'])->group(function () {
     Route::get('/', fn () => redirect()->route('login'));
@@ -188,6 +190,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/pos', PosUi\Sale::class)->middleware('can:shifts.open')->name('pos.sale');
             Route::get('/sales', SalesUi\Index::class)->middleware('can:shifts.view')->name('sales.index');
             Route::get('/sales/{sale}/receipt', [ReceiptController::class, 'show'])->middleware('can:shifts.view')->name('sales.receipt');
+            Route::get('/sales/{sale}/receipt/pdf', [ReceiptController::class, 'pdf'])->middleware('can:shifts.view')->name('sales.receipt.pdf');
 
             // UC-15: Sale detail & Void request
             Route::get('/sales/{sale}', SalesUi\Show::class)->middleware('can:shifts.view')->name('sales.show');

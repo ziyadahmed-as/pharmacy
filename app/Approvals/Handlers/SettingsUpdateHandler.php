@@ -10,6 +10,7 @@ use App\Services\AuditLogger;
 use App\Services\SettingsRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 class SettingsUpdateHandler implements ApprovalHandler
 {
@@ -32,6 +33,10 @@ class SettingsUpdateHandler implements ApprovalHandler
         $new = $request->payload['new'];
 
         $this->settings->put($key, $new, $approver->id);
+
+        if ($key === 'profile.logo' && is_string($old) && $old !== '' && $old !== $new && str_starts_with($old, 'settings/')) {
+            Storage::disk('local')->delete($old);
+        }
 
         if (Schema::hasTable('setting_histories')) {
             DB::table('setting_histories')->insert([

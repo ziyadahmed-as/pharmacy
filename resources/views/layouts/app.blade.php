@@ -139,12 +139,21 @@
         aria-label="{{ __('nav.main') }}">
 
         {{-- Brand --}}
+        @php
+            $brandName = pharmacy_name();
+            $brandShort = pharmacy_short_name();
+            $brandLogoUrl = pharmacy_logo_url();
+        @endphp
         <div class="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-3.5">
             <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0" :class="sidebarCollapsed && !sidebarOpen ? 'mx-auto' : ''">
-                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-teal-700 text-white font-bold text-sm shadow-sm">Rx</div>
+                @if ($brandLogoUrl)
+                    <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" class="h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shadow-sm">
+                @else
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-teal-700 text-white font-bold text-sm shadow-sm">Rx</div>
+                @endif
                 <div x-show="!sidebarCollapsed || sidebarOpen" x-transition.opacity.duration.150ms class="truncate">
-                    <div class="text-sm font-bold tracking-tight text-slate-900 leading-snug truncate">{{ __('common.app_short') }}</div>
-                    <div class="text-xs text-slate-400 leading-tight">PMS</div>
+                    <div class="text-sm font-bold tracking-tight text-slate-900 leading-snug truncate">{{ $brandShort }}</div>
+                    <div class="text-xs text-slate-400 leading-tight truncate">{{ __('common.app_name') }}</div>
                 </div>
             </a>
             {{-- Collapse icon-only button (desktop/tablet) --}}
@@ -459,9 +468,16 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
                 </button>
-                <div class="hidden lg:block text-sm font-semibold text-slate-900">
-                    {{ setting('profile.name') ?: __('common.app_name') }}
-                </div>
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0">
+                    @if ($brandLogoUrl)
+                        <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" class="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shadow-xs">
+                    @else
+                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-teal-700 text-white font-bold text-xs shadow-xs lg:hidden">Rx</div>
+                    @endif
+                    <span class="truncate text-sm font-semibold text-slate-900 max-w-[180px] sm:max-w-[280px] lg:max-w-none">
+                        {{ $brandName }}
+                    </span>
+                </a>
                 {{-- Global Search Bar trigger --}}
                 @if ($authUser)
                     <livewire:global-search />

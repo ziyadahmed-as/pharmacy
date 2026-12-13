@@ -123,9 +123,14 @@
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 shadow-sm flex items-center justify-between">
             <span>{{ session('status') }}</span>
             @if ($lastCompletedSaleId)
-                <a href="{{ route('sales.receipt', $lastCompletedSaleId) }}" target="_blank" class="underline text-emerald-900 font-bold ml-3">
-                    {{ __('sales.view_print_receipt') }} ({{ $lastCompletedReceiptNo }})
-                </a>
+                <div class="flex items-center gap-3 ml-3">
+                    <a href="{{ route('sales.receipt', $lastCompletedSaleId) }}" target="_blank" class="underline text-emerald-900 font-bold">
+                        {{ __('sales.view_print_receipt') }} ({{ $lastCompletedReceiptNo }})
+                    </a>
+                    <a href="{{ route('sales.receipt.pdf', $lastCompletedSaleId) }}" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition">
+                        {{ __('sales.download_pdf') }}
+                    </a>
+                </div>
             @endif
         </div>
     @endif

@@ -25,8 +25,11 @@
     <div class="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm print:border-none print:p-0 print:shadow-none dark:border-slate-800 dark:bg-slate-900">
         {{-- Header --}}
         <div class="border-b-2 border-slate-900 pb-6 text-center dark:border-slate-100">
+            @if ($logoUrl = pharmacy_logo_url())
+                <img src="{{ $logoUrl }}" alt="{{ pharmacy_name() }}" class="mx-auto mb-2 h-12 w-auto object-contain">
+            @endif
             <h1 class="text-xl font-extrabold uppercase tracking-widest text-slate-900 dark:text-slate-100">
-                {{ setting('profile.name', 'Pharmacy Management System') }}
+                {{ pharmacy_name() }}
             </h1>
             <p class="text-xs text-slate-500 dark:text-slate-400">
                 {{ setting('profile.address', 'Addis Ababa, Ethiopia') }} | {{ __('disposal.licence_no') }}: {{ setting('profile.licence_number', 'PHARM-2026') }}

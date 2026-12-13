@@ -108,7 +108,15 @@ final class SettingValidator
                 return $raw;
 
             case 'image':
-                return (string) $raw;
+                $path = ltrim(trim((string) $raw), '/');
+                if ($path === '') {
+                    return null;
+                }
+                if (str_contains($path, '..') || ! preg_match('/^settings\/[A-Za-z0-9_\-\.]+\.(png|jpg|jpeg|webp)$/i', $path)) {
+                    throw ValidationException::withMessages(['logo' => __('settings.error.invalid_logo')]);
+                }
+
+                return $path;
         }
 
         return $raw;

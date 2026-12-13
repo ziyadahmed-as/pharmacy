@@ -45,8 +45,16 @@ return [
         'money' => 'ዜሮ ወይም ከዚያ በላይ መጠን ያስገቡ።',
         'payment_methods' => 'ከእነዚህ ይምረጡ፦ cash, mobile_money, card, bank_transfer።',
         'locale' => 'የሚደገፍ ቋንቋ ይምረጡ።',
+        'invalid_logo' => 'ትክክለኛ የPNG፣ JPG፣ JPEG ወይም WEBP አርማ ምስል ይጫኑ።',
         'pending_exists' => 'ለዚህ ቅንብር ለውጥ አስቀድሞ ማጽደቅ እየጠበቀ ነው።',
     ],
+
+    'logo_active' => 'የአሁኑ የፋርማሲ አርማ',
+    'logo_new_preview' => 'የአዲሱ አርማ ቅድመ እይታ',
+    'logo_hint' => 'የሚደገፉ ቅርጸቶች፦ PNG, JPG, JPEG, WEBP (ቢበዛ 2 MB)።',
+    'logo_uploading' => 'ቅድመ እይታ በመጫን ላይ...',
+    'remove_logo' => 'አርማ አስወግድ',
+    'logo_removed' => 'የፋርማሲው አርማ ተወግዷል።',
 
     // Payment methods master (UC-30)
     'payment_method_created' => 'የክፍያ ዘዴ በተሳካ ሁኔታ ተፈጥሯል።',
