@@ -38,6 +38,11 @@ class Queue extends Component
         $this->resetPage();
     }
 
+    public function updatingType(): void
+    {
+        $this->resetPage();
+    }
+
     public function render()
     {
         $user = Auth::user();

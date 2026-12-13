@@ -57,6 +57,11 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedSelectAll(bool $value): void
     {
         if ($value && $this->activeTab === 'due') {

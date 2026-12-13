@@ -4,7 +4,9 @@ namespace App\Livewire\Credits;
 
 use App\Enums\Role;
 use App\Models\CreditAccount;
+use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 /**
  * Credit accounts list (PM/Owner only).
@@ -13,6 +15,9 @@ use Livewire\Component;
  */
 class Index extends Component
 {
+    use WithPagination;
+
+    #[Url]
     public string $search = '';
 
     public function mount(): void
@@ -21,6 +26,11 @@ class Index extends Component
             auth()->user()?->hasAnyRole([Role::PharmacyManager, Role::Owner]),
             403
         );
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
     }
 
     public function render()

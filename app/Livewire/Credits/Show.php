@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 /**
  * Single credit account view with statement and collection form.
@@ -18,6 +19,7 @@ use Livewire\Component;
  */
 class Show extends Component
 {
+    use WithPagination;
     #[Locked]
     public int $accountId;
 

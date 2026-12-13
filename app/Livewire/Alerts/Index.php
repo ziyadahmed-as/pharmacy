@@ -103,21 +103,22 @@ class Index extends Component
         // Reorder list items
         $reorderItems = ($this->tab === 'reorder') ? ReorderListQuery::get() : collect();
 
-        // Near-expiry panel batches grouped by window
+        // Near-expiry panel batches grouped by window (capped at 200 rows)
         $nearExpiryBatches = collect();
         if ($this->tab === 'near_expiry') {
             $today = now()->timezone(config('pms.timezone'))->startOfDay();
             $maxDays = 90;
 
             $batches = Batch::query()
-                ->with(['product', 'stocks'])
-                ->whereHas('stocks', fn ($q) => $q->where('quantity', '>', 0))
+                ->with(['product', 'stocks' => fn ($q) => $q->where('status', 'sellable')])
+                ->whereHas('stocks', fn ($q) => $q->where('status', 'sellable')->where('quantity', '>', 0))
                 ->where('expiry_date', '<=', $today->copy()->addDays($maxDays)->format('Y-m-d'))
                 ->orderBy('expiry_date')
+                ->limit(200)   // cap: prevents loading thousands of rows into memory
                 ->get();
 
             $nearExpiryBatches = $batches->map(function ($b) use ($today) {
-                $exp = Carbon::parse($b->expiry_date)->startOfDay();
+                $exp = \Carbon\Carbon::parse($b->expiry_date)->startOfDay();
                 $diff = (int) $today->diffInDays($exp, false);
                 $qty = (int) $b->stocks->where('status', 'sellable')->sum('quantity');
 

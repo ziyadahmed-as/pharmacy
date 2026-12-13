@@ -52,6 +52,16 @@ class Register extends Component
         $this->resetPage();
     }
 
+    public function updatingFromDate(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingToDate(): void
+    {
+        $this->resetPage();
+    }
+
     public function render(): View
     {
         $query = ControlledDrugRegister::with(['product', 'batch', 'user', 'secondPerson', 'sale', 'prescriber'])
