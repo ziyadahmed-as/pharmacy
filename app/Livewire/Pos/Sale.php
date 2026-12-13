@@ -213,6 +213,42 @@ class Sale extends Component
 
         $this->idempotencyKey = (string) Str::uuid();
         $this->selectedPaymentMethod = $this->getActivePaymentMethods()[0] ?? 'cash';
+
+        // Pre-load cart from RegisterAndDispense if arriving from a prescription registration
+        $this->absorbSessionCart();
+    }
+
+    /**
+     * Load the pre-filled cart + prescription from session when the user
+     * arrives at the POS directly from RegisterAndDispense.
+     */
+    private function absorbSessionCart(): void
+    {
+        if (! session()->has('pos_preload_cart')) {
+            return;
+        }
+
+        $cartItems    = session()->pull('pos_preload_cart', []);
+        $prescriptionId = session()->pull('pos_preload_prescription_id');
+        $customerId     = session()->pull('pos_preload_customer_id');
+        $warnings       = session()->pull('pos_preload_warnings', []);
+
+        if (! empty($cartItems)) {
+            $this->cart = $cartItems;
+            $this->recalculatePayments();
+        }
+
+        if ($prescriptionId) {
+            $this->selectedPrescriptionId = $prescriptionId;
+        }
+
+        if ($customerId) {
+            $this->selectedCustomerId = $customerId;
+        }
+
+        if (! empty($warnings)) {
+            $this->warningMessage = implode(' | ', $warnings);
+        }
     }
 
     /**

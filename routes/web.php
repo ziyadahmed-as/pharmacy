@@ -217,6 +217,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/prescriptions/search', Search::class)->middleware('can:prescriptions.view')->name('prescriptions.search');
             Route::get('/prescriptions/export/{format}', PrescriptionExportController::class)->whereIn('format', ['csv', 'pdf'])->middleware(['can:prescriptions.view', 'throttle:exports'])->name('prescriptions.export');
             Route::get('/prescriptions/create', Register::class)->middleware('can:prescriptions.register')->name('prescriptions.create');
+            Route::get('/prescriptions/create/dispense', \App\Livewire\Prescriptions\RegisterAndDispense::class)->middleware('can:prescriptions.register')->name('prescriptions.create.dispense');
             Route::get('/prescriptions/{prescription}/dispense', App\Livewire\Dispense\Show::class)->middleware('can:prescriptions.dispense')->name('prescriptions.dispense');
             Route::get('/prescriptions/{prescription}', App\Livewire\Prescriptions\Show::class)->middleware('can:prescriptions.view')->name('prescriptions.show');
             Route::get('/prescriptions/{prescription}/scan', function (Prescription $prescription) {

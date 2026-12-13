@@ -103,6 +103,22 @@
         </div>
     @endif
 
+    @if (session('pos_warnings'))
+        <div class="rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
+            <div class="flex items-center gap-2 text-sm font-bold text-amber-900 mb-2">
+                <svg class="h-4 w-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                Stock Notices
+            </div>
+            <ul class="list-disc list-inside text-xs text-amber-800 space-y-1">
+                @foreach (session('pos_warnings') as $w)
+                    <li>{{ $w }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     @if (session('status'))
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 shadow-sm flex items-center justify-between">
             <span>{{ session('status') }}</span>
@@ -322,6 +338,28 @@
             </div>
 
             {{-- Cart Items Table --}}
+            {{-- Prescription pre-load notice --}}
+            @if ($selectedPrescriptionId && !empty($cart) && collect($cart)->contains(fn($l) => !empty($l['rx_linked'])))
+                <div class="rounded-2xl border border-teal-200 bg-teal-50 px-5 py-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div class="flex items-center gap-2 flex-1">
+                        <svg class="h-5 w-5 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <div>
+                            <p class="text-xs font-bold text-teal-800">Prescription loaded — all medicines are in the cart.</p>
+                            <p class="text-[10px] text-teal-600">Review quantities, add payment, then click Complete Sale.</p>
+                        </div>
+                    </div>
+                    <button wire:click="setExactCash"
+                            class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 transition shrink-0">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        </svg>
+                        Quick Pay (Exact Cash)
+                    </button>
+                </div>
+            @endif
+
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                     <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -427,6 +465,9 @@
                                             </div>
                                             <div class="text-[11px] text-slate-500 mt-0.5">
                                                 Exp: {{ $line['expiry_date'] }}
+                                                @if (!empty($line['supplier_name']) && $line['supplier_name'] !== '—')
+                                                    · Sup: {{ $line['supplier_name'] }}
+                                                @endif
                                                 @if (count($line['available_batches']) > 1)
                                                     • <button type="button" wire:click="openBatchOverride('{{ $line['temp_id'] }}')" class="text-teal-600 hover:underline font-semibold">{{ __('sales.change_batch') }}</button>
                                                 @endif

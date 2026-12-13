@@ -537,37 +537,78 @@ class Register extends Component
         }
 
         try {
-            $prescription = \App\Services\DocumentSequence::next('prescription', 'RX');
+            // Build lines array for RegisterPrescription action (may be empty for draft / header-only saves)
+            $linesPayload = [];
+            foreach ($this->lines as $line) {
+                if (empty($line['product_id'])) {
+                    continue;
+                }
+                $linesPayload[] = [
+                    'product_id'   => (int) $line['product_id'],
+                    'dose'         => trim((string) ($line['dose'] ?? '')) ?: '—',
+                    'frequency'    => trim((string) ($line['frequency'] ?? '')) ?: null,
+                    'route'        => trim((string) ($line['route'] ?? '')) ?: null,
+                    'duration'     => trim((string) ($line['duration'] ?? '')) ?: null,
+                    'instructions' => trim((string) ($line['instructions'] ?? '')) ?: null,
+                    'quantity'     => max(1, (int) ($line['quantity'] ?? 1)),
+                ];
+            }
 
-            $rx = \App\Models\Prescription::create([
-                'prescription_number'        => $prescription,
-                'prescriber_name'            => trim($this->prescriberName),
-                'prescriber_registration_no' => trim($this->prescriberRegNo),
-                'doctor_name'                => trim($this->prescriberName),
-                'hospital_name'              => trim($this->hospitalName) ?: null,
-                'prescription_date'          => $this->prescriptionDate,
-                'status'                     => \App\Models\Prescription::STATUS_REGISTERED,
-                'scan_path'                  => $scanPath,
-                'created_by'                 => $user->id,
-            ]);
+            // If no lines were entered at all, still allow saving the header
+            // (the pharmacist can add lines later from prescriptions.show)
+            if (empty($linesPayload)) {
+                // Header-only save path (for walk-in prescriptions without immediate dispensing)
+                $rx = \App\Models\Prescription::create([
+                    'prescription_number'        => \App\Services\DocumentSequence::next('prescription', 'RX'),
+                    'prescriber_name'            => trim($this->prescriberName),
+                    'prescriber_registration_no' => trim($this->prescriberRegNo),
+                    'doctor_name'                => trim($this->prescriberName),
+                    'hospital_name'              => trim($this->hospitalName) ?: null,
+                    'prescription_date'          => $this->prescriptionDate,
+                    'status'                     => \App\Models\Prescription::STATUS_REGISTERED,
+                    'scan_path'                  => $scanPath,
+                    'created_by'                 => $user->id,
+                ]);
 
-            // Record initial status history
-            $rx->statusHistory()->create([
-                'from_status' => null,
-                'to_status'   => \App\Models\Prescription::STATUS_REGISTERED,
-                'user_id'     => $user->id,
-                'role_used'   => \App\Services\ActingRole::for($user)?->value,
-                'notes'       => $asDraft
-                    ? 'Prescription saved as draft (header only)'
-                    : 'Prescription registered — awaiting medicine lines and verification',
-            ]);
+                $rx->statusHistory()->create([
+                    'from_status' => null,
+                    'to_status'   => \App\Models\Prescription::STATUS_REGISTERED,
+                    'user_id'     => $user->id,
+                    'role_used'   => \App\Services\ActingRole::for($user)?->value,
+                    'notes'       => $asDraft
+                        ? 'Prescription saved as draft (header only)'
+                        : 'Prescription registered — awaiting medicine lines and verification',
+                ]);
 
-            if (! $asDraft) {
-                $rx->transitionStatus(
-                    \App\Models\Prescription::STATUS_PENDING_VERIFICATION,
-                    $user,
-                    'Awaiting pharmacist verification'
+                if (! $asDraft) {
+                    $rx->transitionStatus(
+                        \App\Models\Prescription::STATUS_PENDING_VERIFICATION,
+                        $user,
+                        'Awaiting pharmacist verification'
+                    );
+                }
+            } else {
+                // Full save with lines via RegisterPrescription action
+                $rx = app(\App\Actions\Prescriptions\RegisterPrescription::class)->execute(
+                    user:             $user,
+                    prescriberName:   trim($this->prescriberName),
+                    prescriberRegNo:  trim($this->prescriberRegNo),
+                    prescriptionDate: $this->prescriptionDate,
+                    patientData:      [
+                        'customer_id' => $this->customerId,
+                        'name'        => $this->patientName,
+                        'phone'       => $this->patientPhone,
+                    ],
+                    lines:            $linesPayload,
+                    scanPath:         $scanPath,
+                    prescriberId:     $this->prescriberId,
+                    saveAsDraft:      $asDraft,
                 );
+
+                // Update hospital_name if the column exists (added in migration 2027_01_03_000001)
+                if (Schema::hasColumn('prescriptions', 'hospital_name') && trim($this->hospitalName) !== '') {
+                    $rx->update(['hospital_name' => trim($this->hospitalName)]);
+                }
             }
 
             \App\Services\AuditLogger::record(
@@ -580,6 +621,7 @@ class Register extends Component
                     'prescriber_reg'      => $this->prescriberRegNo,
                     'hospital'            => $this->hospitalName ?: null,
                     'has_scan'            => $scanPath !== null,
+                    'lines_count'         => count($linesPayload),
                 ],
                 user: $user,
                 description: "Prescription {$rx->prescription_number} registered by {$user->name}"
