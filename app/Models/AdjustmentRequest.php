@@ -41,13 +41,43 @@ class AdjustmentRequest extends Model
 {
     use HasFactory;
 
-    public const REASON_DAMAGE = 'damage';
+    // ── Core reason_type values (stored in DB, used by StockMovement) ────────
+    public const REASON_DAMAGE            = 'damage';
+    public const REASON_LOSS              = 'loss';
+    public const REASON_EXPIRY_WRITE_OFF  = 'expiry_write_off';
+    public const REASON_FOUND_STOCK       = 'found_stock';
 
-    public const REASON_LOSS = 'loss';
+    // ── UI-level sub-reason codes (stored in sub_reason column) ──────────────
+    // These map to one of the four core reason_type values above.
+    public const SUB_DAMAGE              = 'damage';              // → REASON_DAMAGE (deduct)
+    public const SUB_BROKEN_CONTAMINATED = 'broken_contaminated'; // → REASON_DAMAGE (deduct)
+    public const SUB_EXPIRED             = 'expired';             // → REASON_EXPIRY_WRITE_OFF (deduct)
+    public const SUB_LOST_MISSING        = 'lost_missing';        // → REASON_LOSS (deduct)
+    public const SUB_COUNT_CORRECTION    = 'count_correction';    // → REASON_LOSS (deduct) | REASON_FOUND_STOCK (add)
+    public const SUB_RETURNED_UNSELLABLE = 'returned_unsellable'; // → REASON_DAMAGE (deduct)
+    public const SUB_OTHER               = 'other';               // → REASON_LOSS | REASON_DAMAGE (deduct)
+    public const SUB_FOUND_STOCK         = 'found_stock';         // → REASON_FOUND_STOCK (add)
 
-    public const REASON_EXPIRY_WRITE_OFF = 'expiry_write_off';
+    /**
+     * Map a UI sub_reason code to the appropriate core reason_type for the given
+     * signed direction (positive = adding stock, negative = removing).
+     */
+    public static function subReasonToType(string $subReason, bool $isAddition): string
+    {
+        return match ($subReason) {
+            self::SUB_EXPIRED             => self::REASON_EXPIRY_WRITE_OFF,
+            self::SUB_LOST_MISSING        => self::REASON_LOSS,
+            self::SUB_COUNT_CORRECTION    => $isAddition ? self::REASON_FOUND_STOCK : self::REASON_LOSS,
+            self::SUB_FOUND_STOCK         => self::REASON_FOUND_STOCK,
+            default                       => self::REASON_DAMAGE,  // damage, broken_contaminated, returned_unsellable, other
+        };
+    }
 
-    public const REASON_FOUND_STOCK = 'found_stock';
+    /** All sub-reasons that increase inventory (add stock). */
+    public static function additionSubReasons(): array
+    {
+        return [self::SUB_COUNT_CORRECTION, self::SUB_FOUND_STOCK];
+    }
 
     public const STATUS_PENDING_APPROVAL = 'pending_approval';
 
@@ -60,6 +90,9 @@ class AdjustmentRequest extends Model
     protected $fillable = [
         'batch_id',
         'reason_type',
+        'sub_reason',
+        'reference_number',
+        'photo_path',
         'quantity',
         'written_reason',
         'status',
@@ -124,6 +157,32 @@ class AdjustmentRequest extends Model
     public function isExpired(): bool
     {
         return $this->status === self::STATUS_EXPIRED;
+    }
+
+    /**
+     * Human-readable label for the sub_reason (falls back to reason_type label).
+     */
+    public function subReasonLabel(): string
+    {
+        return match ($this->sub_reason ?? '') {
+            self::SUB_DAMAGE              => 'Damaged Products',
+            self::SUB_EXPIRED             => 'Expired Products',
+            self::SUB_BROKEN_CONTAMINATED => 'Broken / Contaminated',
+            self::SUB_LOST_MISSING        => 'Lost / Missing Stock',
+            self::SUB_COUNT_CORRECTION    => 'Stock Count Correction',
+            self::SUB_RETURNED_UNSELLABLE => 'Returned / Unsellable',
+            self::SUB_OTHER               => 'Other Authorized Adjustment',
+            self::SUB_FOUND_STOCK         => 'Found Stock',
+            default                       => ucfirst(str_replace('_', ' ', $this->reason_type)),
+        };
+    }
+
+    /**
+     * Whether this adjustment removes stock (negative direction).
+     */
+    public function isDeduction(): bool
+    {
+        return $this->quantity < 0;
     }
 
     /**

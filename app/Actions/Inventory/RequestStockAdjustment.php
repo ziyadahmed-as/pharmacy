@@ -33,6 +33,9 @@ class RequestStockAdjustment
      * @param  array{
      *     batch_id: int,
      *     reason_type: string,
+     *     sub_reason?: string|null,
+     *     reference_number?: string|null,
+     *     photo_path?: string|null,
      *     quantity: int,
      *     written_reason: string,
      *     second_person_id?: int|null
@@ -68,6 +71,10 @@ class RequestStockAdjustment
                 'reason_type' => __('catalogue.invalid_adjustment_reason_type'),
             ]);
         }
+
+        $subReason       = trim((string) ($data['sub_reason'] ?? '')) ?: null;
+        $referenceNumber = trim((string) ($data['reference_number'] ?? '')) ?: null;
+        $photoPath       = $data['photo_path'] ?? null;
 
         $writtenReason = trim((string) ($data['written_reason'] ?? ''));
         if ($writtenReason === '') {
@@ -125,21 +132,24 @@ class RequestStockAdjustment
             }
         }
 
-        return DB::transaction(function () use ($user, $batch, $reasonType, $signedQuantity, $writtenReason, $secondPersonId) {
+        return DB::transaction(function () use ($user, $batch, $reasonType, $subReason, $referenceNumber, $photoPath, $signedQuantity, $writtenReason, $secondPersonId) {
             if (DailyClosing::isLockedForDate(business_date())) {
                 throw new \RuntimeException(__('closing.day_is_locked_error'));
             }
 
             // 1. Create Adjustment Request record
             $adj = AdjustmentRequest::create([
-                'batch_id' => $batch->id,
-                'reason_type' => $reasonType,
-                'quantity' => $signedQuantity,
-                'written_reason' => $writtenReason,
-                'status' => AdjustmentRequest::STATUS_PENDING_APPROVAL,
-                'requested_by' => $user->id,
-                'second_person_id' => $secondPersonId,
-                'recount_done' => false,
+                'batch_id'           => $batch->id,
+                'reason_type'        => $reasonType,
+                'sub_reason'         => $subReason,
+                'reference_number'   => $referenceNumber,
+                'photo_path'         => $photoPath,
+                'quantity'           => $signedQuantity,
+                'written_reason'     => $writtenReason,
+                'status'             => AdjustmentRequest::STATUS_PENDING_APPROVAL,
+                'requested_by'       => $user->id,
+                'second_person_id'   => $secondPersonId,
+                'recount_done'       => false,
             ]);
 
             // 2. Register approval request in UC-34 engine
