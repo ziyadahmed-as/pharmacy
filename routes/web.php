@@ -93,10 +93,10 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/notifications', Notifications::class)->name('notifications');
             Route::get('/security', Security::class)->name('security');
 
-            // UC-39: staff records and licences
+            // UC-39: staff records and licences (new staff are registered during user account creation)
             Route::middleware('can:viewAny,App\Models\Staff')->group(function () {
                 Route::get('/staff', StaffUi\Index::class)->name('staff.index');
-                Route::get('/staff/create', StaffUi\Edit::class)->middleware('can:staff.manage')->name('staff.create');
+                Route::get('/staff/create', fn () => redirect()->route('users.create'))->middleware('can:staff.manage')->name('staff.create');
                 Route::get('/staff/{staff}', StaffUi\Show::class)->name('staff.show');
                 Route::get('/staff/{staff}/edit', StaffUi\Edit::class)->middleware('can:staff.manage')->name('staff.edit');
                 Route::get('/staff/{staff}/photo', StaffPhotoController::class)->name('staff.photo');

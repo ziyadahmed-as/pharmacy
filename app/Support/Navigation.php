@@ -93,7 +93,6 @@ final class Navigation
             ['key' => 'user_management', 'label' => 'nav.job.user_management', 'items' => [
                 // ── Staff records ──────────────────────────────────────────
                 ['label' => 'nav.staff',           'route' => 'staff.index',       'any' => ['staff.manage', 'staff.view.own']],
-                ['label' => 'nav.staff_create',    'route' => 'staff.create',      'any' => ['staff.manage']],
                 ['label' => 'nav.roster',          'route' => 'roster.index',      'any' => ['staff.manage', 'staff.view.own']],
                 // ── User accounts ─────────────────────────────────────────
                 ['label' => 'nav.users',           'route' => 'users.index',       'any' => ['users.view']],

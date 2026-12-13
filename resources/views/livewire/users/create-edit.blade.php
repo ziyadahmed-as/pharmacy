@@ -270,20 +270,20 @@
                 {{ __('users.section.employment') }}
             </h2>
 
-            {{-- Link-or-create toggle (create mode only) --}}
-            @if (! $userId)
+            {{-- Link-or-create toggle (create mode only, when unlinked staff records exist) --}}
+            @if (! $userId && $availableStaff->isNotEmpty())
             <div class="flex flex-col gap-3 sm:flex-row">
-                <label class="flex items-center gap-2.5 cursor-pointer rounded-xl border px-4 py-3 text-sm font-medium transition
-                              {{ ! $createNewStaff ? 'border-teal-500 bg-teal-50/50 text-teal-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-                    <input type="radio" wire:model.live="createNewStaff" value="0"
-                           class="h-4 w-4 border-slate-300 text-teal-600 focus:ring-teal-500">
-                    {{ __('users.link_existing_staff') }}
-                </label>
                 <label class="flex items-center gap-2.5 cursor-pointer rounded-xl border px-4 py-3 text-sm font-medium transition
                               {{ $createNewStaff ? 'border-teal-500 bg-teal-50/50 text-teal-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50' }}">
                     <input type="radio" wire:model.live="createNewStaff" value="1"
                            class="h-4 w-4 border-slate-300 text-teal-600 focus:ring-teal-500">
                     {{ __('users.create_new_staff') }}
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer rounded-xl border px-4 py-3 text-sm font-medium transition
+                              {{ ! $createNewStaff ? 'border-teal-500 bg-teal-50/50 text-teal-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50' }}">
+                    <input type="radio" wire:model.live="createNewStaff" value="0"
+                           class="h-4 w-4 border-slate-300 text-teal-600 focus:ring-teal-500">
+                    {{ __('users.link_existing_staff') }}
                 </label>
             </div>
             @endif
@@ -378,10 +378,11 @@
                         <select id="f-empType" wire:model="employmentType"
                                 class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
                                        focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                            <option value="full_time">{{ __('staff.employment_type.full_time') }}</option>
-                            <option value="part_time">{{ __('staff.employment_type.part_time') }}</option>
-                            <option value="contract">{{ __('staff.employment_type.contract') }}</option>
-                            <option value="intern">{{ __('staff.employment_type.intern') }}</option>
+                            <option value="full_time">{{ __('staff.employment_types.full_time') }}</option>
+                            <option value="part_time">{{ __('staff.employment_types.part_time') }}</option>
+                            <option value="contract">{{ __('staff.employment_types.contract') }}</option>
+                            <option value="casual">{{ __('staff.employment_types.casual') }}</option>
+                            <option value="intern">{{ __('staff.employment_types.intern') }}</option>
                         </select>
                         @error('employmentType')
                             <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
@@ -398,6 +399,19 @@
                             <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
                         @enderror
                     </div>
+                </div>
+
+                {{-- National ID / Passport (create mode) --}}
+                <div>
+                    <label for="f-staffIdNum" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                        {{ __('staff.id_number') }}
+                    </label>
+                    <input id="f-staffIdNum" type="text" wire:model="staffIdNumber" autocomplete="off"
+                           class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
+                                  focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition sm:max-w-sm">
+                    @error('staffIdNumber')
+                        <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 {{-- Hire date / Status --}}
@@ -475,137 +489,179 @@
 
             @if (! $userId)
 
-            {{-- Education level --}}
-            <div>
-                <label for="f-eduLevel" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    {{ __('users.edu_level') }}
-                </label>
-                <select id="f-eduLevel" wire:model="eduLevel"
-                        class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                               focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                    <option value="">— {{ __('users.edu_level_none') }} —</option>
-                    <option value="bachelor">{{ __('users.edu_level.bachelor') }}</option>
-                    <option value="master">{{ __('users.edu_level.master') }}</option>
-                    <option value="phd">{{ __('users.edu_level.phd') }}</option>
-                    <option value="diploma">{{ __('users.edu_level.diploma') }}</option>
-                    <option value="certificate">{{ __('users.edu_level.certificate') }}</option>
-                    <option value="other">{{ __('users.edu_level.other') }}</option>
-                </select>
-                @error('eduLevel')
-                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                @enderror
-            </div>
+            <div class="space-y-5">
+                @foreach ($educations as $idx => $edu)
+                    <div wire:key="edu-row-{{ $idx }}" class="rounded-xl border border-slate-200 bg-slate-50/60 p-5 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-200/70 pb-2.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                {{ __('users.section.education') }} #{{ $idx + 1 }}
+                            </span>
+                            @if (count($educations) > 1)
+                                <button type="button" wire:click="removeEducation({{ $idx }})"
+                                        class="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline">
+                                    {{ __('users.remove_education_row') }}
+                                </button>
+                            @endif
+                        </div>
 
-            {{-- Qualification title --}}
-            <div>
-                <label for="f-eduTitle" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    {{ __('users.edu_qualification_title') }}
-                    @if ($eduLevel) <span class="text-rose-500">*</span> @endif
-                </label>
-                <input id="f-eduTitle" type="text" wire:model="eduQualificationTitle"
-                       placeholder="{{ __('users.edu_qualification_title_placeholder') }}"
-                       class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                              focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                @error('eduQualificationTitle')
-                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                @enderror
-            </div>
+                        {{-- Education level --}}
+                        <div>
+                            <label for="f-eduLevel-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                {{ __('users.edu_level') }}
+                            </label>
+                            <select id="f-eduLevel-{{ $idx }}" wire:model="educations.{{ $idx }}.education_level"
+                                    class="w-full rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm
+                                           focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                                <option value="">— {{ __('users.edu_level_none') }} —</option>
+                                <option value="bachelor">{{ __('users.edu_levels.bachelor') }}</option>
+                                <option value="master">{{ __('users.edu_levels.master') }}</option>
+                                <option value="phd">{{ __('users.edu_levels.phd') }}</option>
+                                <option value="diploma">{{ __('users.edu_levels.diploma') }}</option>
+                                <option value="certificate">{{ __('users.edu_levels.certificate') }}</option>
+                                <option value="other">{{ __('users.edu_levels.other') }}</option>
+                            </select>
+                            @error("educations.{$idx}.education_level")
+                                <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-            {{-- Field of study / Graduation year --}}
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="f-eduField" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                        {{ __('users.edu_field_of_study') }}
-                    </label>
-                    <input id="f-eduField" type="text" wire:model="eduFieldOfStudy"
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                                  focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                    @error('eduFieldOfStudy')
-                        <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="f-eduYear" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                        {{ __('users.edu_graduation_year') }}
-                    </label>
-                    <input id="f-eduYear" type="number" wire:model="eduGraduationYear"
-                           min="1950" max="{{ date('Y') }}" placeholder="{{ date('Y') }}"
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                                  focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                    @error('eduGraduationYear')
-                        <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
+                        {{-- Qualification title --}}
+                        <div>
+                            <label for="f-eduTitle-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                {{ __('users.edu_qualification_title') }}
+                                @if (! empty($edu['education_level']) || ! empty($edu['files'])) <span class="text-rose-500">*</span> @endif
+                            </label>
+                            <input id="f-eduTitle-{{ $idx }}" type="text" wire:model="educations.{{ $idx }}.qualification_title"
+                                   placeholder="{{ __('users.edu_qualification_title_placeholder') }}"
+                                   class="w-full rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm
+                                          focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                            @error("educations.{$idx}.qualification_title")
+                                <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-            {{-- Institution name --}}
-            <div>
-                <label for="f-eduInst" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    {{ __('users.edu_institution_name') }}
-                    @if ($eduLevel) <span class="text-rose-500">*</span> @endif
-                </label>
-                <input id="f-eduInst" type="text" wire:model="eduInstitutionName"
-                       class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                              focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                @error('eduInstitutionName')
-                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                @enderror
-            </div>
+                        {{-- Field of study / Graduation year --}}
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="f-eduField-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                    {{ __('users.edu_field_of_study') }}
+                                </label>
+                                <input id="f-eduField-{{ $idx }}" type="text" wire:model="educations.{{ $idx }}.field_of_study"
+                                       class="w-full rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm
+                                              focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                                @error("educations.{$idx}.field_of_study")
+                                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label for="f-eduYear-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                    {{ __('users.edu_graduation_year') }}
+                                </label>
+                                <input id="f-eduYear-{{ $idx }}" type="number" wire:model="educations.{{ $idx }}.graduation_year"
+                                       min="1950" max="{{ date('Y') }}" placeholder="{{ date('Y') }}"
+                                       class="w-full rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm
+                                              focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                                @error("educations.{$idx}.graduation_year")
+                                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
 
-            {{-- Country / Certificate reference --}}
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label for="f-eduCountry" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                        {{ __('users.edu_institution_country') }}
-                    </label>
-                    <input id="f-eduCountry" type="text" wire:model="eduInstitutionCountry"
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                                  focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                    @error('eduInstitutionCountry')
-                        <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                    @enderror
-                </div>
-                <div>
-                    <label for="f-eduRef" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                        {{ __('users.edu_certificate_reference') }}
-                    </label>
-                    <input id="f-eduRef" type="text" wire:model="eduCertificateReference"
-                           class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                                  focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                    @error('eduCertificateReference')
-                        <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                    @enderror
-                </div>
-            </div>
+                        {{-- Institution name --}}
+                        <div>
+                            <label for="f-eduInst-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                {{ __('users.edu_institution_name') }}
+                                @if (! empty($edu['education_level']) || ! empty($edu['files'])) <span class="text-rose-500">*</span> @endif
+                            </label>
+                            <input id="f-eduInst-{{ $idx }}" type="text" wire:model="educations.{{ $idx }}.institution_name"
+                                   class="w-full rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm
+                                          focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                            @error("educations.{$idx}.institution_name")
+                                <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-            {{-- Document upload --}}
-            <div>
-                <label for="f-eduFile" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    {{ __('users.edu_document') }}
-                </label>
-                <input id="f-eduFile" type="file" wire:model="eduFile"
-                       accept=".pdf,.png,.jpg,.jpeg"
-                       class="block w-full text-xs text-slate-500
-                              file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0
-                              file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700
-                              hover:file:bg-teal-100 transition">
-                <p class="mt-1 text-xs text-slate-400">{{ __('users.edu_document_help') }}</p>
-                @error('eduFile')
-                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                @enderror
-            </div>
+                        {{-- Country / Certificate reference --}}
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="f-eduCountry-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                    {{ __('users.edu_institution_country') }}
+                                </label>
+                                <input id="f-eduCountry-{{ $idx }}" type="text" wire:model="educations.{{ $idx }}.institution_country"
+                                       class="w-full rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm
+                                              focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                                @error("educations.{$idx}.institution_country")
+                                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label for="f-eduRef-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                    {{ __('users.edu_certificate_reference') }}
+                                </label>
+                                <input id="f-eduRef-{{ $idx }}" type="text" wire:model="educations.{{ $idx }}.certificate_reference"
+                                       class="w-full rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm
+                                              focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                                @error("educations.{$idx}.certificate_reference")
+                                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
 
-            {{-- Notes --}}
-            <div>
-                <label for="f-eduNotes" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                    {{ __('common.notes') }}
-                </label>
-                <textarea id="f-eduNotes" wire:model="eduNotes" rows="2"
-                          class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                                 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition"></textarea>
-                @error('eduNotes')
-                    <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                @enderror
+                        {{-- Upload ALL Educational Documents (multiple files supported) --}}
+                        <div>
+                            <label for="f-eduFile-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                {{ __('users.edu_documents') }}
+                            </label>
+                            <input id="f-eduFile-{{ $idx }}" type="file" wire:model="educations.{{ $idx }}.files"
+                                   multiple accept=".pdf,.png,.jpg,.jpeg"
+                                   class="block w-full text-xs text-slate-500
+                                          file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0
+                                          file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700
+                                          hover:file:bg-teal-100 transition">
+                            <p class="mt-1 text-xs text-slate-400">{{ __('users.edu_document_help') }}</p>
+                            @if (! empty($edu['files']))
+                                <ul class="mt-2 space-y-1">
+                                    @foreach ($edu['files'] as $fIdx => $f)
+                                        <li class="flex items-center justify-between rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs text-slate-700">
+                                            <span class="truncate font-medium">{{ $f->getClientOriginalName() }}</span>
+                                            <button type="button" wire:click="removeEducationFile({{ $idx }}, {{ $fIdx }})"
+                                                    class="ml-3 shrink-0 text-rose-600 hover:text-rose-700 font-semibold">
+                                                {{ __('common.remove') }}
+                                            </button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            @error("educations.{$idx}.files")
+                                <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                            @enderror
+                            @error("educations.{$idx}.files.*")
+                                <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        {{-- Notes --}}
+                        <div>
+                            <label for="f-eduNotes-{{ $idx }}" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                                {{ __('common.notes') }}
+                            </label>
+                            <textarea id="f-eduNotes-{{ $idx }}" wire:model="educations.{{ $idx }}.notes" rows="2"
+                                      class="w-full rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm
+                                             focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition"></textarea>
+                            @error("educations.{$idx}.notes")
+                                <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                @endforeach
+
+                <button type="button" wire:click="addEducation"
+                        class="inline-flex items-center gap-2 rounded-xl border border-teal-300 bg-teal-50 px-4 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100 transition">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    {{ __('users.add_education_row') }}
+                </button>
             </div>
 
             @endif {{-- end create-mode only --}}
@@ -663,9 +719,9 @@
                         class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
                                focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
                     <option value="">— {{ __('users.lic_type_none') }} —</option>
-                    <option value="pharmacist_licence">{{ __('users.lic_type.pharmacist_licence') }}</option>
-                    <option value="pharmacy_technician_licence">{{ __('users.lic_type.pharmacy_technician_licence') }}</option>
-                    <option value="other">{{ __('users.lic_type.other') }}</option>
+                    <option value="pharmacist_licence">{{ __('users.lic_types.pharmacist_licence') }}</option>
+                    <option value="pharmacy_technician_licence">{{ __('users.lic_types.pharmacy_technician_licence') }}</option>
+                    <option value="other">{{ __('users.lic_types.other') }}</option>
                 </select>
                 @error('licType')
                     <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
@@ -954,7 +1010,7 @@
                                focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition sm:max-w-xs">
                     <option value="">{{ __('users.locale_default') }}</option>
                     <option value="en">English</option>
-                    <option value="sw">Kiswahili</option>
+                    <option value="am">አማርኛ (Amharic)</option>
                 </select>
                 @error('locale')
                     <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>

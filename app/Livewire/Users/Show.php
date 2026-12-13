@@ -59,8 +59,8 @@ class Show extends Component
     public string $eduForm_certificateReference = '';
     public string $eduForm_notes               = '';
 
-    /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
-    public $eduForm_file = null;
+    /** @var array<int, \Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
+    public array $eduForm_files = [];
 
     // -------------------------------------------------------------------------
     // Lifecycle
@@ -102,7 +102,7 @@ class Show extends Component
                 'eduForm_level', 'eduForm_qualificationTitle', 'eduForm_fieldOfStudy',
                 'eduForm_institutionName', 'eduForm_institutionCountry',
                 'eduForm_graduationYear', 'eduForm_certificateReference',
-                'eduForm_notes', 'eduForm_file',
+                'eduForm_notes', 'eduForm_files',
             ]);
         }
     }
@@ -116,7 +116,7 @@ class Show extends Component
             'eduForm_level', 'eduForm_qualificationTitle', 'eduForm_fieldOfStudy',
             'eduForm_institutionName', 'eduForm_institutionCountry',
             'eduForm_graduationYear', 'eduForm_certificateReference',
-            'eduForm_notes', 'eduForm_file',
+            'eduForm_notes', 'eduForm_files',
         ]);
     }
 
@@ -131,13 +131,15 @@ class Show extends Component
             'eduForm_graduationYear'     => ['nullable', 'integer', 'min:1950', 'max:'.(int) date('Y')],
             'eduForm_certificateReference' => ['nullable', 'string', 'max:100'],
             'eduForm_notes'              => ['nullable', 'string', 'max:1000'],
-            'eduForm_file'               => ['nullable', 'file', 'max:5120', 'mimes:pdf,png,jpg,jpeg'],
+            'eduForm_files'              => ['nullable', 'array'],
+            'eduForm_files.*'            => ['file', 'max:5120', 'mimes:pdf,png,jpg,jpeg'],
         ]);
 
         $actor  = Auth::user();
         $target = User::findOrFail($this->userId);
+        $files  = array_values(array_filter($this->eduForm_files));
 
-        $data = [
+        $baseData = [
             'education_level'       => $this->eduForm_level,
             'qualification_title'   => $this->eduForm_qualificationTitle,
             'field_of_study'        => $this->eduForm_fieldOfStudy        ?: null,
@@ -146,15 +148,33 @@ class Show extends Component
             'graduation_year'       => $this->eduForm_graduationYear       ?: null,
             'certificate_reference' => $this->eduForm_certificateReference ?: null,
             'notes'                 => $this->eduForm_notes               ?: null,
-            'file'                  => $this->eduForm_file,
         ];
 
         try {
             if ($this->eduEditId) {
                 $edu = UserEducation::where('user_id', $this->userId)->findOrFail($this->eduEditId);
+                $data = $baseData + ['file' => $files[0] ?? null];
                 $action->update($actor, $edu, $data);
+
+                foreach (array_slice($files, 1) as $extraIdx => $extraFile) {
+                    $extraData = $baseData;
+                    $extraData['qualification_title'] = \Illuminate\Support\Str::limit($this->eduForm_qualificationTitle.' (Document '.($extraIdx + 2).')', 200, '');
+                    $extraData['file'] = $extraFile;
+                    $action->add($actor, $target, $extraData);
+                }
             } else {
-                $action->add($actor, $target, $data);
+                if ($files === []) {
+                    $action->add($actor, $target, $baseData);
+                } else {
+                    foreach ($files as $idx => $file) {
+                        $rowData = $baseData;
+                        if ($idx > 0) {
+                            $rowData['qualification_title'] = \Illuminate\Support\Str::limit($this->eduForm_qualificationTitle.' (Document '.($idx + 1).')', 200, '');
+                        }
+                        $rowData['file'] = $file;
+                        $action->add($actor, $target, $rowData);
+                    }
+                }
             }
         } catch (ValidationException $e) {
             foreach ($e->errors() as $field => $messages) {

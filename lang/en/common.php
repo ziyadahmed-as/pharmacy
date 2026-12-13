@@ -28,6 +28,7 @@ return [
     'to_date' => 'To Date',
     'reason' => 'Reason',
     'note' => 'Note',
+    'notes' => 'Notes',
     'comment' => 'Comment',
     'details' => 'Details',
     'no_results' => 'Nothing found.',

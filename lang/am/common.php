@@ -27,6 +27,7 @@ return [
     'to_date' => 'እስከ ቀን',
     'reason' => 'ምክንያት',
     'note' => 'ማስታወሻ',
+    'notes' => 'ማስታወሻዎች',
     'comment' => 'አስተያየት',
     'details' => 'ዝርዝር',
     'no_results' => 'ምንም አልተገኘም።',

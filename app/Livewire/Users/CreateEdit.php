@@ -67,35 +67,28 @@ class CreateEdit extends Component
     public $profilePhoto = null;
 
     // -------------------------------------------------------------------------
-    // Employment
+    // Employment (Staff registered during account creation by default)
     // -------------------------------------------------------------------------
 
     public ?int   $staffId        = null;
-    public bool   $createNewStaff = false;
+    public bool   $createNewStaff = true;
+    public bool   $staffNameCustomized = false;
     public string $staffName      = '';
     public string $staffTitle     = '';
     public string $staffDepartment = '';
     public string $employeeNumber = '';
+    public string $staffIdNumber  = '';
     public string $employmentType = 'full_time';
     public string $staffPhone     = '';
     public string $staffHireDate  = '';
     public string $staffStatus    = 'active';
 
     // -------------------------------------------------------------------------
-    // Education (one record captured on create)
+    // Education (multiple qualifications & all educational documents on create)
     // -------------------------------------------------------------------------
 
-    public string $eduLevel                = '';
-    public string $eduQualificationTitle   = '';
-    public string $eduFieldOfStudy         = '';
-    public string $eduInstitutionName      = '';
-    public string $eduInstitutionCountry   = '';
-    public string $eduGraduationYear       = '';
-    public string $eduCertificateReference = '';
-
-    /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
-    public $eduFile  = null;
-    public string $eduNotes = '';
+    /** @var array<int, array<string, mixed>> */
+    public array $educations = [];
 
     // -------------------------------------------------------------------------
     // Professional licence (one record captured on create)
@@ -167,6 +160,7 @@ class CreateEdit extends Component
             $this->selectedRoles = $user->roles->pluck('slug')->toArray();
 
             // Employment – link to existing staff record
+            $this->createNewStaff = false;
             if ($user->staff) {
                 $staff                   = $user->staff;
                 $this->staffId           = $staff->id;
@@ -180,15 +174,89 @@ class CreateEdit extends Component
                 $this->staffStatus       = $staff->status         ?? 'active';
             }
         } else {
-            // Create-mode defaults
+            // Create-mode defaults: register Staff record during account creation
             $this->mustChangePassword = true;
             $this->accountStatus      = 'active';
+            $this->createNewStaff     = true;
+            $this->educations         = [$this->blankEducationRow()];
         }
     }
 
     // -------------------------------------------------------------------------
-    // Watchers
+    // Watchers & Education Rows
     // -------------------------------------------------------------------------
+
+    public function updatedFirstName(): void { $this->syncStaffNameFromPersonal(); }
+
+    public function updatedMiddleName(): void { $this->syncStaffNameFromPersonal(); }
+
+    public function updatedLastName(): void { $this->syncStaffNameFromPersonal(); }
+
+    public function updatedPhone(): void
+    {
+        if ($this->createNewStaff && trim($this->staffPhone) === '') {
+            $this->staffPhone = $this->phone;
+        }
+    }
+
+    public function updatedStaffName(): void
+    {
+        $this->staffNameCustomized = trim($this->staffName) !== '';
+    }
+
+    public function addEducation(): void
+    {
+        $this->educations[] = $this->blankEducationRow();
+    }
+
+    public function removeEducation(int $index): void
+    {
+        if (count($this->educations) <= 1) {
+            $this->educations = [$this->blankEducationRow()];
+
+            return;
+        }
+        unset($this->educations[$index]);
+        $this->educations = array_values($this->educations);
+    }
+
+    public function removeEducationFile(int $index, int $fileIndex): void
+    {
+        if (! isset($this->educations[$index]['files'][$fileIndex])) {
+            return;
+        }
+        unset($this->educations[$index]['files'][$fileIndex]);
+        $this->educations[$index]['files'] = array_values($this->educations[$index]['files']);
+    }
+
+    /** @return array<string, mixed> */
+    private function blankEducationRow(): array
+    {
+        return [
+            'education_level' => '',
+            'qualification_title' => '',
+            'field_of_study' => '',
+            'institution_name' => '',
+            'institution_country' => '',
+            'graduation_year' => '',
+            'certificate_reference' => '',
+            'notes' => '',
+            'files' => [],
+        ];
+    }
+
+    private function syncStaffNameFromPersonal(): void
+    {
+        if ($this->userId !== null || ! $this->createNewStaff || $this->staffNameCustomized) {
+            return;
+        }
+
+        $this->staffName = trim(implode(' ', array_filter([
+            $this->firstName,
+            $this->middleName,
+            $this->lastName,
+        ])));
+    }
 
     public function updatedGeneratePassword(): void
     {
@@ -245,12 +313,30 @@ class CreateEdit extends Component
             'selectedRoles'   => ['required', 'array', 'min:1'],
             'selectedRoles.*' => ['in:owner,pharmacy_manager,pharmacy_staff'],
 
-            // Education (optional on create; not re-captured on edit)
-            'eduLevel'              => ['nullable', 'in:bachelor,master,phd,diploma,certificate,other'],
-            'eduQualificationTitle' => ['required_with:eduLevel', 'nullable', 'string', 'max:200'],
-            'eduInstitutionName'    => ['required_with:eduLevel', 'nullable', 'string', 'max:300'],
-            'eduGraduationYear'     => ['nullable', 'integer', 'min:1950', 'max:'.(int) date('Y')],
-            'eduFile'               => ['nullable', 'file', 'max:5120', 'mimes:pdf,png,jpg,jpeg'],
+            // Staff registration fields when registering new staff on create
+            'staffId'        => ['nullable', 'integer', 'exists:staff,id'],
+            'staffName'      => ['nullable', 'string', 'max:150'],
+            'staffTitle'     => ['nullable', 'string', 'max:100'],
+            'staffDepartment' => ['nullable', 'string', 'max:100'],
+            'employeeNumber' => ['nullable', 'string', 'max:50'],
+            'staffIdNumber'  => ['nullable', 'string', 'max:60'],
+            'employmentType' => ['nullable', 'in:full_time,part_time,contract,casual,intern'],
+            'staffPhone'     => ['nullable', 'string', 'max:40'],
+            'staffHireDate'  => ['nullable', 'date'],
+            'staffStatus'    => ['required', 'in:active,on_leave'],
+
+            // Multiple educational qualifications & all supporting documents on create
+            'educations'                          => ['array'],
+            'educations.*.education_level'        => ['nullable', 'in:bachelor,master,phd,diploma,certificate,other'],
+            'educations.*.qualification_title'    => ['nullable', 'string', 'max:200'],
+            'educations.*.field_of_study'         => ['nullable', 'string', 'max:200'],
+            'educations.*.institution_name'       => ['nullable', 'string', 'max:300'],
+            'educations.*.institution_country'    => ['nullable', 'string', 'max:100'],
+            'educations.*.graduation_year'        => ['nullable', 'integer', 'min:1950', 'max:'.(int) date('Y')],
+            'educations.*.certificate_reference'  => ['nullable', 'string', 'max:100'],
+            'educations.*.notes'                  => ['nullable', 'string', 'max:1000'],
+            'educations.*.files'                  => ['nullable', 'array'],
+            'educations.*.files.*'                => ['file', 'max:5120', 'mimes:pdf,png,jpg,jpeg'],
 
             // Professional licence (optional on create; not re-captured on edit)
             'licType'       => ['nullable', 'in:pharmacist_licence,pharmacy_technician_licence,other'],
@@ -267,19 +353,20 @@ class CreateEdit extends Component
 
         // Education + licence not re-validated in edit mode
         if (! $isCreate) {
-            foreach (['eduLevel', 'eduQualificationTitle', 'eduInstitutionName',
-                      'eduGraduationYear', 'eduFile', 'licType', 'licNumber',
-                      'licIssuingBody', 'licExpiresAt', 'licFile'] as $field) {
+            foreach ([
+                'educations', 'educations.*.education_level', 'educations.*.qualification_title',
+                'educations.*.field_of_study', 'educations.*.institution_name',
+                'educations.*.institution_country', 'educations.*.graduation_year',
+                'educations.*.certificate_reference', 'educations.*.notes',
+                'educations.*.files', 'educations.*.files.*',
+                'licType', 'licNumber', 'licIssuingBody', 'licExpiresAt', 'licFile',
+            ] as $field) {
                 unset($rules[$field]);
             }
         }
 
         return $rules;
     }
-
-    // -------------------------------------------------------------------------
-    // Save
-    // -------------------------------------------------------------------------
 
     public function save(): mixed
     {
@@ -288,10 +375,45 @@ class CreateEdit extends Component
         $this->validate($this->validationRules());
 
         if ($this->userId === null) {
+            $this->validatePopulatedEducations();
+
             return $this->saveCreate();
         }
 
         return $this->saveEdit();
+    }
+
+    private function validatePopulatedEducations(): void
+    {
+        $errors = [];
+
+        foreach ($this->educations as $idx => $row) {
+            $hasFiles = ! empty($row['files']) && count($row['files']) > 0;
+            $hasAny = $hasFiles
+                || trim((string) ($row['education_level'] ?? '')) !== ''
+                || trim((string) ($row['qualification_title'] ?? '')) !== ''
+                || trim((string) ($row['institution_name'] ?? '')) !== ''
+                || trim((string) ($row['field_of_study'] ?? '')) !== ''
+                || trim((string) ($row['certificate_reference'] ?? '')) !== '';
+
+            if (! $hasAny) {
+                continue;
+            }
+
+            if (trim((string) ($row['education_level'] ?? '')) === '') {
+                $errors["educations.{$idx}.education_level"] = __('validation.required', ['attribute' => __('users.edu_level')]);
+            }
+            if (trim((string) ($row['qualification_title'] ?? '')) === '') {
+                $errors["educations.{$idx}.qualification_title"] = __('validation.required', ['attribute' => __('users.edu_qualification_title')]);
+            }
+            if (trim((string) ($row['institution_name'] ?? '')) === '') {
+                $errors["educations.{$idx}.institution_name"] = __('validation.required', ['attribute' => __('users.edu_institution_name')]);
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     // ---- Create mode --------------------------------------------------------
@@ -346,39 +468,58 @@ class CreateEdit extends Component
                 $user->forceFill(['profile_photo_path' => $path])->save();
             }
 
-            // 5. Staff record
-            $this->handleStaffLink($user);
+            // 5. Staff record (registered during Create Account or linked)
+            $this->handleStaffLink($user, $fullName);
 
-            // 6. Education record (optional on create)
-            if ($this->eduLevel && $this->eduQualificationTitle && $this->eduInstitutionName) {
-                $eduData = [
-                    'user_id'              => $user->id,
-                    'education_level'      => $this->eduLevel,
-                    'qualification_title'  => $this->eduQualificationTitle,
-                    'field_of_study'       => $this->eduFieldOfStudy       ?: null,
-                    'institution_name'     => $this->eduInstitutionName,
-                    'institution_country'  => $this->eduInstitutionCountry  ?: null,
-                    'graduation_year'      => $this->eduGraduationYear      ?: null,
-                    'certificate_reference' => $this->eduCertificateReference ?: null,
-                    'notes'                => $this->eduNotes ?: null,
-                    'verification_status'  => UserEducation::STATUS_PENDING,
-                    'uploaded_by'          => Auth::id(),
+            // 6. Education records + all uploaded educational documents (optional on create)
+            foreach ($this->educations as $row) {
+                $level = trim((string) ($row['education_level'] ?? ''));
+                $title = trim((string) ($row['qualification_title'] ?? ''));
+                $institution = trim((string) ($row['institution_name'] ?? ''));
+
+                if ($level === '' || $title === '' || $institution === '') {
+                    continue;
+                }
+
+                $files = array_values(array_filter($row['files'] ?? []));
+                $baseData = [
+                    'user_id'               => $user->id,
+                    'education_level'       => $level,
+                    'qualification_title'   => $title,
+                    'field_of_study'        => trim((string) ($row['field_of_study'] ?? '')) ?: null,
+                    'institution_name'      => $institution,
+                    'institution_country'   => trim((string) ($row['institution_country'] ?? '')) ?: null,
+                    'graduation_year'       => ! empty($row['graduation_year']) ? (int) $row['graduation_year'] : null,
+                    'certificate_reference' => trim((string) ($row['certificate_reference'] ?? '')) ?: null,
+                    'notes'                 => trim((string) ($row['notes'] ?? '')) ?: null,
+                    'verification_status'   => UserEducation::STATUS_PENDING,
+                    'uploaded_by'           => Auth::id(),
                 ];
 
-                if ($this->eduFile) {
-                    $ext  = $this->eduFile->getClientOriginalExtension();
-                    $path = $this->eduFile->storeAs(
+                if ($files === []) {
+                    UserEducation::create($baseData);
+                    continue;
+                }
+
+                foreach ($files as $fIdx => $file) {
+                    $ext = $file->getClientOriginalExtension();
+                    $path = $file->storeAs(
                         "user-education/{$user->id}",
                         uniqid('edu_', true).'.'.$ext,
                         'private',
                     );
-                    $eduData['file_path'] = $path;
-                    $eduData['file_name'] = $this->eduFile->getClientOriginalName();
-                    $eduData['file_size'] = $this->eduFile->getSize();
-                    $eduData['mime_type'] = $this->eduFile->getMimeType();
-                }
 
-                UserEducation::create($eduData);
+                    $rowPayload = $baseData;
+                    if ($fIdx > 0) {
+                        $rowPayload['qualification_title'] = Str::limit($title.' (Document '.($fIdx + 1).')', 200, '');
+                    }
+                    $rowPayload['file_path'] = $path;
+                    $rowPayload['file_name'] = $file->getClientOriginalName();
+                    $rowPayload['file_size'] = $file->getSize();
+                    $rowPayload['mime_type'] = $file->getMimeType();
+
+                    UserEducation::create($rowPayload);
+                }
             }
 
             // 7. Licence record (requires a linked staff row)
@@ -513,9 +654,9 @@ class CreateEdit extends Component
     // Staff helpers (shared)
     // -------------------------------------------------------------------------
 
-    private function handleStaffLink(User $user): void
+    private function handleStaffLink(User $user, string $fullName): void
     {
-        if ($this->staffId) {
+        if (! $this->createNewStaff && $this->staffId) {
             $staff = Staff::findOrFail($this->staffId);
             if ($staff->user_id === null) {
                 $staff->forceFill(['user_id' => $user->id])->save();
@@ -524,18 +665,32 @@ class CreateEdit extends Component
             return;
         }
 
-        if ($this->createNewStaff && $this->staffName !== '') {
-            Staff::create([
-                'name'            => $this->staffName,
-                'title'           => $this->staffTitle       ?: null,
-                'department'      => $this->staffDepartment  ?: null,
-                'employee_number' => $this->employeeNumber   ?: null,
-                'employment_type' => $this->employmentType   ?: null,
-                'phone'           => $this->staffPhone       ?: null,
-                'hire_date'       => $this->staffHireDate    ?: null,
-                'status'          => $this->staffStatus,
-                'user_id'         => $user->id,
+        if ($this->createNewStaff) {
+            $resolvedName = trim($this->staffName) !== '' ? trim($this->staffName) : $fullName;
+            $created = Staff::create([
+                'name'                    => $resolvedName,
+                'title'                   => $this->staffTitle ?: null,
+                'department'              => $this->staffDepartment ?: null,
+                'employee_number'         => $this->employeeNumber ?: null,
+                'id_number'               => $this->staffIdNumber ?: null,
+                'employment_type'         => $this->employmentType ?: null,
+                'phone'                   => ($this->staffPhone ?: $this->phone) ?: null,
+                'address'                 => $this->address ?: null,
+                'emergency_contact_name'  => $this->emergencyContactName ?: null,
+                'emergency_contact_phone' => $this->emergencyContactPhone ?: null,
+                'hire_date'               => $this->staffHireDate ?: null,
+                'status'                  => $this->staffStatus ?: Staff::ACTIVE,
+                'user_id'                 => $user->id,
             ]);
+
+            AuditLogger::record(
+                'staff.staff.created',
+                $created,
+                [],
+                ['name' => $created->name, 'status' => $created->status, 'user_id' => $user->id],
+                ['source' => 'user_create'],
+                Auth::user(),
+            );
         }
     }
 

@@ -322,8 +322,6 @@ flowchart TD
 | **Staff & Licences** | `Staff\Index`, `Staff\Show` | `SaveStaff`, `SaveLicence`, `UploadStaffDocument` | `staff`, `staff_licences`, `staff_documents` | `staff.licence.*`, `staff.document.*` |
 | **Backup & Restore** | `Backup\Dashboard` | `BackupService::createBackup()`, `RequestRestore` | `backup_runs`, `restore_requests`, `approval_requests` | AES-256-CBC archive + `backup.restore.requested` |
 
----
-
 ### 9. UI/UX, Product Master & Stock Updates
 
 - **TailAdmin Design System & Night Mode**: Unified `.card`, `.btn-*`, `.badge-*`, Title Case table headers and form labels, collapsible desktop sidebar, and persistent Dark/Night Mode toggle (`resources/views/layouts/app.blade.php` + `resources/views/components/ui/*`).

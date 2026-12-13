@@ -48,18 +48,19 @@ return [
     'notes'                 => 'Admin Notes',
 
     // ── Staff / employment fields ─────────────────────────────────────────────
-    'link_existing_staff'   => 'Link to an existing staff record',
-    'create_new_staff'      => 'Create a new staff record',
+    'link_existing_staff'   => 'Link to an existing unlinked staff record',
+    'create_new_staff'      => 'Register new staff record',
     'no_staff_link'         => 'No staff record (account only)',
     'staff_link_help'       => 'Linking a staff record connects this account to employment, licence, and schedule information.',
-    'new_staff_note'        => 'A new staff record will be created and linked when you save.',
+    'new_staff_note'        => 'Staff registration is completed together with account creation.',
+    'link_staff_record'     => 'Link or register staff record',
 
     // ── Education fields ──────────────────────────────────────────────────────
-    'education_intro'                  => 'Record the highest educational qualification. Additional qualifications can be added after account creation.',
+    'education_intro'                  => 'Record educational qualifications and upload all supporting certificates or transcripts. Additional items can also be managed later on the profile page.',
     'education_edit_note'              => 'To add or update qualifications, go to the Education tab on the user\'s profile page.',
     'edu_level'                        => 'Education Level',
     'edu_level_none'                   => 'Select level',
-    'edu_level' => [
+    'edu_levels' => [
         'bachelor'    => "Bachelor's Degree (BSc / BA)",
         'master'      => "Master's Degree (MSc / MA)",
         'phd'         => 'Doctorate (PhD)',
@@ -74,8 +75,11 @@ return [
     'edu_institution_country'          => 'Country',
     'edu_graduation_year'              => 'Year of Graduation',
     'edu_certificate_reference'        => 'Certificate Reference Number',
-    'edu_document'                     => 'Upload Degree Certificate',
-    'edu_document_help'                => 'Upload a scanned copy of your certificate (PDF, JPG or PNG · Max 5 MB).',
+    'edu_document'                     => 'Educational Document',
+    'edu_documents'                    => 'Upload Educational Documents',
+    'edu_document_help'                => 'Upload one or multiple scanned copies (degree, diploma, transcript, certificate — PDF, JPG or PNG · Max 5 MB each).',
+    'add_education_row'                => 'Add Another Qualification',
+    'remove_education_row'             => 'Remove',
 
     // ── Professional licence fields ───────────────────────────────────────────
     'licence_number_warning'           => 'Enter the licence number exactly as it appears on the official document. Never invent or auto-generate a licence number.',
@@ -83,7 +87,7 @@ return [
     'manage_licences_link'             => 'Manage Licences on Profile',
     'lic_type'                         => 'Licence Type',
     'lic_type_none'                    => 'Select type',
-    'lic_type' => [
+    'lic_types' => [
         'pharmacist_licence'           => 'Pharmacist Licence',
         'pharmacy_technician_licence'  => 'Pharmacy Technician Licence',
         'other'                        => 'Other Professional Licence',
@@ -103,9 +107,6 @@ return [
     'select_roles'           => 'Role selection',
     'roles_pm_restriction'   => 'You can only assign the Pharmacy Staff role. Owner and Manager assignments require Owner authorization.',
     'roles_pm_cannot_assign' => 'Not available with your current permissions.',
-    'phone' => 'Phone Number',
-    'profile_photo' => 'Profile Photo',
-    'photo_help' => 'JPG, PNG or WebP · Max 2 MB',
     'section' => [
         'personal' => 'Personal Information',
         'employment' => 'Employment Information',
@@ -214,10 +215,9 @@ return [
     'section_roles' => 'Role Assignment',
     'section_staff' => 'Staff Record',
     'section_additional' => 'Additional Information',
-    'generate_password' => 'Generate a secure password automatically',
-    'link_existing_staff' => 'Link to existing staff record',
-    'create_new_staff' => 'Create a new staff record',
-    'no_documents' => 'No documents uploaded yet.',
+    'generate_password_field' => 'Generate a secure password automatically',
+    'link_existing_staff_label' => 'Link to existing staff record',
+    'create_new_staff_label' => 'Create a new staff record',
     'documents_section' => 'Documents & Attachments',
     'upload_document' => 'Upload Document',
     'doc_type' => 'Document Type',
@@ -238,7 +238,8 @@ return [
         'photo' => 'Photo',
         'other' => 'Other Document',
     ],
-    'doc_status' => [
+    'doc_status' => 'Document Status',
+    'doc_statuses' => [
         'pending' => 'Pending Review',
         'verified' => 'Verified',
         'rejected' => 'Rejected',
@@ -275,6 +276,7 @@ return [
         'last_admin' => 'Cannot suspend the last active system administrator.',
         'system_user' => 'The system user account cannot be modified.',
         'self_delete' => 'You cannot delete your own account.',
+        'role_assignment_forbidden' => 'You are not authorized to assign the selected role(s).',
     ],
     'notify' => [
         'password_reset' => 'Password reset for :user by :admin.',
