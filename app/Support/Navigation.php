@@ -80,14 +80,9 @@ final class Navigation
                 ['label' => 'nav.stock_adjustments', 'route' => 'inventory.adjustments.index', 'any' => ['stock.adjust.request']],
                 ['label' => 'nav.disposals', 'route' => 'inventory.disposals.index', 'any' => ['stock.dispose']],
             ]],
-            // Job Group 3: Customers and Prescriptions
-            ['key' => 'customers_prescriptions', 'label' => 'nav.job.customers_prescriptions', 'items' => [
-                ['label' => 'nav.customers', 'route' => 'customers.index', 'any' => ['customers.view']],
-                ['label' => 'nav.credits', 'route' => 'credits.index', 'any' => ['customers.manage']],
+            // Job Group 3: Prescriptions
+            ['key' => 'customers_prescriptions', 'label' => 'nav.prescriptions', 'items' => [
                 ['label' => 'nav.prescriptions', 'route' => 'prescriptions.index', 'any' => ['prescriptions.view']],
-                ['label' => 'nav.prescriptions_search', 'route' => 'prescriptions.search', 'any' => ['prescriptions.view']],
-                ['label' => 'nav.prescribers', 'route' => 'prescribers.index', 'any' => ['prescriptions.view']],
-                ['label' => 'nav.controlled_drug_register', 'route' => 'controlled-drugs.register', 'any' => ['controlled_drugs.view']],
             ]],
             // Job Group 4: Money (Finance & Accounts — Owner & Manager only)
             ['key' => 'money', 'label' => 'nav.job.money', 'items' => [

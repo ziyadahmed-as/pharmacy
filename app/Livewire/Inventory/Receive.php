@@ -198,14 +198,10 @@ class Receive extends Component
             $priceSantim     = null;
             if ($sellingPriceStr !== '' && $canSetPrice) {
                 $priceSantim = (int) round((float) $sellingPriceStr * 100);
-                $reason      = trim((string) ($line['selling_price_reason'] ?? ''));
                 $effective   = trim((string) ($line['selling_price_effective'] ?? ''));
 
                 if ($priceSantim <= 0) {
                     $this->addError("lines.{$index}.selling_price", __('catalogue.price_must_be_positive'));
-                }
-                if ($reason === '') {
-                    $this->addError("lines.{$index}.selling_price_reason", __('catalogue.price_reason_required'));
                 }
                 if (empty($line['product_id'])) {
                     $this->addError("lines.{$index}.product_id", __('catalogue.select_product'));

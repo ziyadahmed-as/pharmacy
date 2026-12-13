@@ -340,22 +340,6 @@
                                    class="{{ $inpSm }}">
                             @error("lines.{$index}.selling_price_effective") <span class="{{ $err }}">{{ $message }}</span> @enderror
                         </div>
-
-                        {{-- Reason for price change (required when a price is entered) --}}
-                        <div class="sm:col-span-2">
-                            <label class="{{ $lbl }}">
-                                {{ __('catalogue.price_change_reason') }}
-                                <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="text"
-                                   wire:model="lines.{{ $index }}.selling_price_reason"
-                                   placeholder="{{ __('catalogue.price_change_reason_placeholder') }}"
-                                   class="{{ $inpSm }}">
-                            @error("lines.{$index}.selling_price_reason") <span class="{{ $err }}">{{ $message }}</span> @enderror
-                            <p class="mt-1 text-[10px] text-slate-400">
-                                {{ __('catalogue.pricing_only_ow_pm') }}
-                            </p>
-                        </div>
                     </div>
                     @endif
 
