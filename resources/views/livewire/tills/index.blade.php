@@ -41,7 +41,7 @@
                     type="text"
                     id="newTillName"
                     wire:model="newTillName"
-                    placeholder="e.g. Till 4 - Dispensary West"
+                    placeholder="e.g. Shift 4 - Dispensary West"
                     class="mt-1 block w-full rounded-xl border border-slate-300 py-2 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition"
                     required
                 />

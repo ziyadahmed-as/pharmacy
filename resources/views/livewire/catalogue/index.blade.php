@@ -16,11 +16,8 @@
                         <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                         {{ __('catalogue.import_title') }}
                     </x-ui.button>
+                    {{-- Add Product button intentionally removed: staff may view products but not add them --}}
                 @endif
-                <x-ui.button :href="route('catalogue.create')" variant="primary">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    {{ __('catalogue.add_product') }}
-                </x-ui.button>
             </div>
         @endif
     </div>
@@ -316,9 +313,7 @@
                                         {{ __('common.view') }}
                                     </x-ui.button>
                                     @if ($canManage || $canEditBasic)
-                                        <x-ui.button :href="route('catalogue.edit', $p)" variant="edit" size="sm">
-                                            {{ __('common.edit') }}
-                                        </x-ui.button>
+                                        {{-- Edit button intentionally removed: staff may view products but not edit them --}}
                                     @endif
                                     @if ($canManage)
                                         @if ($p->is_active)

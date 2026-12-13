@@ -89,8 +89,8 @@ final class Navigation
                 ['label' => 'nav.cash_revenue', 'route' => 'finance.cash-revenue', 'any' => ['finance.expense.view']],
                 ['label' => 'nav.expenses', 'route' => 'finance.expenses.index', 'any' => ['finance.expense.view']],
             ]],
-            // Job Group 5: People Management (Staff + User accounts unified)
-            ['key' => 'people', 'label' => 'nav.job.people', 'items' => [
+            // Job Group 5: User Management (Staff + User accounts unified)
+            ['key' => 'user_management', 'label' => 'nav.job.user_management', 'items' => [
                 // ── Staff records ──────────────────────────────────────────
                 ['label' => 'nav.staff',           'route' => 'staff.index',       'any' => ['staff.manage', 'staff.view.own']],
                 ['label' => 'nav.staff_create',    'route' => 'staff.create',      'any' => ['staff.manage']],
