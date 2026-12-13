@@ -110,4 +110,28 @@ class BackupRun extends Model
 
         return $bytes.' B';
     }
+
+    /**
+     * Whether the backup file exists on disk and can be downloaded.
+     */
+    public function fileExists(): bool
+    {
+        try {
+            return \Illuminate\Support\Facades\Storage::disk($this->disk)->exists($this->filename);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Duration of the backup run in seconds, or null if not completed.
+     */
+    public function durationSeconds(): ?int
+    {
+        if ($this->completed_at && $this->started_at) {
+            return (int) $this->started_at->diffInSeconds($this->completed_at);
+        }
+
+        return null;
+    }
 }

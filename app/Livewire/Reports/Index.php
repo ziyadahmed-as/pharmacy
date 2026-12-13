@@ -93,7 +93,7 @@ class Index extends Component
 
     public function setAnalyticsTab(string $tab): void
     {
-        if (in_array($tab, ['sales', 'inventory', 'finance', 'compliance', 'staff'], true)) {
+        if (in_array($tab, ['sales', 'inventory', 'finance', 'compliance', 'staff', 'purchasing', 'audit'], true)) {
             $this->analyticsTab = $tab;
         }
     }
@@ -249,7 +249,7 @@ class Index extends Component
         }
 
         // Staff cannot see Finance or Staff Performance analytics tabs
-        if ($isStaff && in_array($this->analyticsTab, ['finance', 'staff'], true)) {
+        if ($isStaff && in_array($this->analyticsTab, ['finance', 'staff', 'purchasing', 'audit'], true)) {
             $this->analyticsTab = 'sales';
         }
 

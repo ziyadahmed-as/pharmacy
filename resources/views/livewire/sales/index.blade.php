@@ -166,10 +166,33 @@
                 </tbody>
             </table>
         </div>
-        @if ($sales->hasPages())
-            <div class="px-5 py-3 border-t border-slate-200 bg-slate-50/50">
-                {{ $sales->links() }}
+        {{-- Pagination footer --}}
+        <div class="flex flex-col gap-2 border-t border-slate-200 bg-slate-50/50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            {{-- Left: row info + per-page selector --}}
+            <div class="flex items-center gap-3 text-xs text-slate-500">
+                <span>
+                    @if ($sales->total() > 0)
+                        Showing {{ $sales->firstItem() }}–{{ $sales->lastItem() }} of {{ number_format($sales->total()) }} receipts
+                    @else
+                        No receipts found
+                    @endif
+                </span>
+                <span class="text-slate-300">|</span>
+                <label class="flex items-center gap-1.5 font-medium text-slate-600">
+                    Rows per page:
+                    <select wire:model.live="perPage"
+                            class="rounded-md border border-slate-300 bg-white py-0.5 pl-2 pr-6 text-xs font-semibold text-slate-700 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                    </select>
+                </label>
             </div>
-        @endif
+            {{-- Right: page links --}}
+            @if ($sales->hasPages())
+                <div>
+                    {{ $sales->links() }}
+                </div>
+            @endif
+        </div>
     </div>
 </div>

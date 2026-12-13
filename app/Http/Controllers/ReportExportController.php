@@ -19,6 +19,19 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ReportExportController extends Controller
 {
+    /**
+     * The full set of filter parameters accepted from both the Run component URL
+     * and the export query string. `sub_report` must be included so consolidated
+     * reports export the correct constituent tab rather than always defaulting to
+     * the first one.
+     */
+    private const FILTER_KEYS = [
+        'start_date', 'end_date', 'group_by', 'search',
+        'category_id', 'user_id', 'status', 'method', 'reason', 'threshold_days',
+        'till_id', 'product_id', 'batch_id', 'batch_no', 'customer_id',
+        'action', 'month', 'sub_report',
+    ];
+
     public function export(Request $request, string $type, string $format, ReportRegistry $registry)
     {
         /** @var User|null $user */
@@ -28,44 +41,41 @@ class ReportExportController extends Controller
         $definition = $registry->get($type);
         abort_unless($definition && $definition->canView($user), 403);
 
-        $filters = $request->only([
-            'start_date', 'end_date', 'group_by', 'search',
-            'category_id', 'user_id', 'status', 'method', 'reason', 'threshold_days',
-            'till_id', 'product_id', 'batch_id', 'batch_no', 'customer_id', 'action', 'month',
-        ]);
+        $filters = $request->only(self::FILTER_KEYS);
 
         $result = $definition->query($filters, $user);
         $headers = $result['headers'];
-        $rows = $result['rows'];
+        $rows    = $result['rows'];
 
         // If dataset is large (> 500 rows) or explicitly requested as queued, dispatch background job
         if ($request->boolean('queue') || count($rows) > 500) {
             $queuedExport = ReportQueuedExport::create([
-                'user_id' => $user->id,
+                'user_id'    => $user->id,
                 'report_key' => $type,
-                'format' => $format,
-                'filters' => $filters,
-                'status' => ReportQueuedExport::STATUS_PENDING,
+                'format'     => $format,
+                'filters'    => $filters,
+                'status'     => ReportQueuedExport::STATUS_PENDING,
             ]);
 
             ProcessQueuedReportExport::dispatch($queuedExport->id);
 
             return response()->json([
-                'queued' => true,
-                'message' => 'Export job has been queued. You will receive a notification when ready.',
+                'queued'    => true,
+                'message'   => 'Export job has been queued. You will receive a notification when ready.',
                 'export_id' => $queuedExport->id,
             ], 202);
         }
 
-        // Audit log export (STEP 3)
+        // Audit log export
         AuditLogger::record('report.exported', null, [], [], [
-            'report' => $type,
-            'format' => $format,
+            'report'    => $type,
+            'format'    => $format,
             'row_count' => count($rows),
-            'filters' => $filters,
+            'filters'   => $filters,
         ]);
 
-        $filename = "report-{$type}-".now()->format('Ymd-His');
+        $subLabel  = isset($filters['sub_report']) && $filters['sub_report'] !== '' ? '-'.$filters['sub_report'] : '';
+        $filename  = "report-{$type}{$subLabel}-".now()->format('Ymd-His');
 
         if ($format === 'pdf') {
             $pdfContent = SimplePdf::table(
@@ -74,7 +84,7 @@ class ReportExportController extends Controller
             );
 
             return response($pdfContent, 200, [
-                'Content-Type' => 'application/pdf',
+                'Content-Type'        => 'application/pdf',
                 'Content-Disposition' => "attachment; filename=\"{$filename}.pdf\"",
             ]);
         }
@@ -83,6 +93,7 @@ class ReportExportController extends Controller
         return new StreamedResponse(function () use ($headers, $rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
+
             fputcsv($out, $headers);
 
             foreach ($rows as $row) {
@@ -96,7 +107,7 @@ class ReportExportController extends Controller
 
             fclose($out);
         }, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}.csv\"",
         ]);
     }
@@ -110,23 +121,19 @@ class ReportExportController extends Controller
         $definition = $registry->get($type);
         abort_unless($definition && $definition->canView($user), 403);
 
-        $filters = $request->only([
-            'start_date', 'end_date', 'group_by', 'search',
-            'category_id', 'user_id', 'status', 'method', 'reason', 'threshold_days',
-            'till_id', 'product_id', 'batch_id', 'batch_no', 'customer_id', 'action', 'month',
-        ]);
+        $filters = $request->only(self::FILTER_KEYS);
 
         $result = $definition->query($filters, $user);
 
         return view('reports.print', [
-            'definition' => $definition,
-            'headers' => $result['headers'],
-            'rows' => $result['rows'],
-            'summary' => $result['summary'],
-            'filters' => $filters,
+            'definition'   => $definition,
+            'headers'      => $result['headers'],
+            'rows'         => $result['rows'],
+            'summary'      => $result['summary'],
+            'filters'      => $filters,
             'pharmacyName' => setting('profile.name', config('app.name', 'Pharmacy Management System')),
-            'generatedAt' => now()->format('Y-m-d H:i:s'),
-            'generatedBy' => $user->name,
+            'generatedAt'  => now()->format('Y-m-d H:i:s'),
+            'generatedBy'  => $user->name,
         ]);
     }
 

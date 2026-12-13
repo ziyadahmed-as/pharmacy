@@ -79,7 +79,7 @@ class RestoreChecklist extends Component
             : 0;
 
         $latestRestore = Schema::hasTable('restore_requests')
-            ? RestoreRequest::with('approvedBy')->latest()->first()
+            ? RestoreRequest::with(['requestedBy', 'approvedBy'])->latest()->first()
             : null;
 
         return view('livewire.backup.restore-checklist', [

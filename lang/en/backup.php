@@ -71,4 +71,10 @@ return [
     'chk_audit_desc' => 'Verify that newer audit rows survived the restoration and backup.restored was logged.',
     'chk_prescriptions_title' => 'Prescriptions & Clinical State',
     'chk_prescriptions_desc' => 'Confirm registered and dispensed prescriptions reconcile with patient history.',
+    'chk_shifts_title' => 'Shifts & Tills',
+    'chk_shifts_desc' => 'Confirm open shift count is as expected and no duplicate open shifts exist. Close and re-open if necessary.',
+    'chk_approvals_title' => 'Pending Approvals',
+    'chk_approvals_desc' => 'Review pending approval requests that existed before the restore point. Ensure no duplicate or stale requests need attention.',
+    'chk_users_title' => 'Active User Accounts',
+    'chk_users_desc' => 'Confirm all expected user accounts are active and no accounts have been inadvertently deactivated or changed.',
 ];

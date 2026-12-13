@@ -313,6 +313,14 @@
                                     class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'staff' ? 'bg-purple-50 text-purple-700' : 'text-gray-600 hover:bg-gray-100' }}">
                                 Staff &amp; Performance
                             </button>
+                            <button type="button" wire:click="setAnalyticsTab('purchasing')"
+                                    class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'purchasing' ? 'bg-orange-50 text-orange-700' : 'text-gray-600 hover:bg-gray-100' }}">
+                                Purchasing
+                            </button>
+                            <button type="button" wire:click="setAnalyticsTab('audit')"
+                                    class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'audit' ? 'bg-rose-50 text-rose-700' : 'text-gray-600 hover:bg-gray-100' }}">
+                                Audit &amp; Governance
+                            </button>
                         @endif
                     </div>
                     <span class="text-sm text-gray-400">Live database graphs</span>
@@ -396,6 +404,51 @@
                                 </div>
                                 <x-charts.bar :labels="$payLabels" :series="$paySeries" value-suffix=" ETB" />
                             </div>
+
+                            {{-- Sales period summary table --}}
+                            @if (!empty($sData['trend']))
+                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-12">
+                                <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                                    <h3 class="text-sm font-semibold text-gray-800">Period Sales Summary by {{ ucfirst($groupBy) }}</h3>
+                                    <a href="{{ route('reports.run', ['type' => 'sales_revenue_analysis']) }}" class="text-xs font-medium text-indigo-600 hover:underline">Full Detailed Report &rarr;</a>
+                                </div>
+                                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                        <tr>
+                                            <th class="px-3.5 py-3 text-left">Period</th>
+                                            <th class="px-3.5 py-3 text-right">Transactions</th>
+                                            <th class="px-3.5 py-3 text-right">Gross Sales</th>
+                                            <th class="px-3.5 py-3 text-right">Returns</th>
+                                            <th class="px-3.5 py-3 text-right">Net Sales</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 bg-white">
+                                        @foreach ($sData['trend'] as $bucket)
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="px-3.5 py-2.5 font-medium text-gray-800">{{ $bucket['label'] }}</td>
+                                                <td class="px-3.5 py-2.5 text-right font-mono text-gray-600">{{ number_format($bucket['tx_count'] ?? 0) }}</td>
+                                                <td class="px-3.5 py-2.5 text-right font-mono text-gray-900">{{ number_format(($bucket['gross'] ?? 0) / 100, 2) }} ETB</td>
+                                                <td class="px-3.5 py-2.5 text-right font-mono text-rose-600">{{ number_format(($bucket['refunds'] ?? 0) / 100, 2) }} ETB</td>
+                                                <td class="px-3.5 py-2.5 text-right font-mono font-semibold text-indigo-700">{{ number_format(($bucket['net'] ?? 0) / 100, 2) }} ETB</td>
+                                            </tr>
+                                        @endforeach
+                                        @php
+                                            $totalGross = array_sum(array_column($sData['trend'], 'gross'));
+                                            $totalRef   = array_sum(array_column($sData['trend'], 'refunds'));
+                                            $totalNet   = max(0, $totalGross - $totalRef);
+                                            $totalTx    = array_sum(array_column($sData['trend'], 'tx_count'));
+                                        @endphp
+                                        <tr class="border-t-2 border-gray-300 bg-indigo-50/40 font-semibold">
+                                            <td class="px-3.5 py-2.5 text-indigo-800">Total</td>
+                                            <td class="px-3.5 py-2.5 text-right font-mono text-indigo-800">{{ number_format($totalTx) }}</td>
+                                            <td class="px-3.5 py-2.5 text-right font-mono text-indigo-800">{{ number_format($totalGross / 100, 2) }} ETB</td>
+                                            <td class="px-3.5 py-2.5 text-right font-mono text-rose-700">{{ number_format($totalRef / 100, 2) }} ETB</td>
+                                            <td class="px-3.5 py-2.5 text-right font-mono text-indigo-900">{{ number_format($totalNet / 100, 2) }} ETB</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            @endif
                         </div>
 
                     {{-- TAB 2: INVENTORY & STOCK ANALYTICS --}}
@@ -496,6 +549,50 @@
                             </div>
                         </div>
 
+                        {{-- Inventory Status Breakdown Table --}}
+                        <div class="overflow-x-auto rounded-lg border border-gray-200">
+                            <div class="border-b border-gray-100 px-4 py-3">
+                                <h3 class="text-sm font-semibold text-gray-800">Stock Status Breakdown</h3>
+                            </div>
+                            <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                    <tr>
+                                        <th class="px-3.5 py-3 text-left">Metric</th>
+                                        <th class="px-3.5 py-3 text-right">Count</th>
+                                        <th class="px-3.5 py-3 text-left">What This Means</th>
+                                        <th class="px-3.5 py-3 text-right">View Report</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100 bg-white">
+                                    @php
+                                        $invTable = [
+                                            ['label' => 'Active Products',         'value' => number_format($inv['total_products']),                       'desc' => 'Total active SKUs in the catalogue',                       'report' => 'inventory_stock_valuation',    'sub' => 'inventory_current_stock'],
+                                            ['label' => 'Total Sellable Units',    'value' => number_format($inv['total_sellable_units']),                 'desc' => 'Sum of all sellable batch quantities',                      'report' => 'inventory_stock_valuation',    'sub' => ''],
+                                            ['label' => 'Near-Expiry Products',    'value' => number_format($inv['near_expiry_products']),                 'desc' => 'SKUs with batches expiring within 90 days',                 'report' => 'stock_alerts_expiry',          'sub' => 'inventory_near_expiry'],
+                                            ['label' => 'Expired Units',           'value' => number_format($inv['expired_units']),                       'desc' => 'Total units across all expired batches',                    'report' => 'stock_alerts_expiry',          'sub' => 'inventory_expired'],
+                                            ['label' => 'Low Stock SKUs',          'value' => number_format($inv['status_counts']['low_stock'] ?? 0),     'desc' => 'Products at or below their reorder level',                  'report' => 'stock_alerts_expiry',          'sub' => 'inventory_low_stock'],
+                                            ['label' => 'Out of Stock SKUs',       'value' => number_format($inv['status_counts']['out_of_stock'] ?? 0),  'desc' => 'Products with zero sellable units',                         'report' => 'stock_alerts_expiry',          'sub' => ''],
+                                            ['label' => 'Inventory Selling Value', 'value' => $fmtEtb($inv['selling_value']),                             'desc' => 'Retail value of sellable stock at current prices',          'report' => 'inventory_stock_valuation',    'sub' => 'stock_valuation'],
+                                        ];
+                                        if ($analytics['can_view_cost'] && $inv['purchase_value'] !== null) {
+                                            $invTable[] = ['label' => 'Inventory Purchase Value', 'value' => $fmtEtb($inv['purchase_value']), 'desc' => 'Total cost of sellable stock at purchase price', 'report' => 'inventory_stock_valuation', 'sub' => 'stock_valuation'];
+                                        }
+                                    @endphp
+                                    @foreach ($invTable as $row)
+                                        <tr class="hover:bg-gray-50">
+                                            <td class="px-3.5 py-2.5 font-medium text-gray-800">{{ $row['label'] }}</td>
+                                            <td class="px-3.5 py-2.5 text-right font-mono font-semibold text-gray-900">{{ $row['value'] }}</td>
+                                            <td class="px-3.5 py-2.5 text-gray-500 text-xs">{{ $row['desc'] }}</td>
+                                            <td class="px-3.5 py-2.5 text-right">
+                                                <a href="{{ route('reports.run', array_filter(['type' => $row['report'], 'subReport' => $row['sub']])) }}"
+                                                   class="text-xs font-semibold text-teal-700 hover:underline">Report &rarr;</a>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+
                     {{-- TAB 3: FINANCE & CASH ANALYTICS --}}
                     @elseif ($analyticsTab === 'finance' && ! $isStaff)
                         @php
@@ -552,6 +649,53 @@
                                     <a href="{{ route('reports.run', ['type' => 'expenses_profit_credit', 'subReport' => 'credit_ageing']) }}" class="text-sm font-medium text-emerald-700 hover:underline">View Credit Ageing &rarr;</a>
                                 </div>
                                 <x-charts.horizontal-bar :items="$expItems" empty-text="No posted expenses recorded in this period." />
+                            </div>
+
+                            {{-- Finance summary table --}}
+                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-12">
+                                <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                                    <h3 class="text-sm font-semibold text-gray-800">Financial Position Summary</h3>
+                                    <a href="{{ route('reports.run', ['type' => 'cash_payments_reconciliation']) }}" class="text-xs font-medium text-emerald-700 hover:underline">Cash &amp; Shift Report &rarr;</a>
+                                </div>
+                                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                        <tr>
+                                            <th class="px-3.5 py-3 text-left">Financial Item</th>
+                                            <th class="px-3.5 py-3 text-right">Amount (ETB)</th>
+                                            <th class="px-3.5 py-3 text-left">Notes</th>
+                                            <th class="px-3.5 py-3 text-right">Report</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 bg-white">
+                                        @php
+                                            $finSummaryRows = [
+                                                ['label' => 'Gross Sales',         'amt' => $fin['net_sales'] + ($fin['refunds'] ?? 0),   'note' => 'Before refunds',                           'report' => 'sales_revenue_analysis', 'sub' => 'sales_summary',  'color' => 'text-indigo-700'],
+                                                ['label' => 'Refunds & Returns',   'amt' => ($fin['refunds'] ?? 0),                       'note' => 'Customer returns and refunds',              'report' => 'returns_refunds_voids',  'sub' => '',               'color' => 'text-rose-600'],
+                                                ['label' => 'Net Sales',           'amt' => ($fin['net_sales'] ?? 0),                     'note' => 'After refunds',                            'report' => 'sales_revenue_analysis', 'sub' => 'sales_summary',  'color' => 'text-teal-700 font-semibold'],
+                                                ['label' => 'Operating Expenses',  'amt' => ($fin['expenses_total'] ?? 0),                'note' => 'Posted operating costs',                   'report' => 'expenses_profit_credit', 'sub' => '',               'color' => 'text-amber-700'],
+                                                ['label' => 'Operating Surplus',   'amt' => ($fin['operating_surplus'] ?? 0),             'note' => 'Net Sales minus Operating Expenses',       'report' => 'expenses_profit_credit', 'sub' => '',               'color' => ($fin['operating_surplus'] ?? 0) >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'],
+                                                ['label' => 'Cash Collected',      'amt' => ($fin['cash_total'] ?? 0),                    'note' => 'Cash tender from sales',                   'report' => 'cash_payments_reconciliation', 'sub' => '',       'color' => 'text-gray-700'],
+                                                ['label' => 'Digital / Non-cash',  'amt' => ($fin['other_payments_total'] ?? 0),          'note' => 'Mobile money, card, bank, credit',         'report' => 'cash_payments_reconciliation', 'sub' => '',       'color' => 'text-gray-700'],
+                                                ['label' => 'Outstanding Credit',  'amt' => ($fin['credit_outstanding'] ?? 0),            'note' => 'Total unpaid customer credit balances',    'report' => 'expenses_profit_credit', 'sub' => 'credit_ageing', 'color' => 'text-amber-700'],
+                                            ];
+                                            if ($analytics['can_view_cost']) {
+                                                $finSummaryRows[] = ['label' => 'Cost of Goods Sold', 'amt' => ($fin['cogs'] ?? 0), 'note' => 'Purchase cost of items sold', 'report' => 'sales_revenue_analysis', 'sub' => 'sales_summary', 'color' => 'text-orange-700'];
+                                                $finSummaryRows[] = ['label' => 'Gross Profit',       'amt' => ($fin['gross_profit'] ?? 0), 'note' => 'Net Sales minus COGS', 'report' => 'sales_revenue_analysis', 'sub' => 'sales_summary', 'color' => ($fin['gross_profit'] ?? 0) >= 0 ? 'text-emerald-800 font-bold' : 'text-rose-800 font-bold'];
+                                            }
+                                        @endphp
+                                        @foreach ($finSummaryRows as $fRow)
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="px-3.5 py-2.5 font-medium text-gray-800">{{ $fRow['label'] }}</td>
+                                                <td class="px-3.5 py-2.5 text-right font-mono {{ $fRow['color'] }}">{{ $fmtEtb($fRow['amt']) }}</td>
+                                                <td class="px-3.5 py-2.5 text-xs text-gray-500">{{ $fRow['note'] }}</td>
+                                                <td class="px-3.5 py-2.5 text-right">
+                                                    <a href="{{ route('reports.run', array_filter(['type' => $fRow['report'], 'subReport' => $fRow['sub']])) }}"
+                                                       class="text-xs font-semibold text-emerald-700 hover:underline">Report &rarr;</a>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
 
@@ -666,6 +810,171 @@
                                         @empty
                                             <tr>
                                                 <td colspan="7" class="px-4 py-6 text-center text-sm text-gray-400">No active staff metrics found for this period.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    {{-- TAB 6: PURCHASING & SUPPLIERS ANALYTICS --}}
+                    @elseif ($analyticsTab === 'purchasing' && ! $isStaff)
+                        @php
+                            $purch = $analytics['purchasing'] ?? [];
+                            $trendLabels = array_keys($purch['receiptTrend'] ?? []);
+                            $trendVals   = array_values($purch['receiptTrend'] ?? []);
+                            $suppItems   = $purch['bySupplier'] ?? [];
+                        @endphp
+                        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-7">
+                                <div class="mb-3 flex items-center justify-between">
+                                    <div>
+                                        <h3 class="text-base font-semibold text-gray-900">Purchase Receipt Activity</h3>
+                                        <p class="text-sm text-gray-500">
+                                            {{ number_format($purch['postedReceipts'] ?? 0) }} posted ·
+                                            {{ number_format($purch['pendingConfirmation'] ?? 0) }} pending confirmation
+                                        </p>
+                                    </div>
+                                    <a href="{{ route('inventory.receipts.index') }}" class="text-sm font-medium text-orange-700 hover:underline">Stock Receipts &rarr;</a>
+                                </div>
+                                <x-charts.bar
+                                    :labels="$trendLabels"
+                                    :series="[['name' => 'Receipts', 'color' => '#f97316', 'data' => $trendVals]]"
+                                    empty-text="No posted stock receipts in the selected period."
+                                />
+                            </div>
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
+                                <div class="mb-3 flex items-center justify-between">
+                                    <div>
+                                        <h3 class="text-base font-semibold text-gray-900">Purchasing by Supplier</h3>
+                                        <p class="text-sm text-gray-500">Top 10 suppliers by purchase value</p>
+                                    </div>
+                                </div>
+                                <x-charts.horizontal-bar :items="$suppItems" default-color="#f97316" empty-text="No supplier data for the selected period." />
+                            </div>
+                            {{-- Recent receipts table --}}
+                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-12">
+                                <div class="border-b border-gray-100 px-4 py-3">
+                                    <h3 class="text-sm font-semibold text-gray-800">Recent Posted Receipts</h3>
+                                </div>
+                                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                        <tr>
+                                            <th class="px-3.5 py-3 text-left">Reference</th>
+                                            <th class="px-3.5 py-3 text-left">Supplier</th>
+                                            <th class="px-3.5 py-3 text-left">Receipt Date</th>
+                                            <th class="px-3.5 py-3 text-left">Status</th>
+                                            <th class="px-3.5 py-3 text-right">View</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 bg-white">
+                                        @forelse ($purch['recentReceipts'] ?? [] as $rec)
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="px-3.5 py-2.5 font-mono text-xs text-gray-700">{{ $rec->reference ?? '—' }}</td>
+                                                <td class="px-3.5 py-2.5 text-gray-800">{{ $rec->supplier_name ?? '—' }}</td>
+                                                <td class="px-3.5 py-2.5 text-gray-600">{{ $rec->receipt_date ?? '—' }}</td>
+                                                <td class="px-3.5 py-2.5">
+                                                    <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{{ ucfirst($rec->status ?? '') }}</span>
+                                                </td>
+                                                <td class="px-3.5 py-2.5 text-right">
+                                                    <a href="{{ route('inventory.receipts.show', $rec->id) }}" class="text-xs font-semibold text-orange-700 hover:underline">View</a>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="5" class="px-4 py-6 text-center text-sm text-gray-400">No recent receipts found.</td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    {{-- TAB 7: AUDIT & GOVERNANCE ANALYTICS --}}
+                    @elseif ($analyticsTab === 'audit' && ! $isStaff)
+                        @php
+                            $aud = $analytics['audit_analytics'] ?? [];
+                            $auditTrendLabels = array_keys($aud['trendByDay'] ?? []);
+                            $auditTrendVals   = array_values($aud['trendByDay'] ?? []);
+                            $apStats = $aud['approvalStats'] ?? [];
+                            $apItems = [
+                                ['label' => 'Pending',  'value' => (int)($apStats['pending'] ?? 0),  'display' => number_format((int)($apStats['pending'] ?? 0)),  'color' => '#f59e0b'],
+                                ['label' => 'Approved', 'value' => (int)($apStats['approved'] ?? 0), 'display' => number_format((int)($apStats['approved'] ?? 0)), 'color' => '#10b981'],
+                                ['label' => 'Rejected', 'value' => (int)($apStats['rejected'] ?? 0), 'display' => number_format((int)($apStats['rejected'] ?? 0)), 'color' => '#ef4444'],
+                            ];
+                        @endphp
+                        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-8">
+                                <div class="mb-3 flex items-center justify-between">
+                                    <div>
+                                        <h3 class="text-base font-semibold text-gray-900">System Activity Trend</h3>
+                                        <p class="text-sm text-gray-500">
+                                            {{ number_format($aud['totalEvents'] ?? 0) }} total audit events ·
+                                            {{ number_format($aud['sensitiveCount'] ?? 0) }} sensitive operations
+                                        </p>
+                                    </div>
+                                    <a href="{{ route('audit.index') }}" class="text-sm font-medium text-rose-700 hover:underline">Full Audit Log &rarr;</a>
+                                </div>
+                                <x-charts.line
+                                    :labels="$auditTrendLabels"
+                                    :series="[['name' => 'Audit Events', 'color' => '#e11d48', 'data' => $auditTrendVals]]"
+                                    empty-text="No audit events recorded in the selected period."
+                                />
+                            </div>
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-4">
+                                <div class="mb-3">
+                                    <h3 class="text-base font-semibold text-gray-900">Approval Outcomes</h3>
+                                    <p class="text-sm text-gray-500">Approval requests in period</p>
+                                </div>
+                                <x-charts.doughnut
+                                    :items="$apItems"
+                                    center-label="Total"
+                                    :center-value="number_format(array_sum(array_column($apItems, 'value')))"
+                                />
+                            </div>
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
+                                <div class="mb-3">
+                                    <h3 class="text-base font-semibold text-gray-900">Events by Category</h3>
+                                    <p class="text-sm text-gray-500">Top 10 audit action categories</p>
+                                </div>
+                                <x-charts.horizontal-bar :items="$aud['byCategory'] ?? []" default-color="#e11d48" empty-text="No categorized events." />
+                            </div>
+                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
+                                <div class="mb-3">
+                                    <h3 class="text-base font-semibold text-gray-900">Events by User</h3>
+                                    <p class="text-sm text-gray-500">Top 10 most active users</p>
+                                </div>
+                                <x-charts.horizontal-bar :items="$aud['byUser'] ?? []" default-color="#4f46e5" empty-text="No user activity recorded." />
+                            </div>
+                            {{-- Recent audit events table --}}
+                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-12">
+                                <div class="border-b border-gray-100 px-4 py-3">
+                                    <h3 class="text-sm font-semibold text-gray-800">Recent Audit Events (last 15)</h3>
+                                </div>
+                                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                                    <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                        <tr>
+                                            <th class="px-3.5 py-3 text-left">Action</th>
+                                            <th class="px-3.5 py-3 text-left">User</th>
+                                            <th class="px-3.5 py-3 text-left">Description</th>
+                                            <th class="px-3.5 py-3 text-left">Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100 bg-white">
+                                        @forelse ($aud['recentEvents'] ?? [] as $evt)
+                                            <tr class="hover:bg-gray-50">
+                                                <td class="px-3.5 py-2.5">
+                                                    <span class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">{{ $evt->action ?? '—' }}</span>
+                                                </td>
+                                                <td class="px-3.5 py-2.5 font-medium text-gray-800">{{ $evt->user_name ?? 'System' }}</td>
+                                                <td class="max-w-xs truncate px-3.5 py-2.5 text-gray-600">{{ $evt->description ?? '—' }}</td>
+                                                <td class="whitespace-nowrap px-3.5 py-2.5 text-xs text-gray-400">
+                                                    {{ $evt->created_at ? \Carbon\Carbon::parse($evt->created_at)->diffForHumans() : '—' }}
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="4" class="px-4 py-6 text-center text-sm text-gray-400">No audit events found for this period.</td>
                                             </tr>
                                         @endforelse
                                     </tbody>

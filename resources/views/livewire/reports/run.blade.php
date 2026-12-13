@@ -42,6 +42,7 @@
                 'reason' => $reason,
                 'action' => $action,
                 'month' => $month,
+                'sub_report' => $activeSubReport,
             ]);
         @endphp
         <div class="flex flex-wrap items-center gap-2">
@@ -753,7 +754,15 @@
             <h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
                 {{ $definition->name() }} — Visual Overview
             </h2>
-            <x-charts.bar :labels="[]" :series="[]" empty-text="No chart data available for the selected filters." />
+            <div class="flex h-36 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50">
+                <div class="text-center">
+                    <svg class="mx-auto h-8 w-8 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    <p class="mt-1.5 text-xs text-slate-400 dark:text-slate-500">No chart data available for the selected filters.</p>
+                    <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">Adjust the date range or filters above.</p>
+                </div>
+            </div>
         </div>
     @endif
 
@@ -770,6 +779,8 @@
                                         <span>{{ $header }}</span>
                                         @if ($sortCol === $idx)
                                             <span class="text-teal-600">{{ $sortDir === 'asc' ? '▲' : '▼' }}</span>
+                                        @else
+                                            <span class="text-slate-300 dark:text-slate-600 text-[10px]">⇅</span>
                                         @endif
                                     </div>
                                 </th>
@@ -778,8 +789,8 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
-                    @forelse ($rows as $row)
-                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                    @forelse ($rows as $rowIdx => $row)
+                        <tr class="{{ $rowIdx % 2 === 0 ? '' : 'bg-slate-50/50 dark:bg-slate-800/20' }} hover:bg-indigo-50/40 dark:hover:bg-slate-800/60 transition">
                             @foreach ($row as $idx => $cell)
                                 @if ($visibleColumns[$idx] ?? true)
                                     <td class="px-4 py-2 whitespace-nowrap">
@@ -790,8 +801,12 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ count($headers) }}" class="py-12 text-center text-slate-400">
-                                {{ __('reports.no_data_for_period') }}
+                            <td colspan="{{ count($headers) }}" class="py-12 text-center">
+                                <svg class="mx-auto mb-2 h-8 w-8 text-slate-200 dark:text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                                </svg>
+                                <p class="text-sm text-slate-400 dark:text-slate-500">{{ __('reports.no_data_for_period') }}</p>
+                                <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">Try adjusting the date range or filters above.</p>
                             </td>
                         </tr>
                     @endforelse
@@ -803,26 +818,41 @@
         @if ($totalPages > 1)
             <div class="flex items-center justify-between border-t border-slate-200 px-4 py-3 dark:border-slate-800 text-xs">
                 <span class="text-slate-500">
-                    Page {{ $page }} of {{ $totalPages }}
+                    Showing {{ (($page - 1) * $pageSize) + 1 }}–{{ min($page * $pageSize, $allRowsCount) }} of {{ number_format($allRowsCount) }} rows · Page {{ $page }} of {{ $totalPages }}
                 </span>
                 <div class="flex items-center gap-1">
                     <button
                         type="button"
+                        wire:click="$set('page', 1)"
+                        {{ $page <= 1 ? 'disabled' : '' }}
+                        class="rounded px-2 py-1 border border-slate-300 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        title="First page"
+                    >«</button>
+                    <button
+                        type="button"
                         wire:click="$set('page', {{ max(1, $page - 1) }})"
                         {{ $page <= 1 ? 'disabled' : '' }}
-                        class="rounded px-2.5 py-1 border border-slate-300 dark:border-slate-700 disabled:opacity-50"
-                    >
-                        Previous
-                    </button>
+                        class="rounded px-2.5 py-1 border border-slate-300 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >Previous</button>
+                    <span class="px-2 font-semibold text-slate-700 dark:text-slate-300">{{ $page }}</span>
                     <button
                         type="button"
                         wire:click="$set('page', {{ min($totalPages, $page + 1) }})"
                         {{ $page >= $totalPages ? 'disabled' : '' }}
-                        class="rounded px-2.5 py-1 border border-slate-300 dark:border-slate-700 disabled:opacity-50"
-                    >
-                        Next
-                    </button>
+                        class="rounded px-2.5 py-1 border border-slate-300 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >Next</button>
+                    <button
+                        type="button"
+                        wire:click="$set('page', {{ $totalPages }})"
+                        {{ $page >= $totalPages ? 'disabled' : '' }}
+                        class="rounded px-2 py-1 border border-slate-300 dark:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        title="Last page"
+                    >»</button>
                 </div>
+            </div>
+        @else
+            <div class="border-t border-slate-100 px-4 py-2.5 dark:border-slate-800 text-xs text-slate-400">
+                {{ number_format($allRowsCount) }} {{ $allRowsCount === 1 ? 'row' : 'rows' }}
             </div>
         @endif
     </div>
@@ -866,6 +896,18 @@
                     </div>
                 </div>
 
+                @if ($feedbackMessage && str_contains($feedbackMessage, 'schedule'))
+                    <div class="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-800 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300">
+                        {{ $feedbackMessage }}
+                    </div>
+                @endif
+
+                @error('scheduleRecipients')
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-200">
+                        {{ $message }}
+                    </div>
+                @enderror
+
                 <div class="flex justify-end gap-2 pt-2">
                     <button
                         type="button"
@@ -877,9 +919,11 @@
                     <button
                         type="button"
                         wire:click="createSchedule"
-                        class="rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-500"
+                        wire:loading.attr="disabled"
+                        class="rounded-lg bg-teal-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-500 disabled:opacity-50"
                     >
-                        Save Schedule
+                        <span wire:loading.remove wire:target="createSchedule">Save Schedule</span>
+                        <span wire:loading wire:target="createSchedule">Saving…</span>
                     </button>
                 </div>
             </div>

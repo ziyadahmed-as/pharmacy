@@ -75,6 +75,8 @@ final class ReportsAnalyticsService
         $financeStats = (! $isStaffOnly) ? $this->computeFinanceAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo, $salesStats, $canViewCost) : [];
         $complianceStats = $this->computeComplianceAnalytics($utcStart, $utcEnd, $staffScopeUserId);
         $staffStats = (! $isStaffOnly) ? $this->computeStaffAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo, $isOwner || $canViewCost) : [];
+        $purchasingStats = (! $isStaffOnly) ? $this->computePurchasingAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo) : [];
+        $auditStats = (! $isStaffOnly && ($isOwner || $viewer->hasPermission('audit.access'))) ? $this->computeAuditAnalytics($utcStart, $utcEnd) : [];
 
         // Role-specific KPI panels surfaced in the dashboard stat strip
         $roleDashboard = $this->computeRoleDashboardKpis(
@@ -111,6 +113,8 @@ final class ReportsAnalyticsService
             'finance' => $financeStats,
             'compliance' => $complianceStats,
             'staff' => $staffStats,
+            'purchasing' => $purchasingStats,
+            'audit_analytics' => $auditStats,
         ];
     }
 
@@ -997,6 +1001,243 @@ final class ReportsAnalyticsService
         usort($rows, fn ($a, $b) => $b['net_sales'] <=> $a['net_sales']);
 
         return $rows;
+    }
+
+    /**
+     * Compute purchasing & supplier analytics for the dashboard purchasing tab.
+     *
+     * @return array<string, mixed>
+     */
+    public function computePurchasingAnalytics(Carbon $utcStart, Carbon $utcEnd, string $dateFrom, string $dateTo): array
+    {
+        $totalReceipts = 0;
+        $totalCost = 0;
+        $bySupplier = [];
+        $receiptTrend = [];
+        $recentReceipts = [];
+        $pendingConfirmation = 0;
+        $postedReceipts = 0;
+
+        if (! Schema::hasTable('stock_receipts')) {
+            return compact(
+                'totalReceipts', 'totalCost', 'bySupplier',
+                'receiptTrend', 'recentReceipts', 'pendingConfirmation', 'postedReceipts'
+            );
+        }
+
+        $tz = config('pms.timezone', 'Africa/Addis_Ababa');
+
+        // Aggregate by supplier
+        $hasCostCol = Schema::hasColumn('stock_receipt_lines', 'unit_cost');
+        if ($hasCostCol && Schema::hasTable('stock_receipt_lines')) {
+            $supplierRows = DB::table('stock_receipts as sr')
+                ->join('stock_receipt_lines as srl', 'srl.stock_receipt_id', '=', 'sr.id')
+                ->where('sr.status', 'posted')
+                ->whereDate('sr.receipt_date', '>=', $dateFrom)
+                ->whereDate('sr.receipt_date', '<=', $dateTo)
+                ->selectRaw('COALESCE(sr.supplier_name, \'Unknown\') as supplier,
+                    COUNT(DISTINCT sr.id) as receipt_count,
+                    COALESCE(SUM(srl.quantity * srl.unit_cost), 0) as total_cost,
+                    COALESCE(SUM(srl.quantity), 0) as total_qty')
+                ->groupBy('supplier')
+                ->orderByDesc('total_cost')
+                ->limit(10)
+                ->get();
+
+            $palette = ['#0d9488', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#10b981', '#6366f1', '#ef4444', '#14b8a6', '#f97316'];
+            foreach ($supplierRows as $idx => $row) {
+                $cost = (int) $row->total_cost;
+                $totalCost += $cost;
+                $totalReceipts += (int) $row->receipt_count;
+                $bySupplier[] = [
+                    'label' => (string) $row->supplier,
+                    'value' => round($cost / 100, 2),
+                    'display' => number_format($cost / 100, 2).' ETB',
+                    'sub' => number_format((int) $row->receipt_count).' receipts · '.number_format((int) $row->total_qty).' units',
+                    'color' => $palette[$idx % count($palette)],
+                ];
+            }
+        } else {
+            // Fallback: count receipts by supplier without cost
+            $supplierRows = DB::table('stock_receipts')
+                ->where('status', 'posted')
+                ->whereDate('receipt_date', '>=', $dateFrom)
+                ->whereDate('receipt_date', '<=', $dateTo)
+                ->selectRaw("COALESCE(supplier_name, 'Unknown') as supplier, COUNT(*) as receipt_count")
+                ->groupBy('supplier')
+                ->orderByDesc('receipt_count')
+                ->limit(10)
+                ->get();
+
+            $palette = ['#0d9488', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#10b981', '#6366f1', '#ef4444'];
+            foreach ($supplierRows as $idx => $row) {
+                $cnt = (int) $row->receipt_count;
+                $totalReceipts += $cnt;
+                $bySupplier[] = [
+                    'label' => (string) $row->supplier,
+                    'value' => $cnt,
+                    'display' => number_format($cnt).' receipts',
+                    'sub' => '',
+                    'color' => $palette[$idx % count($palette)],
+                ];
+            }
+        }
+
+        // Receipt trend grouped by day/week
+        $trendRows = DB::table('stock_receipts')
+            ->where('status', 'posted')
+            ->whereDate('receipt_date', '>=', $dateFrom)
+            ->whereDate('receipt_date', '<=', $dateTo)
+            ->selectRaw('receipt_date, COUNT(*) as cnt')
+            ->groupBy('receipt_date')
+            ->orderBy('receipt_date')
+            ->get();
+
+        foreach ($trendRows as $row) {
+            $local = Carbon::parse((string) $row->receipt_date, $tz);
+            $key = $local->format('M d');
+            $receiptTrend[$key] = ($receiptTrend[$key] ?? 0) + (int) $row->cnt;
+        }
+
+        // Status counts
+        $statusCounts = DB::table('stock_receipts')
+            ->whereDate('receipt_date', '>=', $dateFrom)
+            ->whereDate('receipt_date', '<=', $dateTo)
+            ->selectRaw('status, COUNT(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status')
+            ->all();
+
+        $pendingConfirmation = (int) ($statusCounts['pending_confirmation'] ?? 0);
+        $postedReceipts = (int) ($statusCounts['posted'] ?? 0);
+
+        // Recent receipts (last 10)
+        $recentReceipts = DB::table('stock_receipts')
+            ->where('status', 'posted')
+            ->orderByDesc('receipt_date')
+            ->limit(10)
+            ->get(['id', 'reference', 'supplier_name', 'receipt_date', 'status'])
+            ->toArray();
+
+        return compact(
+            'totalReceipts', 'totalCost', 'bySupplier',
+            'receiptTrend', 'recentReceipts', 'pendingConfirmation', 'postedReceipts'
+        );
+    }
+
+    /**
+     * Compute audit & governance analytics.
+     *
+     * @return array<string, mixed>
+     */
+    public function computeAuditAnalytics(Carbon $utcStart, Carbon $utcEnd): array
+    {
+        $totalEvents = 0;
+        $byCategory = [];
+        $byUser = [];
+        $trendByDay = [];
+        $recentEvents = collect();
+        $sensitiveCount = 0;
+        $approvalStats = ['pending' => 0, 'approved' => 0, 'rejected' => 0];
+
+        if (Schema::hasTable('audit_logs')) {
+            $totalEvents = (int) DB::table('audit_logs')
+                ->whereBetween('created_at', [$utcStart, $utcEnd])
+                ->count();
+
+            // Events by category
+            $catCol = Schema::hasColumn('audit_logs', 'event_category') ? 'event_category' : 'action';
+            $catRows = DB::table('audit_logs')
+                ->whereBetween('created_at', [$utcStart, $utcEnd])
+                ->selectRaw("{$catCol} as category, COUNT(*) as cnt")
+                ->groupBy('category')
+                ->orderByDesc('cnt')
+                ->limit(10)
+                ->get();
+
+            $palette = ['#4f46e5', '#0d9488', '#f59e0b', '#ef4444', '#8b5cf6', '#10b981', '#3b82f6', '#ec4899', '#14b8a6', '#f97316'];
+            foreach ($catRows as $idx => $row) {
+                $cnt = (int) $row->cnt;
+                $byCategory[] = [
+                    'label' => (string) $row->category,
+                    'value' => $cnt,
+                    'display' => number_format($cnt).' events',
+                    'color' => $palette[$idx % count($palette)],
+                ];
+            }
+
+            // Events by user (top 10)
+            $userRows = DB::table('audit_logs as a')
+                ->leftJoin('users as u', 'u.id', '=', 'a.user_id')
+                ->whereBetween('a.created_at', [$utcStart, $utcEnd])
+                ->selectRaw('COALESCE(u.name, \'System\') as user_name, COUNT(*) as cnt')
+                ->groupBy('user_name')
+                ->orderByDesc('cnt')
+                ->limit(10)
+                ->get();
+
+            foreach ($userRows as $row) {
+                $byUser[] = [
+                    'label' => (string) $row->user_name,
+                    'value' => (int) $row->cnt,
+                    'display' => number_format((int) $row->cnt).' events',
+                    'color' => '#4f46e5',
+                ];
+            }
+
+            // Daily trend
+            $tz = config('pms.timezone', 'Africa/Addis_Ababa');
+            $trendRows = DB::table('audit_logs')
+                ->whereBetween('created_at', [$utcStart, $utcEnd])
+                ->selectRaw('DATE(created_at) as day, COUNT(*) as cnt')
+                ->groupBy('day')
+                ->orderBy('day')
+                ->get();
+
+            foreach ($trendRows as $row) {
+                $key = Carbon::parse((string) $row->day, $tz)->format('M d');
+                $trendByDay[$key] = (int) $row->cnt;
+            }
+
+            // Count sensitive actions (auth failures, deletions, approval actions, backup)
+            $sensitiveCount = (int) DB::table('audit_logs')
+                ->whereBetween('created_at', [$utcStart, $utcEnd])
+                ->where(function ($q) {
+                    $q->where('action', 'like', 'auth.login.failed%')
+                      ->orWhere('action', 'like', '%.deleted%')
+                      ->orWhere('action', 'like', 'backup.%')
+                      ->orWhere('action', 'like', 'approval.%');
+                })
+                ->count();
+
+            // Recent events
+            $recentEvents = DB::table('audit_logs as a')
+                ->leftJoin('users as u', 'u.id', '=', 'a.user_id')
+                ->whereBetween('a.created_at', [$utcStart, $utcEnd])
+                ->orderByDesc('a.id')
+                ->limit(15)
+                ->get(['a.action', 'a.created_at', 'a.description', 'u.name as user_name']);
+        }
+
+        if (Schema::hasTable('approval_requests')) {
+            $apRows = DB::table('approval_requests')
+                ->whereBetween('created_at', [$utcStart, $utcEnd])
+                ->selectRaw('status, COUNT(*) as cnt')
+                ->groupBy('status')
+                ->pluck('cnt', 'status')
+                ->all();
+
+            $approvalStats = [
+                'pending'  => (int) ($apRows['pending'] ?? 0),
+                'approved' => (int) ($apRows['approved'] ?? 0),
+                'rejected' => (int) ($apRows['rejected'] ?? 0),
+            ];
+        }
+
+        return compact(
+            'totalEvents', 'byCategory', 'byUser',
+            'trendByDay', 'recentEvents', 'sensitiveCount', 'approvalStats'
+        );
     }
 
     private function bucketKey(Carbon $local, string $groupBy): string

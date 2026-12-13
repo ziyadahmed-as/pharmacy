@@ -39,6 +39,8 @@ class Index extends Component
     #[Url]
     public string $toDate = '';
 
+    public int $perPage = 20;
+
     public function mount(): void
     {
         $user = Auth::user();
@@ -47,7 +49,7 @@ class Index extends Component
 
     public function updating(string $property): void
     {
-        if (in_array($property, ['search', 'status', 'userId', 'fromDate', 'toDate'], true)) {
+        if (in_array($property, ['search', 'status', 'userId', 'fromDate', 'toDate', 'perPage'], true)) {
             $this->resetPage();
         }
     }
@@ -68,7 +70,7 @@ class Index extends Component
 
         if (! Schema::hasTable('sales')) {
             return view('livewire.sales.index', [
-                'sales' => new \Illuminate\Pagination\LengthAwarePaginator([], 0, 20),
+                'sales' => new \Illuminate\Pagination\LengthAwarePaginator([], 0, $this->perPage),
                 'summary' => ['count' => 0, 'completed_total' => 0, 'voided_count' => 0, 'reprints_count' => 0],
                 'cashiers' => collect(),
                 'isManagerOrOwner' => $isManagerOrOwner,
@@ -115,7 +117,7 @@ class Index extends Component
             'reprints_count' => (int) (clone $summaryBase)->sum('reprint_count'),
         ];
 
-        $sales = $query->orderByDesc('completed_at')->orderByDesc('id')->paginate(20);
+        $sales = $query->orderByDesc('completed_at')->orderByDesc('id')->paginate($this->perPage);
 
         $cashiers = $isManagerOrOwner && Schema::hasTable('users')
             ? User::orderBy('name')->get(['id', 'name'])

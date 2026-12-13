@@ -129,6 +129,10 @@ Route::middleware(['auth', 'account.active'])->group(function () {
 
             // UC-37: Backup & Restore
             Route::get('/admin/backups', App\Livewire\Backup\Dashboard::class)->middleware('can:backup.run')->name('admin.backups');
+            Route::get('/admin/backups/download/{filename}', [App\Http\Controllers\BackupDownloadController::class, 'download'])
+                ->where('filename', '[A-Za-z0-9._\-]+')
+                ->middleware(['can:backup.run', 'throttle:5,1'])
+                ->name('admin.backups.download');
             Route::get('/backup/checklist', RestoreChecklist::class)->middleware('can:access-business-data')->name('backup.checklist');
 
             // UC-01 / UC-03: Product Catalogue

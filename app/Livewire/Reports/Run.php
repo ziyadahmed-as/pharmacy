@@ -269,24 +269,31 @@ class Run extends Component
         $userId = Auth::id();
         ReportSavedFilter::updateOrCreate(
             [
-                'user_id' => $userId,
+                'user_id'    => $userId,
                 'report_key' => $this->type,
-                'name' => trim($this->filterPresetName),
+                'name'       => trim($this->filterPresetName),
             ],
             [
                 'filters' => [
-                    'start_date'  => $this->startDate,
-                    'end_date'    => $this->endDate,
-                    'mode'        => $this->mode,
-                    'group_by'    => $this->groupBy,
-                    'search'      => $this->search,
-                    'category_id' => $this->categoryId,
-                    'user_id'     => $this->userId,
-                    'till_id'     => $this->tillId,
-                    'product_id'  => $this->productId,
-                    'status'      => $this->status,
-                    'batch_id'    => $this->batchId,
-                    'batch_no'    => $this->batchNo,
+                    'start_date'     => $this->startDate,
+                    'end_date'       => $this->endDate,
+                    'mode'           => $this->mode,
+                    'group_by'       => $this->groupBy,
+                    'search'         => $this->search,
+                    'category_id'    => $this->categoryId,
+                    'user_id'        => $this->userId,
+                    'till_id'        => $this->tillId,
+                    'product_id'     => $this->productId,
+                    'status'         => $this->status,
+                    'batch_id'       => $this->batchId,
+                    'batch_no'       => $this->batchNo,
+                    'method'         => $this->method,
+                    'threshold_days' => $this->thresholdDays,
+                    'customer_id'    => $this->customerId,
+                    'reason'         => $this->reason,
+                    'action'         => $this->action,
+                    'month'          => $this->month,
+                    'sub_report'     => $this->subReport,
                 ],
             ]
         );
@@ -309,18 +316,25 @@ class Run extends Component
 
         if ($preset && is_array($preset->filters)) {
             $f = $preset->filters;
-            $this->startDate  = $f['start_date']  ?? $this->startDate;
-            $this->endDate    = $f['end_date']    ?? $this->endDate;
-            $this->mode       = $f['mode']        ?? $this->mode;
-            $this->groupBy    = $f['group_by']    ?? $this->groupBy;
-            $this->search     = $f['search']      ?? '';
-            $this->categoryId = $f['category_id'] ?? '';
-            $this->userId     = $f['user_id']     ?? '';
-            $this->tillId     = $f['till_id']     ?? '';
-            $this->productId  = $f['product_id']  ?? '';
-            $this->status     = $f['status']      ?? '';
-            $this->batchId    = $f['batch_id']    ?? '';
-            $this->batchNo    = $f['batch_no']    ?? '';
+            $this->startDate    = $f['start_date']     ?? $this->startDate;
+            $this->endDate      = $f['end_date']       ?? $this->endDate;
+            $this->mode         = $f['mode']           ?? $this->mode;
+            $this->groupBy      = $f['group_by']       ?? $this->groupBy;
+            $this->search       = $f['search']         ?? '';
+            $this->categoryId   = $f['category_id']    ?? '';
+            $this->userId       = $f['user_id']        ?? '';
+            $this->tillId       = $f['till_id']        ?? '';
+            $this->productId    = $f['product_id']     ?? '';
+            $this->status       = $f['status']         ?? '';
+            $this->batchId      = $f['batch_id']       ?? '';
+            $this->batchNo      = $f['batch_no']       ?? '';
+            $this->method       = $f['method']         ?? '';
+            $this->thresholdDays = $f['threshold_days'] ?? '';
+            $this->customerId   = $f['customer_id']    ?? '';
+            $this->reason       = $f['reason']         ?? '';
+            $this->action       = $f['action']         ?? '';
+            $this->month        = $f['month']          ?? '';
+            $this->subReport    = $f['sub_report']     ?? '';
             $this->page = 1;
             $this->feedbackMessage = "Loaded preset '{$name}'.";
         }

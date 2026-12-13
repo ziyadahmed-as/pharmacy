@@ -35,6 +35,7 @@ return [
     'close_shift' => 'ፈረቃ ዝጋ',
     'shifts' => 'የገንዘብ ፈረቃዎች',
     'tills' => 'ካሳዎች',
+    'shift_management' => 'ፈረቃ',
     'prescriptions' => 'ማዘዣዎች (ቀመሮች)',
     'prescribers' => 'የሀኪሞች መዝገብ',
     'prescriptions_search' => 'የቀመር ፍለጋ',
