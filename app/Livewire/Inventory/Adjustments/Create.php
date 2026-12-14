@@ -117,6 +117,24 @@ class Create extends Component
 
     // ── Product search ───────────────────────────────────────────────────────
 
+    public function updatedSubReason(): void
+    {
+        if ($this->product_id && ! $this->stockedProductQuery(false)->where('id', $this->product_id)->exists()) {
+            $this->product_id = null;
+            $this->batch_id = null;
+            $this->product_search = '';
+
+            return;
+        }
+
+        if ($this->batch_id && ! $this->isAddition) {
+            $batch = Batch::with('batchStocks')->find($this->batch_id);
+            if (! $batch || $batch->sellableStockQuantity() <= 0) {
+                $this->batch_id = null;
+            }
+        }
+    }
+
     public function updatedProductSearch(): void
     {
         $this->product_id = null;
@@ -125,35 +143,94 @@ class Create extends Component
 
     public function selectProduct(int $productId): void
     {
-        $this->product_id = $productId;
-        $product = Product::find($productId);
-        if ($product) {
-            $this->product_search = trim($product->brand . ' ' . ($product->strength ?? '') . ' (' . $product->generic_name . ')');
+        $product = $this->stockedProductQuery(false)->find($productId);
+        if (! $product) {
+            $this->product_id = null;
+            $this->batch_id   = null;
+
+            return;
         }
-        $this->batch_id = null;
+
+        $this->product_id = $product->id;
+        $this->product_search = trim($product->brand . ' ' . ($product->strength ?? '') . ' (' . $product->generic_name . ')');
+        $batches = $this->availableBatches;
+        $this->batch_id = $batches->count() === 1 ? $batches->first()->id : null;
     }
 
-    public function updatedProductId(): void
+    public function clearSelectedProduct(): void
     {
-        $this->batch_id = null;
+        $this->product_id     = null;
+        $this->batch_id       = null;
+        $this->product_search = '';
+    }
+
+    public function updatedProductId($value): void
+    {
+        $id = $value !== null && $value !== '' ? (int) $value : null;
+        if (! $id) {
+            $this->product_id = null;
+            $this->batch_id   = null;
+
+            return;
+        }
+
+        $product = $this->stockedProductQuery(false)->find($id);
+        if (! $product) {
+            $this->product_id = null;
+            $this->batch_id   = null;
+
+            return;
+        }
+
+        $this->product_id = $product->id;
+        $batches = $this->availableBatches;
+        $this->batch_id = $batches->count() === 1 ? $batches->first()->id : null;
     }
 
     // ── Computed properties ──────────────────────────────────────────────────
 
+    private function stockedProductQuery(bool $applySearch = true)
+    {
+        $query = Product::query()
+            ->where('is_active', true)
+            ->withSum(['batchStocks as sellable_stock' => fn ($q) => $q->where('batch_stocks.status', 'sellable')], 'batch_stocks.quantity');
+
+        if ($this->isAddition) {
+            $query->whereHas('batches');
+        } else {
+            $query->whereHas('batchStocks', function ($q) {
+                $q->where('batch_stocks.status', 'sellable')->where('batch_stocks.quantity', '>', 0);
+            });
+        }
+
+        $term = trim($this->product_search);
+        if ($applySearch && $term !== '') {
+            $query->where(function ($q) use ($term) {
+                $q->where('brand', 'like', '%' . $term . '%')
+                  ->orWhere('generic_name', 'like', '%' . $term . '%')
+                  ->orWhere('product_code', 'like', '%' . $term . '%')
+                  ->orWhere('barcode', 'like', '%' . $term . '%');
+            });
+        }
+
+        return $query->orderBy('brand');
+    }
+
+    public function getStockedProductsProperty(): Collection
+    {
+        return $this->stockedProductQuery(! (bool) $this->product_id)
+            ->limit(100)
+            ->get();
+    }
+
     public function getMatchingProductsProperty(): Collection
     {
-        if (strlen(trim($this->product_search)) < 2 || $this->product_id) {
+        if (trim($this->product_search) === '' || $this->product_id) {
             return collect();
         }
 
-        return Product::query()
-            ->where(function ($q) {
-                $q->where('brand', 'like', '%' . $this->product_search . '%')
-                  ->orWhere('generic_name', 'like', '%' . $this->product_search . '%')
-                  ->orWhere('barcode', 'like', '%' . $this->product_search . '%');
-            })
-            ->where('is_active', true)
-            ->limit(8)
+        return $this->stockedProductQuery(true)
+            ->limit(12)
             ->get();
     }
 
@@ -163,11 +240,17 @@ class Create extends Component
             return collect();
         }
 
-        return Batch::query()
+        $batches = Batch::query()
             ->where('product_id', $this->product_id)
             ->with(['batchStocks'])
             ->orderBy('expiry_date')
             ->get();
+
+        if (! $this->isAddition) {
+            return $batches->filter(fn (Batch $b) => $b->sellableStockQuantity() > 0)->values();
+        }
+
+        return $batches;
     }
 
     public function getSelectedBatchProperty(): ?Batch

@@ -11,6 +11,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Exceptions\PaymentMismatchException;
 use App\Exceptions\SellabilityException;
 use App\Models\Batch;
+use App\Models\Category;
 use App\Models\Customer;
 use App\Models\HeldSale;
 use App\Models\Product;
@@ -181,8 +182,17 @@ class Sale extends Component
     /** Free-text filter for the browse panel (name / generic / barcode). */
     public string $browseSearch = '';
 
+    /** Category filter for the POS product table. */
+    public string $browseCategoryId = '';
+
+    /** Classification filter for the POS product table (otc, rx, controlled, non_drug). */
+    public string $browseClassification = '';
+
+    /** Attribute filter for the POS product table (in_stock, rx_required, cold_chain, loose_allowed, form:<dosage_form>). */
+    public string $browseAttribute = '';
+
     /** Items per page in the browse panel. */
-    public int $browsePerPage = 20;
+    public int $browsePerPage = 10;
 
     /** @var array<int, string> */
     public array $resumeWarnings = [];
@@ -339,6 +349,30 @@ class Sale extends Component
         $this->resetPage('browsePage');
     }
 
+    public function updatedBrowseCategoryId(): void
+    {
+        $this->resetPage('browsePage');
+    }
+
+    public function updatedBrowseClassification(): void
+    {
+        $this->resetPage('browsePage');
+    }
+
+    public function updatedBrowseAttribute(): void
+    {
+        $this->resetPage('browsePage');
+    }
+
+    public function resetBrowseFilters(): void
+    {
+        $this->browseSearch = '';
+        $this->browseCategoryId = '';
+        $this->browseClassification = '';
+        $this->browseAttribute = '';
+        $this->resetPage('browsePage');
+    }
+
     /**
      * Re-render after a sale completes so quantities in the browse panel
      * reflect the deducted stock without a full page reload.
@@ -369,13 +403,20 @@ class Sale extends Component
             return;
         }
 
+        $hasBarcodeCol = \Illuminate\Support\Facades\Schema::hasColumn('products', 'barcode');
+        $hasCodeCol    = \Illuminate\Support\Facades\Schema::hasColumn('products', 'product_code');
+
         $products = Product::query()
             ->where('is_active', true)
-            ->where(function ($q) use ($query) {
+            ->where(function ($q) use ($query, $hasBarcodeCol, $hasCodeCol) {
                 $q->where('brand', 'like', "%{$query}%")
-                    ->orWhere('generic_name', 'like', "%{$query}%")
-                    ->orWhere('barcode', $query)
-                    ->orWhere('product_code', $query);
+                    ->orWhere('generic_name', 'like', "%{$query}%");
+                if ($hasBarcodeCol) {
+                    $q->orWhere('barcode', $query);
+                }
+                if ($hasCodeCol) {
+                    $q->orWhere('product_code', $query);
+                }
             })
             ->with(['units', 'batches.batchStocks' => fn ($q) => $q->where('status', 'sellable')])
             ->limit(8)
@@ -414,10 +455,21 @@ class Sale extends Component
             return;
         }
 
+        $hasBarcodeCol = \Illuminate\Support\Facades\Schema::hasColumn('products', 'barcode');
+        $hasCodeCol    = \Illuminate\Support\Facades\Schema::hasColumn('products', 'product_code');
+
         $product = Product::where('is_active', true)
-            ->where(function ($q) use ($code) {
-                $q->where('barcode', $code)
-                    ->orWhere('product_code', $code);
+            ->where(function ($q) use ($code, $hasBarcodeCol, $hasCodeCol) {
+                if ($hasBarcodeCol) {
+                    $q->where('barcode', $code);
+                    if ($hasCodeCol) {
+                        $q->orWhere('product_code', $code);
+                    }
+                } elseif ($hasCodeCol) {
+                    $q->where('product_code', $code);
+                } else {
+                    $q->where('brand', $code);
+                }
             })
             ->first();
 
@@ -508,10 +560,11 @@ class Sale extends Component
 
         $availableBatchesData = $eligibleBatches->map(function ($b) {
             return [
-                'id' => $b->id,
+                'id'       => $b->id,
                 'batch_no' => $b->batch_no,
-                'expiry' => $b->expiry_date?->format('Y-m-d') ?? '-',
-                'stock' => (int) ($b->quantity_on_hand ?? $b->stocks()->where('status', 'sellable')->sum('quantity')),
+                'expiry'   => $b->expiry_date?->format('Y-m-d') ?? '-',
+                'stock'    => FefoBatchResolver::batchAvailableQuantity($b),
+                'supplier' => $b->supplier_name ?? '—',
             ];
         })->all();
 
@@ -526,11 +579,28 @@ class Sale extends Component
             }
         }
 
+        $linkedPLine = null;
+        if ($this->selectedPrescriptionId && in_array($product->classification, ['rx', 'controlled'], true)) {
+            $rx = \App\Models\Prescription::with('lines')->find($this->selectedPrescriptionId);
+            $linkedPLine = $rx?->lines->firstWhere('product_id', $product->id);
+        }
+
         // Check if item already exists in cart with same unit & default batch
         foreach ($this->cart as $index => $item) {
             if ($item['product_id'] === $product->id && $item['unit_id'] === null && ! $item['is_fefo_override']) {
-                $this->cart[$index]['quantity']++;
-                $this->cart[$index]['subtotal'] = $this->cart[$index]['quantity'] * $this->cart[$index]['unit_price'];
+                $newQty = $this->cart[$index]['quantity'] + 1;
+                if ($linkedPLine && $newQty > $linkedPLine->remainingQuantity()) {
+                    $this->errorMessage = "Cannot exceed prescribed remaining quantity ({$linkedPLine->remainingQuantity()}) for {$product->brand}.";
+                    return;
+                }
+                $availableStock = FefoBatchResolver::getAvailableStock($product);
+                if ($newQty > $availableStock) {
+                    $this->errorMessage = "Only {$availableStock} eligible units available for {$product->brand}.";
+                    return;
+                }
+                $this->cart[$index]['quantity'] = $newQty;
+                $this->cart[$index]['subtotal'] = $newQty * $this->cart[$index]['unit_price'];
+                $this->cart[$index]['fefo_allocations'] = $this->buildFefoPreview($product, $newQty);
                 $this->recalculatePayments();
                 $this->search = '';
                 $this->searchResults = [];
@@ -540,25 +610,33 @@ class Sale extends Component
         }
 
         $this->cart[] = [
-            'temp_id' => (string) Str::uuid(),
-            'product_id' => $product->id,
-            'brand' => $product->brand,
-            'generic_name' => $product->generic_name,
-            'classification' => $product->classification,
+            'temp_id'               => (string) Str::uuid(),
+            'product_id'            => $product->id,
+            'brand'                 => $product->brand,
+            'generic_name'          => $product->generic_name,
+            'strength'              => $product->strength,
+            'dosage_form'           => $product->dosage_form,
+            'classification'        => $product->classification,
             'prescription_required' => (bool) $product->prescription_required,
-            'unit_id' => null,
-            'unit_name' => $product->unit ?: 'piece',
-            'available_units' => $unitsData,
-            'quantity' => 1,
-            'unit_price' => (int) $priceRecord->price,
-            'subtotal' => (int) $priceRecord->price,
-            'batch_id' => $earliestBatch->id,
-            'batch_no' => $earliestBatch->batch_no,
-            'expiry_date' => $earliestBatch->expiry_date?->format('Y-m-d') ?? '-',
-            'is_fefo_override' => false,
-            'override_reason' => null,
-            'available_batches' => $availableBatchesData,
-            'thumbnail_url' => ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
+            'unit_id'               => null,
+            'unit_name'             => $product->unit ?: 'piece',
+            'unit_factor'           => 1,
+            'available_units'       => $unitsData,
+            'quantity'              => 1,
+            'quantity_prescribed'   => $linkedPLine ? (int) $linkedPLine->quantity_prescribed : null,
+            'unit_price'            => (int) $priceRecord->price,
+            'subtotal'              => (int) $priceRecord->price,
+            'batch_id'              => $earliestBatch->id,
+            'batch_no'              => $earliestBatch->batch_no,
+            'expiry_date'           => $earliestBatch->expiry_date?->format('Y-m-d') ?? '-',
+            'supplier_name'         => $earliestBatch->supplier_name ?? '—',
+            'fefo_allocations'      => $this->buildFefoPreview($product, 1),
+            'is_fefo_override'      => false,
+            'override_reason'       => null,
+            'available_batches'     => $availableBatchesData,
+            'thumbnail_url'         => ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
+            'rx_linked'             => $linkedPLine !== null,
+            'prescription_line_id'  => $linkedPLine?->id,
         ];
 
         $this->search = '';
@@ -649,6 +727,8 @@ class Sale extends Component
      */
     public function updateQuantity(string $tempId, int $delta): void
     {
+        $this->errorMessage = null;
+
         foreach ($this->cart as $index => $line) {
             if ($line['temp_id'] === $tempId) {
                 $newQty = $line['quantity'] + $delta;
@@ -658,17 +738,35 @@ class Sale extends Component
                     return;
                 }
 
+                $factor = max(1, (int) ($line['unit_factor'] ?? 1));
+                if (! empty($line['unit_id']) && $factor === 1) {
+                    $factor = max(1, (int) (ProductUnit::find((int) $line['unit_id'])?->factor ?? 1));
+                }
+                $newBaseQty = $newQty * $factor;
+
                 // Enforce per-line prescription quantity limit
                 if (! empty($line['prescription_line_id']) && $delta > 0) {
                     $pLine = \App\Models\PrescriptionLine::find($line['prescription_line_id']);
-                    if ($pLine && $newQty > $pLine->remainingQuantity()) {
-                        $this->addError('cart', "Cannot exceed prescribed quantity ({$pLine->remaining_quantity}) for {$line['brand']}.");
+                    if ($pLine && $newBaseQty > $pLine->remainingQuantity()) {
+                        $this->errorMessage = "Cannot exceed prescribed quantity ({$pLine->remainingQuantity()}) for {$line['brand']}.";
+                        return;
+                    }
+                }
+
+                $product = Product::find((int) $line['product_id']);
+                if ($product && $delta > 0) {
+                    $availableStock = FefoBatchResolver::getAvailableStock($product);
+                    if ($newBaseQty > $availableStock) {
+                        $this->errorMessage = "Requested quantity ({$newBaseQty}) exceeds available sellable stock ({$availableStock}) for {$line['brand']}.";
                         return;
                     }
                 }
 
                 $this->cart[$index]['quantity'] = $newQty;
                 $this->cart[$index]['subtotal'] = $newQty * $line['unit_price'];
+                if ($product && empty($line['is_fefo_override'])) {
+                    $this->cart[$index]['fefo_allocations'] = $this->buildFefoPreview($product, $newBaseQty);
+                }
                 break;
             }
         }
@@ -693,10 +791,24 @@ class Sale extends Component
                     return;
                 }
 
+                $factor = $unit ? max(1, (int) $unit->factor) : 1;
+                $baseQty = $this->cart[$index]['quantity'] * $factor;
+                if (! empty($line['prescription_line_id'])) {
+                    $pLine = \App\Models\PrescriptionLine::find($line['prescription_line_id']);
+                    if ($pLine && $baseQty > $pLine->remainingQuantity()) {
+                        $this->errorMessage = "Cannot exceed prescribed quantity ({$pLine->remainingQuantity()}) for {$line['brand']}.";
+                        return;
+                    }
+                }
+
                 $this->cart[$index]['unit_id'] = $unit?->id;
                 $this->cart[$index]['unit_name'] = $unit ? $unit->name : ($product->unit ?: 'piece');
+                $this->cart[$index]['unit_factor'] = $factor;
                 $this->cart[$index]['unit_price'] = (int) $price->price;
                 $this->cart[$index]['subtotal'] = $this->cart[$index]['quantity'] * (int) $price->price;
+                if (empty($line['is_fefo_override'])) {
+                    $this->cart[$index]['fefo_allocations'] = $this->buildFefoPreview($product, $baseQty);
+                }
                 break;
             }
         }
@@ -1082,7 +1194,15 @@ class Sale extends Component
         $this->rxPatientSearchResults = [];
         $this->rxScan               = null;
         $this->rxMedicineLines      = [
-            ['product_id' => null, 'product_name' => '', 'dose' => '', 'quantity' => 1, 'search' => '', 'results' => []],
+            [
+                'temp_id'      => (string) Str::uuid(),
+                'product_id'   => null,
+                'product_name' => '',
+                'dose'         => '',
+                'quantity'     => 1,
+                'search'       => '',
+                'results'      => [],
+            ],
         ];
         $this->resetErrorBag();
     }
@@ -1091,6 +1211,7 @@ class Sale extends Component
     public function rxAddMedicineLine(): void
     {
         $this->rxMedicineLines[] = [
+            'temp_id'      => (string) Str::uuid(),
             'product_id'   => null,
             'product_name' => '',
             'dose'         => '',
@@ -1108,6 +1229,14 @@ class Sale extends Component
         }
     }
 
+    /** Search medicines inside the Rx drawer (supports live typing & duplicate-safe info). */
+    public function updatedRxMedicineLines(mixed $value, string $key): void
+    {
+        if (preg_match('/^(\d+)\.search$/', $key, $m)) {
+            $this->rxSearchMedicine((int) $m[1]);
+        }
+    }
+
     /** Search Rx medicines inside the drawer. */
     public function rxSearchMedicine(int $index): void
     {
@@ -1116,24 +1245,57 @@ class Sale extends Component
             $this->rxMedicineLines[$index]['results'] = [];
             return;
         }
+
+        $hasBarcodeCol = \Illuminate\Support\Facades\Schema::hasColumn('products', 'barcode');
+        $hasCodeCol    = \Illuminate\Support\Facades\Schema::hasColumn('products', 'product_code');
+
         $results = \App\Models\Product::where('is_active', true)
-            ->whereIn('classification', ['rx', 'controlled'])
-            ->where(fn ($q) => $q->where('brand', 'like', "%{$term}%")
-                                 ->orWhere('generic_name', 'like', "%{$term}%")
-                                 ->orWhere('barcode', $term))
-            ->limit(8)
-            ->get(['id','brand','generic_name','strength','dosage_form'])
-            ->map(fn ($p) => [
-                'id'    => $p->id,
-                'label' => trim($p->brand . ' ' . ($p->strength ?? '') . ' ' . ($p->dosage_form ?? '')),
-            ])
+            ->whereIn('classification', ['otc', 'rx', 'controlled'])
+            ->where(function ($q) use ($term, $hasBarcodeCol, $hasCodeCol) {
+                $q->where('brand', 'like', "%{$term}%")
+                  ->orWhere('generic_name', 'like', "%{$term}%");
+                if ($hasBarcodeCol) {
+                    $q->orWhere('barcode', $term);
+                }
+                if ($hasCodeCol) {
+                    $q->orWhere('product_code', $term);
+                }
+            })
+            ->limit(10)
+            ->get(['id', 'brand', 'generic_name', 'strength', 'dosage_form', 'classification'])
+            ->map(function ($p) {
+                $stock = FefoBatchResolver::getAvailableStock($p);
+                $price = PriceResolver::at($p, null);
+
+                return [
+                    'id'              => $p->id,
+                    'label'           => trim($p->brand . ' ' . ($p->strength ?? '') . ' ' . ($p->dosage_form ?? '')),
+                    'classification'  => $p->classification,
+                    'available_stock' => $stock,
+                    'price_etb'       => $price ? number_format($price->price / 100, 2) : null,
+                ];
+            })
             ->all();
         $this->rxMedicineLines[$index]['results'] = $results;
     }
 
-    /** Select a product from the medicine search results. */
+    /** Select a product from the medicine search results (auto-merges duplicates). */
     public function rxSelectMedicine(int $index, int $productId, string $label): void
     {
+        foreach ($this->rxMedicineLines as $existingIdx => $existingLine) {
+            if ($existingIdx !== $index && (int) ($existingLine['product_id'] ?? 0) === $productId) {
+                $added = max(1, (int) ($this->rxMedicineLines[$index]['quantity'] ?? 1));
+                $this->rxMedicineLines[$existingIdx]['quantity'] = max(1, (int) ($existingLine['quantity'] ?? 1)) + $added;
+                if (count($this->rxMedicineLines) > 1) {
+                    array_splice($this->rxMedicineLines, $index, 1);
+                } else {
+                    $this->rxMedicineLines[$index]['search'] = $this->rxMedicineLines[$index]['product_name'] ?? '';
+                    $this->rxMedicineLines[$index]['results'] = [];
+                }
+                return;
+            }
+        }
+
         $this->rxMedicineLines[$index]['product_id']   = $productId;
         $this->rxMedicineLines[$index]['product_name'] = $label;
         $this->rxMedicineLines[$index]['search']       = $label;
@@ -1151,6 +1313,7 @@ class Sale extends Component
             $product = \App\Models\Product::find($this->pendingRxProductId);
             if ($product) {
                 $this->rxMedicineLines = [[
+                    'temp_id'      => (string) Str::uuid(),
                     'product_id'   => $product->id,
                     'product_name' => $product->brand . ($product->strength ? ' ' . $product->strength : ''),
                     'dose'         => '',
@@ -1206,7 +1369,7 @@ class Sale extends Component
     }
 
     /**
-     * Save the quick prescription, then add the pending Rx product to the cart.
+     * Save the quick prescription atomically via RegisterAndLoadCart, then load all lines into the cart.
      */
     public function saveRxAndDispense(): void
     {
@@ -1225,104 +1388,112 @@ class Sale extends Component
         }
 
         try {
+            $linesPayload = [];
+            foreach ($this->rxMedicineLines as $idx => $ml) {
+                $productId   = ! empty($ml['product_id']) ? (int) $ml['product_id'] : null;
+                $typedSearch = trim((string) ($ml['search'] ?? ''));
+
+                if (! $productId) {
+                    if ($typedSearch === '') {
+                        continue;
+                    }
+                    $matches = Product::query()
+                        ->where('is_active', true)
+                        ->whereIn('classification', ['otc', 'rx', 'controlled'])
+                        ->where(fn ($q) => $q->where('brand', $typedSearch)->orWhere('generic_name', $typedSearch))
+                        ->get();
+                    if ($matches->count() === 1) {
+                        $productId = $matches->first()->id;
+                    } else {
+                        $this->addError('rxPrescriberName', "Medicine #" . ($idx + 1) . " (\"{$typedSearch}\"): please select the medicine from the dropdown suggestions.");
+                        return;
+                    }
+                }
+
+                $qty = max(1, (int) ($ml['quantity'] ?? 1));
+                $linesPayload[] = [
+                    'product_id' => $productId,
+                    'dose'       => trim((string) ($ml['dose'] ?? '')) ?: '—',
+                    'quantity'   => $qty,
+                ];
+            }
+
+            if (empty($linesPayload) && $this->pendingRxProductId) {
+                $linesPayload[] = [
+                    'product_id' => (int) $this->pendingRxProductId,
+                    'dose'       => '—',
+                    'quantity'   => 1,
+                ];
+            }
+
+            if (empty($linesPayload)) {
+                $this->addError('rxPrescriberName', __('prescriptions.at_least_one_line_required'));
+                return;
+            }
+
             $scanPath = null;
             if ($this->rxScan) {
                 $ext      = $this->rxScan->getClientOriginalExtension();
-                $scanPath = $this->rxScan->storeAs('prescriptions', \Illuminate\Support\Str::uuid().".$ext", 'private');
+                $scanPath = $this->rxScan->storeAs('prescriptions', Str::uuid() . ".{$ext}", 'private');
             }
 
-            $rx = \App\Models\Prescription::create([
-                'prescription_number'        => \App\Services\DocumentSequence::next('prescription', 'RX'),
-                'prescriber_name'            => trim($this->rxPrescriberName),
-                'prescriber_registration_no' => trim($this->rxPrescriberRegNo),
-                'doctor_name'                => trim($this->rxPrescriberName),
-                'hospital_name'              => trim($this->rxHospitalName) ?: null,
-                'prescription_date'          => $this->rxPrescriptionDate,
-                'customer_id'                => $this->rxPatientCustomerId,
-                'status'                     => \App\Models\Prescription::STATUS_VERIFIED,
-                'scan_path'                  => $scanPath,
-                'created_by'                 => $user->id,
-                'verified_by'                => $user->id,
-                'verified_at'                => now(),
-            ]);
+            $result = app(\App\Actions\Prescriptions\RegisterAndLoadCart::class)->execute(
+                user:             $user,
+                patientData:      [
+                    'customer_id' => $this->rxPatientCustomerId,
+                    'name'        => $this->rxPatientName,
+                    'phone'       => $this->rxPatientPhone,
+                ],
+                prescriberName:   trim($this->rxPrescriberName),
+                prescriberRegNo:  trim($this->rxPrescriberRegNo),
+                prescriptionDate: $this->rxPrescriptionDate,
+                hospitalName:     trim($this->rxHospitalName) ?: null,
+                lines:            $linesPayload,
+                scanPath:         $scanPath,
+            );
 
-            // Record full status history: registered → verified in one step at POS
-            $rx->statusHistory()->create([
-                'from_status' => null,
-                'to_status'   => \App\Models\Prescription::STATUS_REGISTERED,
-                'user_id'     => $user->id,
-                'role_used'   => \App\Services\ActingRole::for($user)?->value,
-                'notes'       => 'Created from POS Rx drawer',
-            ]);
-            $rx->statusHistory()->create([
-                'from_status' => \App\Models\Prescription::STATUS_REGISTERED,
-                'to_status'   => \App\Models\Prescription::STATUS_VERIFIED,
-                'user_id'     => $user->id,
-                'role_used'   => \App\Services\ActingRole::for($user)?->value,
-                'notes'       => 'Auto-verified at POS by dispensing pharmacist',
-            ]);
-
-            \App\Services\AuditLogger::record('prescription.registered', $rx, [], [
-                'prescription_number' => $rx->prescription_number, 'created_from' => 'pos',
-            ], [], $user);
+            $rx        = $result['prescription'];
+            $cartItems = $result['cart'];
+            $warnings  = $result['warnings'];
 
             $this->selectedPrescriptionId = $rx->id;
-            if ($this->rxPatientCustomerId) {
-                $this->selectedCustomerId = $this->rxPatientCustomerId;
+            if ($rx->customer_id) {
+                $this->selectedCustomerId = $rx->customer_id;
             }
 
-            // Create prescription lines for all medicines entered in the drawer form.
-            $lineCols = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('prescription_lines'));
-            $createdLines = [];
+            $existingLineIds = collect($this->cart)
+                ->pluck('prescription_line_id')
+                ->filter()
+                ->all();
 
-            // If form has medicine lines, use them
-            $validDrawerLines = array_filter($this->rxMedicineLines, fn($l) => ! empty($l['product_id']));
-
-            if (! empty($validDrawerLines)) {
-                foreach ($validDrawerLines as $ml) {
-                    $qty = max(1, (int) ($ml['quantity'] ?? 1));
-                    $created = $rx->lines()->create(array_intersect_key([
-                        'product_id'          => (int) $ml['product_id'],
-                        'dose'                => $ml['dose'] ?: '—',
-                        'quantity_prescribed' => $qty,
-                        'quantity_dispensed'  => 0,
-                        'remaining_quantity'  => $qty,
-                        'refills_allowed'     => 0,
-                        'refills_used'        => 0,
-                    ], $lineCols));
-                    $createdLines[(int) $ml['product_id']] = $created;
+            foreach ($cartItems as $entry) {
+                if (! in_array($entry['prescription_line_id'], $existingLineIds, true)) {
+                    $this->cart[] = $entry;
                 }
-            } elseif ($this->pendingRxProductId) {
-                // Fallback: create a single line for the detected product
-                $qty = 1;
-                $created = $rx->lines()->create(array_intersect_key([
-                    'product_id'          => $this->pendingRxProductId,
-                    'dose'                => '—',
-                    'quantity_prescribed' => $qty,
-                    'quantity_dispensed'  => 0,
-                    'remaining_quantity'  => $qty,
-                    'refills_allowed'     => 0,
-                    'refills_used'        => 0,
-                ], $lineCols));
-                $createdLines[$this->pendingRxProductId] = $created;
             }
 
-            // Add all created prescription lines to the cart
-            foreach ($createdLines as $productId => $line) {
-                $this->addRxProductToCart($productId, $line->id, $line->quantity_prescribed);
-            }
-
-            // Clear the pending detection state
             $this->pendingRxProductId = null;
             $this->pendingRxBrand     = '';
-            $this->warningMessage     = null;
+            $this->warningMessage     = ! empty($warnings) ? implode(' | ', $warnings) : null;
 
+            $this->recalculatePayments();
             $this->closeRxDrawer();
             session()->flash('status', "Prescription {$rx->prescription_number} registered.");
-
         } catch (\Throwable $e) {
             $this->addError('rxPrescriberName', $e->getMessage());
         }
+    }
+
+    /** Build FEFO split preview (batch + supplier + expiry + allocated qty) for POS cart display. */
+    private function buildFefoPreview(Product $product, int $qtyInBaseUnits): array
+    {
+        return array_map(fn ($a) => [
+            'batch_id' => $a['batch']->id,
+            'batch_no' => $a['batch']->batch_no,
+            'expiry'   => $a['batch']->expiry_date?->format('Y-m-d') ?? '-',
+            'supplier' => $a['batch']->supplier_name ?? '—',
+            'quantity' => $a['quantity'],
+        ], FefoBatchResolver::previewAllocations($product, max(1, $qtyInBaseUnits)));
     }
 
     /** Add an Rx product to the cart after prescription authorization is confirmed. */
@@ -1334,6 +1505,8 @@ class Sale extends Component
             $this->errorMessage = __('sales.no_sellable_stock_for_product', ['brand' => $product->brand]);
             return;
         }
+        $availableStock = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
+        $qtyToLoad = max(1, min($qty, $availableStock));
         $earliest = $eligibleBatches->first();
         try {
             SellabilityGuard::check($product, $earliest, 1, Auth::user(), 'sell');
@@ -1350,15 +1523,32 @@ class Sale extends Component
             'id'       => $b->id,
             'batch_no' => $b->batch_no,
             'expiry'   => $b->expiry_date?->format('Y-m-d') ?? '-',
-            'stock'    => (int) ($b->quantity_on_hand ?? $b->stocks()->where('status', 'sellable')->sum('quantity')),
+            'stock'    => FefoBatchResolver::batchAvailableQuantity($b),
+            'supplier' => $b->supplier_name ?? '—',
         ])->all();
 
-        // If the same prescription line is already in the cart, increase quantity
+        $unitsData = [];
+        if ($product->loose_allowed && $product->units->isNotEmpty()) {
+            foreach ($product->units as $u) {
+                $unitsData[] = [
+                    'id'     => $u->id,
+                    'name'   => $u->name,
+                    'factor' => $u->factor,
+                ];
+            }
+        }
+
+        $pLine = $prescriptionLineId ? \App\Models\PrescriptionLine::find($prescriptionLineId) : null;
+
+        // If the same prescription line is already in the cart, clamp to remaining prescribed qty
         if ($prescriptionLineId) {
             foreach ($this->cart as $i => $item) {
                 if (($item['prescription_line_id'] ?? null) === $prescriptionLineId) {
-                    $this->cart[$i]['quantity'] += $qty;
-                    $this->cart[$i]['subtotal']  = $this->cart[$i]['quantity'] * $this->cart[$i]['unit_price'];
+                    $maxAllowed = $pLine ? min($pLine->remainingQuantity(), $availableStock) : $availableStock;
+                    $newQty = min($maxAllowed, $this->cart[$i]['quantity'] + $qtyToLoad);
+                    $this->cart[$i]['quantity'] = max(1, $newQty);
+                    $this->cart[$i]['subtotal'] = $this->cart[$i]['quantity'] * $this->cart[$i]['unit_price'];
+                    $this->cart[$i]['fefo_allocations'] = $this->buildFefoPreview($product, $this->cart[$i]['quantity']);
                     $this->recalculatePayments();
                     return;
                 }
@@ -1367,8 +1557,10 @@ class Sale extends Component
             // No prescription line — check for existing cart entry by product only
             foreach ($this->cart as $i => $item) {
                 if ($item['product_id'] === $product->id && $item['unit_id'] === null && ! $item['is_fefo_override']) {
-                    $this->cart[$i]['quantity'] += $qty;
-                    $this->cart[$i]['subtotal']  = $this->cart[$i]['quantity'] * $this->cart[$i]['unit_price'];
+                    $newQty = min($availableStock, $this->cart[$i]['quantity'] + $qtyToLoad);
+                    $this->cart[$i]['quantity'] = max(1, $newQty);
+                    $this->cart[$i]['subtotal'] = $this->cart[$i]['quantity'] * $this->cart[$i]['unit_price'];
+                    $this->cart[$i]['fefo_allocations'] = $this->buildFefoPreview($product, $this->cart[$i]['quantity']);
                     $this->recalculatePayments();
                     return;
                 }
@@ -1376,27 +1568,33 @@ class Sale extends Component
         }
 
         $this->cart[] = [
-            'temp_id'              => (string) \Illuminate\Support\Str::uuid(),
-            'product_id'           => $product->id,
-            'brand'                => $product->brand,
-            'generic_name'         => $product->generic_name,
-            'classification'       => $product->classification,
-            'prescription_required'=> false,
-            'unit_id'              => null,
-            'unit_name'            => $product->unit ?: 'piece',
-            'available_units'      => [],
-            'quantity'             => max(1, $qty),
-            'unit_price'           => (int) $priceRecord->price,
-            'subtotal'             => max(1, $qty) * (int) $priceRecord->price,
-            'batch_id'             => $earliest->id,
-            'batch_no'             => $earliest->batch_no,
-            'expiry_date'          => $earliest->expiry_date?->format('Y-m-d') ?? '-',
-            'is_fefo_override'     => false,
-            'override_reason'      => null,
-            'available_batches'    => $batchesData,
-            'thumbnail_url'        => ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
-            'rx_linked'            => true,
-            'prescription_line_id' => $prescriptionLineId,
+            'temp_id'               => (string) \Illuminate\Support\Str::uuid(),
+            'product_id'            => $product->id,
+            'brand'                 => $product->brand,
+            'generic_name'          => $product->generic_name,
+            'strength'              => $product->strength,
+            'dosage_form'           => $product->dosage_form,
+            'classification'        => $product->classification,
+            'prescription_required' => (bool) $product->prescription_required || in_array($product->classification, ['rx', 'controlled'], true),
+            'unit_id'               => null,
+            'unit_name'             => $product->unit ?: 'piece',
+            'unit_factor'           => 1,
+            'available_units'       => $unitsData,
+            'quantity'              => $qtyToLoad,
+            'quantity_prescribed'   => $pLine ? (int) $pLine->quantity_prescribed : null,
+            'unit_price'            => (int) $priceRecord->price,
+            'subtotal'              => $qtyToLoad * (int) $priceRecord->price,
+            'batch_id'              => $earliest->id,
+            'batch_no'              => $earliest->batch_no,
+            'expiry_date'           => $earliest->expiry_date?->format('Y-m-d') ?? '-',
+            'supplier_name'         => $earliest->supplier_name ?? '—',
+            'fefo_allocations'      => $this->buildFefoPreview($product, $qtyToLoad),
+            'is_fefo_override'      => false,
+            'override_reason'       => null,
+            'available_batches'     => $batchesData,
+            'thumbnail_url'         => ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
+            'rx_linked'             => true,
+            'prescription_line_id'  => $prescriptionLineId,
         ];
         $this->recalculatePayments();
     }
@@ -1409,14 +1607,29 @@ class Sale extends Component
 
         // Browse panel: nearest-expiry-first paginated product list (UC-13).
         // NearestExpiryQuery never exposes unit_cost or any cost field.
-        $browseQuery = new NearestExpiryQuery(
-            $this->browseSearch !== '' ? ['search' => $this->browseSearch] : []
-        );
+        $browseFilters = array_filter([
+            'search'         => $this->browseSearch,
+            'category_id'    => $this->browseCategoryId,
+            'classification' => $this->browseClassification,
+            'attribute'      => $this->browseAttribute,
+        ], fn ($v) => $v !== '');
+
+        $browseQuery = new NearestExpiryQuery($browseFilters);
         $browseProducts = $this->browseOpen
             ? $browseQuery->builder($user)
-                ->with(['latestPrice', 'units'])
+                ->with(['category', 'latestPrice', 'units'])
                 ->paginate($this->browsePerPage, ['*'], 'browsePage')
             : collect();
+
+        $browseCategories = Category::orderBy('name')->get(['id', 'name']);
+        $browseDosageForms = Product::query()
+            ->where('is_active', true)
+            ->whereNotNull('dosage_form')
+            ->where('dosage_form', '!=', '')
+            ->distinct()
+            ->orderBy('dosage_form')
+            ->pluck('dosage_form')
+            ->all();
 
         // Expiry-window thresholds from Settings for colour coding.
         $rawWindows = setting('inventory.near_expiry_alert_days', [90, 60, 30]);
@@ -1467,6 +1680,8 @@ class Sale extends Component
             'heldSalesCount' => $heldSales->count(),
             'selectedCustomer' => $this->selectedCustomer,
             'browseProducts' => $browseProducts,
+            'browseCategories' => $browseCategories,
+            'browseDosageForms' => $browseDosageForms,
             'expiryWindows' => $expiryWindows,
             'cartRequiresPrescription' => $cartRequiresPrescription,
             'dispensablePrescriptions' => $dispensablePrescriptions,

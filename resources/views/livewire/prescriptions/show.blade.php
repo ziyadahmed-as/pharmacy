@@ -24,8 +24,14 @@
             </p>
         </div>
         <div class="flex items-center gap-2">
+            @if($prescription->isDispensable() && !$prescription->isExpiredForDispensing() && auth()->user()?->hasPermission('shifts.open'))
+                <button type="button" wire:click="loadIntoPos"
+                        class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition">
+                    Proceed to POS Payment →
+                </button>
+            @endif
             @if($prescription->isDispensable() && !$prescription->isExpiredForDispensing() && auth()->user()?->hasPermission('prescriptions.dispense'))
-                <a href="{{ route('prescriptions.dispense', $prescription) }}" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold transition">
+                <a href="{{ route('prescriptions.dispense', $prescription) }}" class="px-3 py-1.5 border border-teal-600 text-teal-700 hover:bg-teal-50 rounded-lg text-xs font-semibold transition">
                     {{ __('prescriptions.dispense') }}
                 </a>
             @endif

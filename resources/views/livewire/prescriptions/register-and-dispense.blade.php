@@ -25,7 +25,7 @@
         </div>
     </div>
 
-    {{-- Error banner --}}
+    {{-- Error / Info banners --}}
     @if ($errorMessage)
         <div class="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 shadow-sm" role="alert">
             <svg class="h-4 w-4 mt-0.5 shrink-0 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -33,6 +33,15 @@
             </svg>
             <div class="flex-1 font-medium">{{ $errorMessage }}</div>
             <button wire:click="$set('errorMessage', null)" class="text-rose-400 hover:text-rose-600">✕</button>
+        </div>
+    @endif
+    @if ($infoMessage)
+        <div class="flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-800 shadow-sm">
+            <svg class="h-4 w-4 mt-0.5 shrink-0 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div class="flex-1 font-medium">{{ $infoMessage }}</div>
+            <button wire:click="$set('infoMessage', null)" class="text-teal-500 hover:text-teal-700">✕</button>
         </div>
     @endif
 
@@ -211,11 +220,10 @@
 
             {{-- Column headers --}}
             <div class="hidden lg:grid grid-cols-12 gap-2 px-5 py-2.5 bg-slate-50/40 border-b border-slate-100 text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                <div class="col-span-4">Medicine (Rx/Controlled)</div>
-                <div class="col-span-1 text-center">Qty</div>
+                <div class="col-span-4">Medicine · Strength · Form</div>
+                <div class="col-span-2 text-center">Qty &amp; Unit</div>
                 <div class="col-span-2">Dose / Frequency</div>
-                <div class="col-span-2">Stock · Batch · Expiry</div>
-                <div class="col-span-1 text-right">Unit Price</div>
+                <div class="col-span-2">FEFO Stock · Batch · Supplier</div>
                 <div class="col-span-1 text-right">Subtotal</div>
                 <div class="col-span-1"></div>
             </div>
@@ -234,10 +242,33 @@
                                 </svg>
                                 <input type="text"
                                        wire:model.live.debounce.300ms="lines.{{ $idx }}.search"
-                                       placeholder="Search Rx / controlled medicine…"
+                                       placeholder="Search medicine by brand or generic…"
                                        autocomplete="off"
                                        class="w-full rounded-xl border {{ $line['stock_error'] ? 'border-rose-400' : 'border-slate-300' }} py-2 pl-8 pr-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
                             </div>
+
+                            {{-- Selected medicine attributes --}}
+                            @if (!empty($line['product_id']))
+                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                    @if (!empty($line['classification']))
+                                        <span @class([
+                                            'px-1.5 py-0.5 rounded-full font-bold uppercase text-[10px]',
+                                            'bg-emerald-100 text-emerald-800' => $line['classification'] === 'otc',
+                                            'bg-amber-100 text-amber-800' => $line['classification'] === 'rx',
+                                            'bg-rose-100 text-rose-800' => $line['classification'] === 'controlled',
+                                        ])>{{ strtoupper($line['classification']) }}</span>
+                                    @endif
+                                    @if (!empty($line['strength']))
+                                        <span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700 font-medium">{{ $line['strength'] }}</span>
+                                    @endif
+                                    @if (!empty($line['dosage_form']))
+                                        <span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">{{ $line['dosage_form'] }}</span>
+                                    @endif
+                                    <span class="text-slate-500 font-medium">
+                                        @ {{ $line['unit_price_etb'] ?? '0.00' }} ETB / {{ $line['unit_name'] ?? 'unit' }}
+                                    </span>
+                                </div>
+                            @endif
 
                             {{-- Autocomplete dropdown --}}
                             @if (!empty($line['results']))
@@ -254,6 +285,7 @@
                                                     @endif
                                                     <span @class([
                                                         'ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full font-semibold',
+                                                        'bg-emerald-100 text-emerald-800' => $res['classification'] === 'otc',
                                                         'bg-amber-100 text-amber-800' => $res['classification'] === 'rx',
                                                         'bg-red-100 text-red-800'     => $res['classification'] === 'controlled',
                                                     ])>{{ strtoupper($res['classification']) }}</span>
@@ -278,13 +310,16 @@
                                 @if ($line['stock_error'])
                                     <p class="mt-1 text-[10px] font-semibold text-rose-600">⚠ {{ $line['stock_error'] }}</p>
                                 @elseif (!empty($line['fefo_allocations']))
-                                    <div class="mt-1 space-y-0.5">
+                                    <div class="mt-1.5 rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-1.5 space-y-0.5">
                                         @foreach ($line['fefo_allocations'] as $alloc)
-                                            <p class="text-[10px] text-slate-500">
-                                                <span class="font-mono text-slate-700">{{ $alloc['batch_no'] }}</span>
+                                            <p class="text-[10px] text-slate-600">
+                                                FEFO: <span class="font-mono font-semibold text-slate-800">{{ $alloc['batch_no'] }}</span>
                                                 · Exp: {{ $alloc['expiry_date'] ?? '—' }}
                                                 · Sup: {{ $alloc['supplier_name'] ?? '—' }}
-                                                · <span class="font-semibold">{{ $alloc['quantity'] }}</span> units
+                                                @if (!empty($alloc['unit_cost_etb']))
+                                                    · Cost: {{ $alloc['unit_cost_etb'] }} ETB
+                                                @endif
+                                                · <span class="font-bold text-teal-700">{{ $alloc['quantity'] }}</span> units
                                             </p>
                                         @endforeach
                                     </div>
@@ -292,13 +327,24 @@
                             @endif
                         </div>
 
-                        {{-- Quantity ─────────────────────────────────────────── --}}
-                        <div class="lg:col-span-1">
-                            <label class="lg:hidden block text-xs font-semibold text-slate-600 mb-1">Qty</label>
+                        {{-- Quantity & Unit ───────────────────────────────────── --}}
+                        <div class="lg:col-span-2 space-y-1.5">
+                            <label class="lg:hidden block text-xs font-semibold text-slate-600 mb-1">Qty &amp; Unit</label>
                             <input type="number"
                                    wire:model.live.debounce.400ms="lines.{{ $idx }}.quantity"
                                    min="1"
                                    class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm text-center font-semibold focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                            @if (!empty($line['available_units']))
+                                <select wire:model.live="lines.{{ $idx }}.unit_id"
+                                        class="w-full rounded-lg border border-slate-300 py-1 px-2 text-xs text-slate-700 focus:border-teal-600 focus:outline-none">
+                                    <option value="">{{ $line['unit_name'] }} (Base)</option>
+                                    @foreach ($line['available_units'] as $u)
+                                        <option value="{{ $u['id'] }}">{{ $u['name'] }} (×{{ $u['factor'] }})</option>
+                                    @endforeach
+                                </select>
+                            @elseif (!empty($line['product_id']))
+                                <div class="text-center text-[11px] text-slate-500 font-medium">{{ $line['unit_name'] ?? 'unit' }}</div>
+                            @endif
                         </div>
 
                         {{-- Dose / Frequency ─────────────────────────────────── --}}
@@ -317,7 +363,7 @@
                         {{-- Stock · Batch · Expiry ───────────────────────────── --}}
                         <div class="lg:col-span-2 text-xs space-y-0.5 pt-1">
                             @if ($line['product_id'])
-                                <div class="flex items-center gap-1.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
                                     <span @class([
                                         'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold',
                                         'bg-emerald-100 text-emerald-800' => $line['available_stock'] > 0,
@@ -333,24 +379,18 @@
                                 @if ($line['supplier_name'])
                                     <p class="text-slate-500 text-[10px]">Supplier: {{ $line['supplier_name'] }}</p>
                                 @endif
+                                @if (!empty($line['unit_cost_etb']))
+                                    <p class="text-slate-500 text-[10px]">Cost: {{ $line['unit_cost_etb'] }} ETB</p>
+                                @endif
                             @else
                                 <p class="text-slate-400 text-[10px]">— select a medicine —</p>
                             @endif
                         </div>
 
-                        {{-- Unit Price ───────────────────────────────────────── --}}
-                        <div class="lg:col-span-1 text-right pt-1">
-                            <label class="lg:hidden block text-xs font-semibold text-slate-600 mb-1">Unit Price</label>
-                            <span class="text-sm font-semibold text-slate-700">
-                                {{ $line['unit_price_etb'] ?? '0.00' }}
-                                <span class="text-[10px] text-slate-400">ETB</span>
-                            </span>
-                        </div>
-
                         {{-- Subtotal ──────────────────────────────────────────── --}}
                         <div class="lg:col-span-1 text-right pt-1">
                             <label class="lg:hidden block text-xs font-semibold text-slate-600 mb-1">Subtotal</label>
-                            <span class="text-sm font-bold text-teal-700">
+                            <span class="text-sm font-bold text-teal-700 tabular-nums">
                                 {{ $line['subtotal_etb'] ?? '0.00' }}
                                 <span class="text-[10px] text-teal-500">ETB</span>
                             </span>
@@ -414,8 +454,12 @@
                 {{-- Totals --}}
                 <div class="flex flex-wrap items-center gap-6">
                     <div class="text-sm">
-                        <span class="text-slate-500">Items:</span>
+                        <span class="text-slate-500">Medicines:</span>
                         <span class="ml-1 font-bold text-slate-900">{{ $lineCount }}</span>
+                    </div>
+                    <div class="text-sm">
+                        <span class="text-slate-500">Total Qty:</span>
+                        <span class="ml-1 font-bold text-slate-900">{{ $totalQuantity }}</span>
                     </div>
                     <div class="text-sm">
                         <span class="text-slate-500">Grand Total:</span>

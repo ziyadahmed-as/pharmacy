@@ -2,8 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Actions\Catalogue\DeactivateProduct;
+use App\Actions\Catalogue\ReactivateProduct;
 use App\Models\ApprovalRequest;
-use App\Models\AuditLog;
 use App\Models\BatchStock;
 use App\Models\DispensingEvent;
 use App\Models\Prescription;
@@ -16,9 +17,7 @@ use App\Models\Staff;
 use App\Models\StockAlert;
 use App\Models\StockReceipt;
 use App\Models\Till;
-use App\Models\User;
 use App\Services\ActingRole;
-use App\Services\AuditLogQuery;
 use App\Services\CurrentShift;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -29,9 +28,43 @@ use Livewire\Component;
  */
 class Dashboard extends Component
 {
+    public string $productSearch = '';
+
+    public function mount(): void
+    {
+        $user = Auth::user();
+        if ($user && $user->isSystemAdmin()) {
+            $this->redirect(route('users.index'), navigate: true);
+        }
+    }
+
+    public function deactivateProduct(int $productId, DeactivateProduct $action): void
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->hasPermission('catalogue.manage'), 403);
+
+        $product = Product::findOrFail($productId);
+        $action->execute($product, 'Deactivated via dashboard', $user);
+        session()->flash('product_status', __('catalogue.product_deactivated_success'));
+    }
+
+    public function reactivateProduct(int $productId, ReactivateProduct $action): void
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->hasPermission('catalogue.manage'), 403);
+
+        $product = Product::findOrFail($productId);
+        $action->execute($product, 'Reactivated via dashboard', $user);
+        session()->flash('product_status', __('catalogue.product_reactivated_success'));
+    }
+
     public function render()
     {
         $user = Auth::user()->load('roles');
+
+        if ($user->isSystemAdmin()) {
+            $this->redirect(route('users.index'), navigate: true);
+        }
 
         $pendingApprovals = ($user->hasPermission('approvals.process') && Schema::hasTable('approval_requests'))
             ? ApprovalRequest::query()->decidableBy($user)->count()
@@ -41,7 +74,6 @@ class Dashboard extends Component
         $activeShift = null;
         $activeShiftStats = null;
         $recentSales = collect();
-        $recentAudits = collect();
 
         if ($user->canAccessBusinessData()) {
             // 1. Core Inventory Stats
@@ -227,30 +259,6 @@ class Dashboard extends Component
                     ->take(5)
                     ->get();
             }
-        } else {
-            // System Administrator (Technical & Security metrics only — zero business data)
-            $stats['total_users'] = Schema::hasTable('users') ? User::count() : 0;
-            $stats['active_users'] = Schema::hasTable('users') ? User::where('account_status', User::STATUS_ACTIVE)->count() : 0;
-
-            if (Schema::hasTable('audit_logs')) {
-                $stats['today_audits'] = AuditLog::whereDate('created_at', business_date())->count();
-                $stats['failed_logins_today'] = AuditLog::where('action', 'auth.login.failed')
-                    ->whereDate('created_at', business_date())
-                    ->count();
-
-                $recentAudits = AuditLog::with('user')
-                    ->where(function ($q) {
-                        foreach (AuditLogQuery::TECHNICAL_PREFIXES as $prefix) {
-                            $q->orWhere('action', 'like', $prefix.'%');
-                        }
-                    })
-                    ->orderByDesc('id')
-                    ->take(6)
-                    ->get();
-            } else {
-                $stats['today_audits'] = 0;
-                $stats['failed_logins_today'] = 0;
-            }
         }
 
         $onDutyToday = ($user->canAccessBusinessData() && Schema::hasTable('roster_entries'))
@@ -269,6 +277,26 @@ class Dashboard extends Component
                 ->get()
             : collect();
 
+        $managedProducts = ($user->canAccessBusinessData() && $user->hasPermission('catalogue.manage') && Schema::hasTable('products'))
+            ? Product::query()
+                ->with(['category', 'latestPrice'])
+                ->when(Schema::hasTable('batch_stocks'), fn ($q) => $q->withSum(
+                    ['batchStocks as sellable_stock' => fn ($sq) => $sq->where('batch_stocks.status', 'sellable')],
+                    'batch_stocks.quantity'
+                ))
+                ->when(trim($this->productSearch) !== '', function ($q) {
+                    $term = '%'.trim($this->productSearch).'%';
+                    $q->where(fn ($sub) => $sub
+                        ->where('brand', 'like', $term)
+                        ->orWhere('generic_name', 'like', $term)
+                        ->orWhere('product_code', 'like', $term)
+                        ->orWhere('barcode', 'like', $term));
+                })
+                ->orderByDesc('updated_at')
+                ->take(8)
+                ->get()
+            : collect();
+
         return view('livewire.dashboard', [
             'user' => $user,
             'actingRole' => ActingRole::for($user),
@@ -278,9 +306,9 @@ class Dashboard extends Component
             'activeShiftStats' => $activeShiftStats,
             'salesTargetProgress' => $salesTargetProgress ?? null,
             'recentSales' => $recentSales,
-            'recentAudits' => $recentAudits,
             'onDutyToday' => $onDutyToday,
             'tills' => $tills,
+            'managedProducts' => $managedProducts,
             'handlesControlledDrugs' => (bool) setting('pharmacy.handles_controlled_drugs', true),
         ])->layout('layouts.app', ['title' => __('nav.dashboard')]);
     }

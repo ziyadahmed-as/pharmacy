@@ -283,6 +283,74 @@
         </div>
     @endif
 
+    {{-- ── Flash status ────────────────────────────────────────────────────── --}}
+    @if (session('status'))
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+            {{ session('status') }}
+        </div>
+    @endif
+
+    {{-- ── Stock adjustment physical recount check (BR-07) ──────────────────── --}}
+    @if (! empty($adjustmentContext))
+        @php $adj = $adjustmentContext['adj']; @endphp
+        @if ($adjustmentContext['requiresRecount'] && ! $adjustmentContext['recountDone'])
+            <div class="rounded-2xl border border-amber-300 bg-amber-50/90 p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-2.5">
+                        <svg class="h-5 w-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                        <div>
+                            <h3 class="text-sm font-bold text-amber-900">{{ __('catalogue.record_recount_title') }}</h3>
+                            <p class="mt-0.5 text-xs text-amber-800">{{ __('catalogue.recount_required_before_approval') }}</p>
+                        </div>
+                    </div>
+                    <span class="rounded-full bg-amber-200/80 px-2.5 py-0.5 text-xs font-bold text-amber-900">
+                        {{ __('catalogue.recount_needed_badge') }}
+                    </span>
+                </div>
+
+                @if ($canDecide && $adjustmentContext['canRecordRecount'])
+                    <div class="space-y-3 border-t border-amber-200 pt-3">
+                        <div>
+                            <label for="recountNotes" class="block text-xs font-semibold uppercase tracking-wider text-amber-900 mb-1">
+                                {{ __('catalogue.recount_notes_label') }} <span class="text-rose-600">*</span>
+                            </label>
+                            <input id="recountNotes"
+                                   type="text"
+                                   wire:model="recountNotes"
+                                   placeholder="e.g. Physical count verified: -3 damaged units confirmed on shelf."
+                                   class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-amber-600 focus:outline-none">
+                            @error('recountNotes') <p class="mt-1 text-xs font-medium text-rose-700">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button"
+                                    wire:click="recordAdjustmentRecount"
+                                    class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700 transition shadow-sm">
+                                {{ __('catalogue.record_recount_btn') }}
+                            </button>
+                            <a href="{{ route('inventory.adjustments.index') }}" class="text-xs font-semibold text-amber-900 hover:underline">
+                                {{ __('nav.stock_adjustments') }} &rarr;
+                            </a>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        @elseif ($adjustmentContext['recountDone'])
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">
+                <div class="font-semibold">
+                    ✓ {{ __('catalogue.recount_done_badge') }}
+                    @if ($adj->recounter)
+                        — {{ $adj->recounter->name }}
+                    @endif
+                    @if ($adj->recount_notes)
+                        <span class="font-normal text-emerald-700">({{ $adj->recount_notes }})</span>
+                    @endif
+                </div>
+            </div>
+        @endif
+    @endif
+
     {{-- ── Error display ────────────────────────────────────────────────────── --}}
     @error('decision')
         <div class="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">

@@ -106,11 +106,29 @@ return [
     'user_single_shift_notice' => 'ለመቀጠል ወይም ለማስወገድ የተያዘ ሽያጭ ይምረጡ።',
     'payment_method_' => 'የክፍያ ዘዴ',
 
-    // Browse panel (UC-13 — nearest-expiry-first product grid)
+    // Browse panel (UC-13 — nearest-expiry-first product table)
     'browse_products' => 'ምርቶችን ያስሱ',
     'sorted_nearest_expiry' => '— ቅርብ ማብቂያ ቀን ያላቸው መጀመሪያ',
     'browse_search_placeholder' => 'በስም፣ አጠቃላይ ወይም ባርኮድ ያጣሩ…',
     'no_browse_products' => 'ከፍለተራው ጋር የሚስማማ ምርት ወይም ንቁ ክምችት የለም።',
+    'all_categories' => 'ሁሉም ምድቦች',
+    'all_classifications' => 'ሁሉም ምደባዎች',
+    'all_attributes' => 'ሁሉም ባህሪያት',
+    'attr_in_stock' => 'በክምችት ያሉ ብቻ',
+    'attr_rx_required' => 'የሐኪም ትዕዛዝ የሚያስፈልጋቸው',
+    'attr_cold_chain' => 'ቀዝቃዛ ማከማቻ',
+    'attr_loose_allowed' => 'በተናጠል የሚሸጡ',
+    'attr_form_prefix' => 'ዓይነት፦ :form',
+    'clear_filters' => 'አጽዳ',
+    'col_product' => 'ምርት',
+    'col_category' => 'ምድብ',
+    'col_classification' => 'ምደባ',
+    'col_stock' => 'ክምችት',
+    'col_expiry' => 'ቅርብ ማብቂያ ቀን',
+    'col_price' => 'ዋጋ',
+    'col_action' => 'ተግባር',
+    'add_to_cart' => 'ጨምር',
+    'showing_items' => 'ከ:total ውስጥ :from–:to እየታየ ነው',
 
     // --- UC-15: ሽያጭ መሰረዝ ---
     'void_sale_title' => 'የሽያጭ መሰረዝ ጥያቄ',

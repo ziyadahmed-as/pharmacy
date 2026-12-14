@@ -3,9 +3,11 @@
 namespace App\Actions\Prescriptions;
 
 use App\Models\Customer;
+use App\Models\Prescriber;
 use App\Models\Prescription;
 use App\Models\PrescriptionLine;
 use App\Models\Product;
+use App\Models\ProductUnit;
 use App\Models\User;
 use App\Services\ActingRole;
 use App\Services\AuditLogger;
@@ -55,6 +57,7 @@ class RegisterAndLoadCart
         ?string $hospitalName,
         array $lines,
         ?string $scanPath = null,
+        ?int $prescriberId = null,
     ): array {
         if (! $user->hasPermission('prescriptions.register')) {
             throw new \Illuminate\Auth\Access\AuthorizationException(__('prescriptions.unauthorized_to_register'));
@@ -62,6 +65,26 @@ class RegisterAndLoadCart
 
         if (empty($lines)) {
             throw new InvalidArgumentException(__('prescriptions.at_least_one_line_required'));
+        }
+
+        $prescriber = null;
+        if ($prescriberId) {
+            $prescriber = Prescriber::find($prescriberId);
+            if ($prescriber) {
+                $prescriberName = $prescriber->name;
+                if (! empty($prescriber->licence_number)) {
+                    $prescriberRegNo = $prescriber->licence_number;
+                }
+            }
+        } elseif (Schema::hasTable('prescribers')) {
+            $prescriber = Prescriber::where('licence_number', trim($prescriberRegNo))
+                ->whereNotNull('licence_number')
+                ->where('licence_number', '!=', '')
+                ->first()
+                ?? Prescriber::where('name', trim($prescriberName))->first();
+            if ($prescriber) {
+                $prescriberId = $prescriber->id;
+            }
         }
 
         $prescriberName = trim($prescriberName);
@@ -74,10 +97,10 @@ class RegisterAndLoadCart
             throw new InvalidArgumentException(__('prescriptions.prescriber_reg_no_required'));
         }
 
-        // Validate all lines before touching the DB
-        $validatedLines = [];
+        // Validate and merge duplicate (product_id, unit_id) entries cleanly before touching the DB
+        $mergedByKey = [];
         foreach ($lines as $index => $line) {
-            $product = Product::find($line['product_id'] ?? null);
+            $product = Product::with('units')->find($line['product_id'] ?? null);
             if (! $product) {
                 throw new InvalidArgumentException("Line " . ($index + 1) . ": " . __('prescriptions.product_not_found'));
             }
@@ -86,10 +109,16 @@ class RegisterAndLoadCart
                 throw new InvalidArgumentException("Product \"{$product->brand}\" is inactive.");
             }
 
-            if (! in_array($product->classification, ['rx', 'controlled'], true)) {
-                throw new InvalidArgumentException(__('prescriptions.only_rx_controlled_allowed', [
-                    'product' => $product->brand,
-                ]));
+            if ($product->classification === 'non_drug') {
+                throw new InvalidArgumentException("Product \"{$product->brand}\" is a non-drug item and does not belong on a prescription.");
+            }
+
+            $unit = ! empty($line['unit_id']) ? ProductUnit::find((int) $line['unit_id']) : null;
+            if ($unit && $unit->product_id !== $product->id) {
+                throw new InvalidArgumentException(__('sales.invalid_product_unit'));
+            }
+            if ($unit && ! $product->loose_allowed) {
+                throw new InvalidArgumentException(__('sales.loose_not_allowed', ['product' => $product->brand]));
             }
 
             $dose = trim((string) ($line['dose'] ?? ''));
@@ -102,19 +131,65 @@ class RegisterAndLoadCart
                 throw new InvalidArgumentException(__('prescriptions.quantity_must_be_positive'));
             }
 
-            $validatedLines[] = [
-                'product'       => $product,
-                'dose'          => $dose,
-                'frequency'     => trim((string) ($line['frequency'] ?? '')) ?: null,
-                'route'         => trim((string) ($line['route'] ?? '')) ?: null,
-                'duration'      => trim((string) ($line['duration'] ?? '')) ?: null,
-                'instructions'  => trim((string) ($line['instructions'] ?? '')) ?: null,
-                'qty'           => $qty,
+            $dedupeKey = $product->id . ':' . ($unit?->id ?? 'base');
+            if (isset($mergedByKey[$dedupeKey])) {
+                $mergedByKey[$dedupeKey]['qty'] += $qty;
+                continue;
+            }
+
+            $mergedByKey[$dedupeKey] = [
+                'product'      => $product,
+                'unit'         => $unit,
+                'dose'         => $dose,
+                'frequency'    => trim((string) ($line['frequency'] ?? '')) ?: null,
+                'route'        => trim((string) ($line['route'] ?? '')) ?: null,
+                'duration'     => trim((string) ($line['duration'] ?? '')) ?: null,
+                'instructions' => trim((string) ($line['instructions'] ?? '')) ?: null,
+                'qty'          => $qty,
             ];
         }
 
+        // Enforce controlled-drug licence requirement & validate FEFO eligible stock per line
+        $hasControlled = false;
+        $validatedLines = [];
+        foreach ($mergedByKey as $entry) {
+            /** @var Product $product */
+            $product = $entry['product'];
+            /** @var ProductUnit|null $unit */
+            $unit = $entry['unit'];
+            $factor = $unit ? max(1, (int) $unit->factor) : 1;
+            $qtyInBase = $entry['qty'] * $factor;
+
+            if ($product->classification === 'controlled') {
+                $hasControlled = true;
+            }
+
+            $availableStock = FefoBatchResolver::getAvailableStock($product);
+            if ($availableStock <= 0) {
+                throw new InvalidArgumentException("Product \"{$product->brand}\" currently has no eligible sellable stock.");
+            }
+            if ($qtyInBase > $availableStock) {
+                throw new InvalidArgumentException("Prescribed quantity ({$qtyInBase}) for \"{$product->brand}\" exceeds available sellable stock ({$availableStock}).");
+            }
+
+            $allocations = FefoBatchResolver::previewAllocations($product, $qtyInBase);
+            $primaryBatch = $allocations[0]['batch'] ?? null;
+
+            $entry['qty_in_base'] = $qtyInBase;
+            $entry['suggested_batch_no'] = $primaryBatch?->batch_no;
+            $entry['suggested_expiry_date'] = $primaryBatch?->expiry_date?->toDateString();
+            $entry['allocations'] = $allocations;
+            $validatedLines[] = $entry;
+        }
+
+        if ($hasControlled && trim((string) ($prescriber?->licence_number ?? $prescriberRegNo)) === '') {
+            throw new InvalidArgumentException(__('prescriptions.controlled_requires_prescriber_licence', [
+                'default' => 'Prescriptions containing controlled substances require a prescriber with a valid licence number.',
+            ]));
+        }
+
         return DB::transaction(function () use (
-            $user, $patientData, $prescriberName, $prescriberRegNo,
+            $user, $patientData, $prescriberId, $prescriberName, $prescriberRegNo,
             $prescriptionDate, $hospitalName, $validatedLines, $scanPath
         ) {
             // Resolve or create customer
@@ -126,6 +201,7 @@ class RegisterAndLoadCart
             $prescription = Prescription::create([
                 'prescription_number'        => $prescriptionNumber,
                 'customer_id'                => $customer?->id,
+                'prescriber_id'              => $prescriberId,
                 'prescriber_name'            => $prescriberName,
                 'prescriber_registration_no' => $prescriberRegNo,
                 'doctor_name'                => $prescriberName,
@@ -166,21 +242,23 @@ class RegisterAndLoadCart
                 $product = $vLine['product'];
 
                 $pLine = $prescription->lines()->create(array_intersect_key([
-                    'product_id'          => $product->id,
-                    'dose'                => $vLine['dose'],
-                    'frequency'           => $vLine['frequency'],
-                    'route'               => $vLine['route'],
-                    'duration'            => $vLine['duration'],
-                    'instructions'        => $vLine['instructions'],
-                    'quantity_prescribed' => $vLine['qty'],
-                    'quantity_dispensed'  => 0,
-                    'remaining_quantity'  => $vLine['qty'],
-                    'refills_allowed'     => 0,
-                    'refills_used'        => 0,
+                    'product_id'            => $product->id,
+                    'dose'                  => $vLine['dose'],
+                    'frequency'             => $vLine['frequency'],
+                    'route'                 => $vLine['route'],
+                    'duration'              => $vLine['duration'],
+                    'instructions'          => $vLine['instructions'],
+                    'suggested_batch_no'    => $vLine['suggested_batch_no'],
+                    'suggested_expiry_date' => $vLine['suggested_expiry_date'],
+                    'quantity_prescribed'   => $vLine['qty_in_base'],
+                    'quantity_dispensed'    => 0,
+                    'remaining_quantity'    => $vLine['qty_in_base'],
+                    'refills_allowed'       => 0,
+                    'refills_used'          => 0,
                 ], $lineCols));
 
                 // Build cart entry for this line
-                $cartEntry = $this->buildCartEntry($product, $pLine, $vLine['qty'], $warnings);
+                $cartEntry = $this->buildCartEntry($product, $pLine, $vLine['qty'], $vLine['unit'], $warnings);
                 if ($cartEntry !== null) {
                     $cartItems[] = $cartEntry;
                 }
@@ -214,7 +292,7 @@ class RegisterAndLoadCart
      *
      * @param  list<string>  $warnings  Passed by reference
      */
-    private function buildCartEntry(Product $product, PrescriptionLine $pLine, int $qty, array &$warnings): ?array
+    private function buildCartEntry(Product $product, PrescriptionLine $pLine, int $qtyInChosenUnit, ?ProductUnit $unit, array &$warnings): ?array
     {
         $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
         $availableStock  = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
@@ -224,14 +302,19 @@ class RegisterAndLoadCart
             return null;
         }
 
-        $priceRecord = PriceResolver::at($product, null);
+        $priceRecord = PriceResolver::at($product, $unit);
         if (! $priceRecord) {
             $warnings[] = "No selling price configured for \"{$product->brand}\". Add a price in the catalogue before selling.";
             return null;
         }
 
-        $qtyToLoad = min($qty, $availableStock);
-        $earliest  = $eligibleBatches->first();
+        $factor = $unit ? max(1, (int) $unit->factor) : 1;
+        $maxUnitsFromStock = intdiv($availableStock, $factor);
+        $qtyToLoad = max(1, min($qtyInChosenUnit, max(1, $maxUnitsFromStock)));
+        $qtyInBase = $qtyToLoad * $factor;
+
+        $allocations = FefoBatchResolver::previewAllocations($product, $qtyInBase);
+        $earliest    = $allocations[0]['batch'] ?? $eligibleBatches->first();
 
         $batchesData = $eligibleBatches->map(fn ($b) => [
             'id'       => $b->id,
@@ -241,23 +324,47 @@ class RegisterAndLoadCart
             'supplier' => $b->supplier_name ?? '—',
         ])->all();
 
+        $fefoAllocations = array_map(fn ($a) => [
+            'batch_id' => $a['batch']->id,
+            'batch_no' => $a['batch']->batch_no,
+            'expiry'   => $a['batch']->expiry_date?->format('Y-m-d') ?? '-',
+            'supplier' => $a['batch']->supplier_name ?? '—',
+            'quantity' => $a['quantity'],
+        ], $allocations);
+
+        $unitsData = [];
+        if ($product->loose_allowed && $product->relationLoaded('units') && $product->units->isNotEmpty()) {
+            foreach ($product->units as $u) {
+                $unitsData[] = [
+                    'id'     => $u->id,
+                    'name'   => $u->name,
+                    'factor' => $u->factor,
+                ];
+            }
+        }
+
         return [
             'temp_id'               => (string) \Illuminate\Support\Str::uuid(),
             'product_id'            => $product->id,
             'brand'                 => $product->brand,
             'generic_name'          => $product->generic_name ?? '',
+            'strength'              => $product->strength,
+            'dosage_form'           => $product->dosage_form,
             'classification'        => $product->classification,
-            'prescription_required' => false,
-            'unit_id'               => null,
-            'unit_name'             => $product->unit ?: 'piece',
-            'available_units'       => [],
+            'prescription_required' => (bool) $product->prescription_required || in_array($product->classification, ['rx', 'controlled'], true),
+            'unit_id'               => $unit?->id,
+            'unit_name'             => $unit ? $unit->name : ($product->unit ?: 'piece'),
+            'unit_factor'           => $factor,
+            'available_units'       => $unitsData,
             'quantity'              => $qtyToLoad,
+            'quantity_prescribed'   => (int) $pLine->quantity_prescribed,
             'unit_price'            => (int) $priceRecord->price,
             'subtotal'              => $qtyToLoad * (int) $priceRecord->price,
             'batch_id'              => $earliest->id,
             'batch_no'              => $earliest->batch_no,
             'expiry_date'           => $earliest->expiry_date?->format('Y-m-d') ?? '-',
             'supplier_name'         => $earliest->supplier_name ?? '—',
+            'fefo_allocations'      => $fefoAllocations,
             'is_fefo_override'      => false,
             'override_reason'       => null,
             'available_batches'     => $batchesData,

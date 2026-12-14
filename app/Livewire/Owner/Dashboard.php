@@ -2,13 +2,17 @@
 
 namespace App\Livewire\Owner;
 
+use App\Actions\Catalogue\DeactivateProduct;
+use App\Actions\Catalogue\ReactivateProduct;
 use App\Actions\Owner\SendDailySummary;
 use App\Enums\Role;
+use App\Models\Product;
 use App\Models\Staff;
 use App\Models\Till;
 use App\Services\OwnerCommandCentreService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -49,6 +53,8 @@ class Dashboard extends Component
     public ?string $statusMessage = null;
 
     public ?string $errorMessage = null;
+
+    public string $productSearch = '';
 
     public bool $forceFresh = false;
 
@@ -106,6 +112,28 @@ class Dashboard extends Component
     {
         $this->forceFresh = true;
         $this->statusMessage = __('dashboard.owner.refreshed_success');
+    }
+
+    public function deactivateProduct(int $productId, DeactivateProduct $action): void
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->hasRole(Role::Owner) && $user->hasPermission('catalogue.manage'), 403);
+
+        $product = Product::findOrFail($productId);
+        $action->execute($product, 'Deactivated via Owner Command Centre', $user);
+        $this->statusMessage = __('catalogue.product_deactivated_success');
+        $this->forceFresh = true;
+    }
+
+    public function reactivateProduct(int $productId, ReactivateProduct $action): void
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->hasRole(Role::Owner) && $user->hasPermission('catalogue.manage'), 403);
+
+        $product = Product::findOrFail($productId);
+        $action->execute($product, 'Reactivated via Owner Command Centre', $user);
+        $this->statusMessage = __('catalogue.product_reactivated_success');
+        $this->forceFresh = true;
     }
 
     public function sendSummary(SendDailySummary $action, string $channel = 'sms'): void
@@ -173,11 +201,31 @@ class Dashboard extends Component
 
         $tills = Till::where('is_active', true)->orderBy('name')->get();
         $staffMembers = Staff::where('status', '!=', Staff::ENDED)->orderBy('name')->get();
+        $managedProducts = Schema::hasTable('products')
+            ? Product::query()
+                ->with(['category', 'latestPrice'])
+                ->when(Schema::hasTable('batch_stocks'), fn ($q) => $q->withSum(
+                    ['batchStocks as sellable_stock' => fn ($sq) => $sq->where('batch_stocks.status', 'sellable')],
+                    'batch_stocks.quantity'
+                ))
+                ->when(trim($this->productSearch) !== '', function ($q) {
+                    $term = '%'.trim($this->productSearch).'%';
+                    $q->where(fn ($sub) => $sub
+                        ->where('brand', 'like', $term)
+                        ->orWhere('generic_name', 'like', $term)
+                        ->orWhere('product_code', 'like', $term)
+                        ->orWhere('barcode', 'like', $term));
+                })
+                ->orderByDesc('updated_at')
+                ->take(8)
+                ->get()
+            : collect();
 
         return view('livewire.owner.dashboard', [
             'data' => $data,
             'tills' => $tills,
             'staffMembers' => $staffMembers,
+            'managedProducts' => $managedProducts,
         ]);
     }
 }

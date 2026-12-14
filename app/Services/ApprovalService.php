@@ -137,6 +137,10 @@ class ApprovalService
                 'error' => class_basename($failure),
             ], $approver);
 
+            if ($failure instanceof ApprovalException) {
+                throw $failure;
+            }
+
             throw ApprovalException::handlerFailed();
         }
 

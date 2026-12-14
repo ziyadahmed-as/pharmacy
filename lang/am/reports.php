@@ -11,6 +11,7 @@ return [
     'category_audit' => 'ኦዲት እና አስተዳደር',
     'category_staff' => 'ሠራተኞች እና የስራ መኖር',
     'search_placeholder' => 'ሪፖርቶችን ፈልግ...',
+    'search_results' => 'ተዛማጅ ሪፖርቶች',
     'run_report' => 'ሪፖርት አውጣ',
     'no_reports_found' => 'ምንም ሪፖርት አልተገኘም',
     'no_reports_desc' => 'የፍለጋ ቃሉን ወይም የምድብ ማጣሪያውን ያስተካክሉ',

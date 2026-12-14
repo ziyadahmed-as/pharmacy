@@ -8,6 +8,9 @@ use App\Actions\Prescriptions\VerifyPrescription;
 use App\Enums\Role;
 use App\Models\Prescription;
 use App\Services\AuditLogger;
+use App\Services\FefoBatchResolver;
+use App\Services\PriceResolver;
+use App\Services\ProductImageService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -158,6 +161,106 @@ class Show extends Component
         } catch (\Throwable $e) {
             $this->errorMessage = $e->getMessage();
         }
+    }
+
+    public function loadIntoPos(): void
+    {
+        $this->errorMessage = null;
+        $user = Auth::user();
+        if (! $user || $user->hasRole(Role::SystemAdmin)) {
+            abort(403);
+        }
+
+        $this->prescription->load(['customer', 'lines.product.units']);
+
+        if (! $this->prescription->isDispensable()) {
+            $this->errorMessage = __('prescriptions.not_dispensable', ['status' => $this->prescription->statusLabel()]);
+            return;
+        }
+        if ($this->prescription->isExpiredForDispensing() || $this->prescription->isExpired()) {
+            $this->errorMessage = __('prescriptions.dispensing_expired');
+            return;
+        }
+
+        $cartItems = [];
+        $warnings = [];
+        foreach ($this->prescription->lines as $pLine) {
+            $remaining = $pLine->remainingQuantity();
+            $product = $pLine->product;
+            if ($remaining <= 0 || ! $product || ! $product->is_active) {
+                continue;
+            }
+            $eligible = FefoBatchResolver::getEligibleBatches($product);
+            $available = $eligible->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
+            if ($available <= 0) {
+                $warnings[] = "Prescribed product \"{$product->brand}\" currently has no eligible sellable stock.";
+                continue;
+            }
+            $price = PriceResolver::at($product, null);
+            if (! $price) {
+                $warnings[] = "No selling price configured for \"{$product->brand}\".";
+                continue;
+            }
+            $qtyToLoad = min($remaining, $available);
+            $allocations = FefoBatchResolver::previewAllocations($product, $qtyToLoad);
+            $earliest = $allocations[0]['batch'] ?? $eligible->first();
+
+            $cartItems[] = [
+                'temp_id'               => (string) \Illuminate\Support\Str::uuid(),
+                'product_id'            => $product->id,
+                'brand'                 => $product->brand,
+                'generic_name'          => $product->generic_name ?? '',
+                'strength'              => $product->strength,
+                'dosage_form'           => $product->dosage_form,
+                'classification'        => $product->classification,
+                'prescription_required' => (bool) $product->prescription_required || in_array($product->classification, ['rx', 'controlled'], true),
+                'unit_id'               => null,
+                'unit_name'             => $product->unit ?: 'piece',
+                'unit_factor'           => 1,
+                'available_units'       => [],
+                'quantity'              => $qtyToLoad,
+                'quantity_prescribed'   => (int) $pLine->quantity_prescribed,
+                'unit_price'            => (int) $price->price,
+                'subtotal'              => $qtyToLoad * (int) $price->price,
+                'batch_id'              => $earliest->id,
+                'batch_no'              => $earliest->batch_no,
+                'expiry_date'           => $earliest->expiry_date?->format('Y-m-d') ?? '-',
+                'supplier_name'         => $earliest->supplier_name ?? '—',
+                'fefo_allocations'      => array_map(fn ($a) => [
+                    'batch_id' => $a['batch']->id,
+                    'batch_no' => $a['batch']->batch_no,
+                    'expiry'   => $a['batch']->expiry_date?->format('Y-m-d') ?? '-',
+                    'supplier' => $a['batch']->supplier_name ?? '—',
+                    'quantity' => $a['quantity'],
+                ], $allocations),
+                'is_fefo_override'      => false,
+                'override_reason'       => null,
+                'available_batches'     => $eligible->map(fn ($b) => [
+                    'id'       => $b->id,
+                    'batch_no' => $b->batch_no,
+                    'expiry'   => $b->expiry_date?->format('Y-m-d') ?? '-',
+                    'stock'    => FefoBatchResolver::batchAvailableQuantity($b),
+                    'supplier' => $b->supplier_name ?? '—',
+                ])->all(),
+                'thumbnail_url'         => ProductImageService::thumbnailUrl($product->thumbnail_path ?? null),
+                'rx_linked'             => true,
+                'prescription_line_id'  => $pLine->id,
+            ];
+        }
+
+        if (empty($cartItems)) {
+            $this->errorMessage = $warnings ? implode(' ', $warnings) : 'No remaining prescribed medicines with sellable stock to load into POS.';
+            return;
+        }
+
+        session([
+            'pos_preload_cart'            => $cartItems,
+            'pos_preload_prescription_id' => $this->prescription->id,
+            'pos_preload_customer_id'     => $this->prescription->customer_id,
+            'pos_preload_warnings'        => $warnings,
+        ]);
+
+        $this->redirect(route('pos.sale'), navigate: false);
     }
 
     public function render(): View

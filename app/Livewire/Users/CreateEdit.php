@@ -67,19 +67,16 @@ class CreateEdit extends Component
     public $profilePhoto = null;
 
     // -------------------------------------------------------------------------
-    // Employment (Staff registered during account creation by default)
+    // Employment (name & phone derived automatically from Personal Information)
     // -------------------------------------------------------------------------
 
     public ?int   $staffId        = null;
     public bool   $createNewStaff = true;
-    public bool   $staffNameCustomized = false;
-    public string $staffName      = '';
     public string $staffTitle     = '';
     public string $staffDepartment = '';
     public string $employeeNumber = '';
     public string $staffIdNumber  = '';
     public string $employmentType = 'full_time';
-    public string $staffPhone     = '';
     public string $staffHireDate  = '';
     public string $staffStatus    = 'active';
 
@@ -164,14 +161,14 @@ class CreateEdit extends Component
             if ($user->staff) {
                 $staff                   = $user->staff;
                 $this->staffId           = $staff->id;
-                $this->staffName         = $staff->name           ?? '';
                 $this->staffTitle        = $staff->title          ?? '';
                 $this->staffDepartment   = $staff->department     ?? '';
                 $this->employeeNumber    = $staff->employee_number ?? '';
                 $this->employmentType    = $staff->employment_type ?? 'full_time';
-                $this->staffPhone        = $staff->phone          ?? '';
                 $this->staffHireDate     = $staff->hire_date?->toDateString() ?? '';
                 $this->staffStatus       = $staff->status         ?? 'active';
+            } else {
+                $this->createNewStaff = true;
             }
         } else {
             // Create-mode defaults: register Staff record during account creation
@@ -185,24 +182,6 @@ class CreateEdit extends Component
     // -------------------------------------------------------------------------
     // Watchers & Education Rows
     // -------------------------------------------------------------------------
-
-    public function updatedFirstName(): void { $this->syncStaffNameFromPersonal(); }
-
-    public function updatedMiddleName(): void { $this->syncStaffNameFromPersonal(); }
-
-    public function updatedLastName(): void { $this->syncStaffNameFromPersonal(); }
-
-    public function updatedPhone(): void
-    {
-        if ($this->createNewStaff && trim($this->staffPhone) === '') {
-            $this->staffPhone = $this->phone;
-        }
-    }
-
-    public function updatedStaffName(): void
-    {
-        $this->staffNameCustomized = trim($this->staffName) !== '';
-    }
 
     public function addEducation(): void
     {
@@ -245,13 +224,9 @@ class CreateEdit extends Component
         ];
     }
 
-    private function syncStaffNameFromPersonal(): void
+    private function fullNameFromPersonal(): string
     {
-        if ($this->userId !== null || ! $this->createNewStaff || $this->staffNameCustomized) {
-            return;
-        }
-
-        $this->staffName = trim(implode(' ', array_filter([
+        return trim(implode(' ', array_filter([
             $this->firstName,
             $this->middleName,
             $this->lastName,
@@ -313,15 +288,13 @@ class CreateEdit extends Component
             'selectedRoles'   => ['required', 'array', 'min:1'],
             'selectedRoles.*' => ['in:owner,pharmacy_manager,pharmacy_staff'],
 
-            // Staff registration fields when registering new staff on create
+            // Employment fields (Employee Name & Phone automatically use Personal Information)
             'staffId'        => ['nullable', 'integer', 'exists:staff,id'],
-            'staffName'      => ['nullable', 'string', 'max:150'],
             'staffTitle'     => ['nullable', 'string', 'max:100'],
             'staffDepartment' => ['nullable', 'string', 'max:100'],
             'employeeNumber' => ['nullable', 'string', 'max:50'],
             'staffIdNumber'  => ['nullable', 'string', 'max:60'],
             'employmentType' => ['nullable', 'in:full_time,part_time,contract,casual,intern'],
-            'staffPhone'     => ['nullable', 'string', 'max:40'],
             'staffHireDate'  => ['nullable', 'date'],
             'staffStatus'    => ['required', 'in:active,on_leave'],
 
@@ -628,8 +601,8 @@ class CreateEdit extends Component
             $roleIds = Role::whereIn('slug', $this->selectedRoles)->pluck('id');
             $user->roles()->sync($roleIds);
 
-            // Staff link updates
-            $this->handleStaffLinkEdit($user);
+            // Staff link updates (name & phone synced from Personal Information)
+            $this->handleStaffLinkEdit($user, $fullName);
 
             AuditLogger::record(
                 'user.account.updated',
@@ -659,22 +632,25 @@ class CreateEdit extends Component
         if (! $this->createNewStaff && $this->staffId) {
             $staff = Staff::findOrFail($this->staffId);
             if ($staff->user_id === null) {
-                $staff->forceFill(['user_id' => $user->id])->save();
+                $staff->forceFill([
+                    'user_id' => $user->id,
+                    'name'    => $fullName,
+                    'phone'   => $this->phone ?: $staff->phone,
+                ])->save();
             }
 
             return;
         }
 
         if ($this->createNewStaff) {
-            $resolvedName = trim($this->staffName) !== '' ? trim($this->staffName) : $fullName;
             $created = Staff::create([
-                'name'                    => $resolvedName,
+                'name'                    => $fullName,
                 'title'                   => $this->staffTitle ?: null,
                 'department'              => $this->staffDepartment ?: null,
                 'employee_number'         => $this->employeeNumber ?: null,
                 'id_number'               => $this->staffIdNumber ?: null,
                 'employment_type'         => $this->employmentType ?: null,
-                'phone'                   => ($this->staffPhone ?: $this->phone) ?: null,
+                'phone'                   => $this->phone ?: null,
                 'address'                 => $this->address ?: null,
                 'emergency_contact_name'  => $this->emergencyContactName ?: null,
                 'emergency_contact_phone' => $this->emergencyContactPhone ?: null,
@@ -694,7 +670,7 @@ class CreateEdit extends Component
         }
     }
 
-    private function handleStaffLinkEdit(User $user): void
+    private function handleStaffLinkEdit(User $user, string $fullName): void
     {
         if ($this->staffId && $user->staff?->id !== $this->staffId) {
             // Detach old link
@@ -703,23 +679,53 @@ class CreateEdit extends Component
             }
             $newStaff = Staff::findOrFail($this->staffId);
             if ($newStaff->user_id === null) {
-                $newStaff->forceFill(['user_id' => $user->id])->save();
+                $newStaff->forceFill([
+                    'user_id' => $user->id,
+                    'name'    => $fullName,
+                    'phone'   => $this->phone ?: $newStaff->phone,
+                ])->save();
             }
 
             return;
         }
 
-        if ($this->createNewStaff && $this->staffName !== '' && ! $user->staff) {
+        if ($user->staff) {
+            $update = [
+                'name'                    => $fullName,
+                'title'                   => $this->staffTitle ?: null,
+                'department'              => $this->staffDepartment ?: null,
+                'employee_number'         => $this->employeeNumber ?: null,
+                'employment_type'         => $this->employmentType ?: null,
+                'phone'                   => $this->phone ?: null,
+                'address'                 => $this->address ?: null,
+                'emergency_contact_name'  => $this->emergencyContactName ?: null,
+                'emergency_contact_phone' => $this->emergencyContactPhone ?: null,
+                'hire_date'               => $this->staffHireDate ?: null,
+                'status'                  => $this->staffStatus ?: Staff::ACTIVE,
+            ];
+            if (trim($this->staffIdNumber) !== '') {
+                $update['id_number'] = trim($this->staffIdNumber);
+            }
+            $user->staff->forceFill($update)->save();
+
+            return;
+        }
+
+        if ($this->createNewStaff) {
             Staff::create([
-                'name'            => $this->staffName,
-                'title'           => $this->staffTitle       ?: null,
-                'department'      => $this->staffDepartment  ?: null,
-                'employee_number' => $this->employeeNumber   ?: null,
-                'employment_type' => $this->employmentType   ?: null,
-                'phone'           => $this->staffPhone       ?: null,
-                'hire_date'       => $this->staffHireDate    ?: null,
-                'status'          => $this->staffStatus,
-                'user_id'         => $user->id,
+                'name'                    => $fullName,
+                'title'                   => $this->staffTitle ?: null,
+                'department'              => $this->staffDepartment ?: null,
+                'employee_number'         => $this->employeeNumber ?: null,
+                'id_number'               => $this->staffIdNumber ?: null,
+                'employment_type'         => $this->employmentType ?: null,
+                'phone'                   => $this->phone ?: null,
+                'address'                 => $this->address ?: null,
+                'emergency_contact_name'  => $this->emergencyContactName ?: null,
+                'emergency_contact_phone' => $this->emergencyContactPhone ?: null,
+                'hire_date'               => $this->staffHireDate ?: null,
+                'status'                  => $this->staffStatus ?: Staff::ACTIVE,
+                'user_id'                 => $user->id,
             ]);
         }
     }
@@ -764,8 +770,9 @@ class CreateEdit extends Component
             : collect();
 
         $businessRoles = \App\Enums\Role::cases();
+        $personalFullName = $this->fullNameFromPersonal();
 
-        return view('livewire.users.create-edit', compact('user', 'availableStaff', 'businessRoles'))
+        return view('livewire.users.create-edit', compact('user', 'availableStaff', 'businessRoles', 'personalFullName'))
             ->layout('layouts.app', [
                 'title' => $this->userId ? __('users.edit_title') : __('users.create'),
             ]);

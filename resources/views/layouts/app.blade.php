@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? __('common.app_name') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         if (localStorage.getItem('darkMode') === 'true') {
@@ -16,7 +16,10 @@
             darkMode: 'class',
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Outfit', 'Inter', 'Noto Sans Ethiopic', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+                    fontFamily: {
+                        sans: ['Outfit', 'Inter', 'Noto Sans Ethiopic', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
                     colors: {
                         brand:   { 50:'#ecf3ff', 100:'#dde9ff', 200:'#c2d6ff', 500:'#465fff', 600:'#3641f5', 700:'#2a31d8', 800:'#252dae', 900:'#262e89' },
                         primary: { 50:'#ecf3ff', 100:'#dde9ff', 200:'#c2d6ff', 500:'#465fff', 600:'#3641f5', 700:'#2a31d8', 800:'#252dae', 900:'#262e89' },
@@ -145,7 +148,7 @@
             $brandLogoUrl = pharmacy_logo_url();
         @endphp
         <div class="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-3.5">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0" :class="sidebarCollapsed && !sidebarOpen ? 'mx-auto' : ''">
+            <a href="{{ auth()->user()?->isSystemAdmin() ? route('users.index') : route('dashboard') }}" class="flex items-center gap-3 min-w-0" :class="sidebarCollapsed && !sidebarOpen ? 'mx-auto' : ''">
                 @if ($brandLogoUrl)
                     <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" class="h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shadow-sm">
                 @else
@@ -172,20 +175,22 @@
 
         {{-- Navigation --}}
         <nav class="flex-1 space-y-1 overflow-y-auto px-2.5 py-3 text-sm">
-            {{-- Dashboard link --}}
-            <a href="{{ route('dashboard') }}"
-               title="{{ __('nav.dashboard') }}"
-               :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2'"
-               @class([
-                   'flex items-center rounded-lg text-sm font-medium transition',
-                   'bg-teal-50 text-teal-700 border-l-2 border-teal-600 font-semibold' => request()->routeIs('dashboard'),
-                   'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-l-2 border-transparent' => ! request()->routeIs('dashboard'),
-               ])>
-                <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                </svg>
-                <span x-show="!sidebarCollapsed || sidebarOpen" class="flex-1 truncate">{{ __('nav.dashboard') }}</span>
-            </a>
+            {{-- Dashboard link (business roles; System Admin lands on User Management) --}}
+            @if (! auth()->user()?->isSystemAdmin())
+                <a href="{{ route('dashboard') }}"
+                   title="{{ __('nav.dashboard') }}"
+                   :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2'"
+                   @class([
+                       'flex items-center rounded-lg text-sm font-medium transition',
+                       'bg-teal-50 text-teal-700 border-l-2 border-teal-600 font-semibold' => request()->routeIs('dashboard'),
+                       'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-l-2 border-transparent' => ! request()->routeIs('dashboard'),
+                   ])>
+                    <svg class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                    </svg>
+                    <span x-show="!sidebarCollapsed || sidebarOpen" class="flex-1 truncate">{{ __('nav.dashboard') }}</span>
+                </a>
+            @endif
 
             @foreach ($nav as $group)
                 @php
@@ -468,7 +473,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
                 </button>
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0">
+                <a href="{{ auth()->user()?->isSystemAdmin() ? route('users.index') : route('dashboard') }}" class="flex items-center gap-2.5 min-w-0">
                     @if ($brandLogoUrl)
                         <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" class="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shadow-xs">
                     @else

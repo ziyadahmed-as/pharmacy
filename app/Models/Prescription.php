@@ -59,6 +59,7 @@ class Prescription extends Model
     protected $fillable = [
         'prescription_number',
         'customer_id',
+        'prescriber_id',
         'prescriber_name',
         'prescriber_registration_no',
         'doctor_name',

@@ -10,8 +10,19 @@
                     {{ __('dashboard.last_login') }} {{ local_time($user->last_login_at) }}
                 </p>
             </div>
-            @if ($user->hasPermission('shifts.open') || $user->hasPermission('tills.manage'))
+            @if ($user->hasPermission('shifts.open') || $user->hasPermission('tills.manage') || $user->hasPermission('catalogue.manage'))
                 <div class="flex flex-wrap items-center gap-2">
+                    @if ($user->hasPermission('catalogue.manage'))
+                        <x-ui.button :href="route('catalogue.create')" variant="primary">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            {{ __('catalogue.add_product') }}
+                        </x-ui.button>
+                        <x-ui.button :href="route('catalogue.index')" variant="utility">
+                            {{ __('catalogue.title') }}
+                        </x-ui.button>
+                    @endif
                     @if ($user->hasPermission('shifts.open'))
                         @if ($activeShift)
                             <x-ui.button :href="route('pos.sale')" variant="primary">
@@ -370,38 +381,6 @@
                 </a>
             @endif
         </div>
-    @else
-        {{-- System Admin Stats (Zero Business Data) --}}
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            @if ($user->hasPermission('users.view'))
-                <a href="{{ route('users.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-indigo-500 transition group">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_users') }}</dt>
-                    <dd class="mt-2 text-3xl font-extrabold text-slate-900 group-hover:text-indigo-600 transition">{{ number_format($stats['total_users'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">{{ $stats['active_users'] ?? 0 }} active user accounts</p>
-                </a>
-            @endif
-            @if ($user->hasPermission('audit.view.technical') || $user->hasPermission('audit.view'))
-                <a href="{{ route('audit.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-indigo-500 transition group">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_audit_today') }}</dt>
-                    <dd class="mt-2 text-3xl font-extrabold text-indigo-600 group-hover:text-indigo-700 transition">{{ number_format($stats['today_audits'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Security & admin events today</p>
-                </a>
-                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Failed Logins Today</dt>
-                    <dd class="mt-2 text-3xl font-extrabold {{ ($stats['failed_logins_today'] ?? 0) > 0 ? 'text-rose-600' : 'text-slate-900' }}">
-                        {{ number_format($stats['failed_logins_today'] ?? 0) }}
-                    </dd>
-                    <p class="mt-1 text-xs text-slate-400">Lockout threshold: {{ setting('security.max_failed_logins', 5) }}</p>
-                </div>
-            @endif
-            @if ($user->hasPermission('settings.view'))
-                <a href="{{ route('settings.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-indigo-500 transition group">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.action_settings') }}</dt>
-                    <dd class="mt-2 text-sm font-medium text-slate-900 group-hover:text-indigo-600 transition">Configure System Parameters</dd>
-                    <p class="mt-1 text-xs text-slate-400">Security, inventory, and profile</p>
-                </a>
-            @endif
-        </div>
     @endif
 
     {{-- Quick Action Hub --}}
@@ -611,41 +590,109 @@
                 </table>
             </div>
         </div>
-    @elseif (!$user->canAccessBusinessData() && $recentAudits->isNotEmpty())
+    @endif
+
+    {{-- Product Management Panel (Pharmacy Manager & Owner) --}}
+    @if ($user->canAccessBusinessData() && $user->hasPermission('catalogue.manage'))
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-                <h2 class="text-base font-bold text-slate-900">{{ __('dashboard.recent_audits_title') }}</h2>
-                <a href="{{ route('audit.index') }}" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">
-                    View full audit log &rarr;
-                </a>
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">{{ __('catalogue.title') }}</h2>
+                    <p class="text-xs text-slate-500">{{ __('catalogue.subtitle') }}</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="text"
+                           wire:model.live.debounce.300ms="productSearch"
+                           placeholder="{{ __('catalogue.search_placeholder') }}"
+                           class="w-full sm:w-56 rounded-lg border border-slate-300 px-3 py-1.5 text-sm placeholder:text-slate-400 focus:border-teal-600 focus:outline-none">
+                    <x-ui.button :href="route('catalogue.create')" variant="primary" size="sm">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        {{ __('catalogue.add_product') }}
+                    </x-ui.button>
+                    <x-ui.button :href="route('catalogue.categories')" variant="utility" size="sm">
+                        {{ __('catalogue.manage_categories') }}
+                    </x-ui.button>
+                    <x-ui.button :href="route('catalogue.import')" variant="utility" size="sm">
+                        {{ __('catalogue.import_title') }}
+                    </x-ui.button>
+                    <a href="{{ route('catalogue.index') }}" class="text-xs font-semibold text-teal-700 hover:text-teal-900 ml-1">
+                        {{ __('common.view_all') }} &rarr;
+                    </a>
+                </div>
             </div>
+
+            @if (session()->has('product_status'))
+                <div class="mx-6 mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800" role="status">
+                    {{ session('product_status') }}
+                </div>
+            @endif
+
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-medium">
+                    <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
                         <tr>
-                            <th class="px-6 py-3 text-left">{{ __('dashboard.col_action') }}</th>
-                            <th class="px-6 py-3 text-left">{{ __('dashboard.col_actor') }}</th>
-                            <th class="px-6 py-3 text-left">{{ __('dashboard.col_details') }}</th>
-                            <th class="px-6 py-3 text-right">{{ __('dashboard.col_time') }}</th>
+                            <th class="px-6 py-3 text-left">{{ __('catalogue.product_name') }}</th>
+                            <th class="px-4 py-3 text-left">{{ __('catalogue.category') }}</th>
+                            <th class="px-4 py-3 text-left">{{ __('catalogue.classification') }}</th>
+                            <th class="px-4 py-3 text-right">{{ __('catalogue.stock') }}</th>
+                            <th class="px-4 py-3 text-right">{{ __('sales.price') }}</th>
+                            <th class="px-4 py-3 text-left">{{ __('common.status') }}</th>
+                            <th class="px-6 py-3 text-right">{{ __('common.actions') }}</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-200 bg-white">
-                        @foreach ($recentAudits as $log)
-                            <tr class="hover:bg-slate-50 transition">
-                                <td class="px-6 py-3.5 font-mono text-xs font-semibold {{ str_contains($log->action, 'failed') ? 'text-rose-600' : 'text-slate-800' }}">
-                                    {{ $log->action }}
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        @forelse ($managedProducts as $prod)
+                            <tr wire:key="dash-prod-{{ $prod->id }}" class="hover:bg-slate-50/70 transition">
+                                <td class="px-6 py-3">
+                                    <div class="font-semibold text-slate-900">{{ trim($prod->brand.' '.($prod->strength ?? '')) }}</div>
+                                    <div class="text-xs text-slate-500">{{ $prod->generic_name }}@if($prod->dosage_form) · {{ $prod->dosage_form }}@endif</div>
                                 </td>
-                                <td class="px-6 py-3.5 text-xs text-slate-700">
-                                    {{ $log->user?->name ?? 'System' }}
+                                <td class="px-4 py-3 text-xs text-slate-600">{{ $prod->category?->name ?? '—' }}</td>
+                                <td class="px-4 py-3">
+                                    <x-ui.badge :variant="$prod->classification">{{ strtoupper($prod->classification) }}</x-ui.badge>
                                 </td>
-                                <td class="px-6 py-3.5 text-xs text-slate-500 truncate max-w-xs">
-                                    {{ $log->description ?: json_encode($log->new_values) }}
+                                <td class="px-4 py-3 text-right font-mono font-semibold text-slate-900">
+                                    {{ number_format((int) ($prod->sellable_stock ?? 0)) }} <span class="text-xs font-normal text-slate-400">{{ $prod->unit }}</span>
                                 </td>
-                                <td class="px-6 py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">
-                                    {{ local_time($log->created_at) }}
+                                <td class="px-4 py-3 text-right font-mono text-slate-800 whitespace-nowrap">
+                                    @if ($prod->latestPrice)
+                                        {{ number_format($prod->latestPrice->price / 100, 2) }} <span class="text-xs text-slate-400">ETB</span>
+                                    @else
+                                        <span class="text-xs italic text-slate-400">{{ __('catalogue.no_price_set') }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3">
+                                    <x-ui.badge :variant="$prod->is_active ? 'success' : 'neutral'">
+                                        {{ $prod->is_active ? __('common.active') : __('common.inactive') }}
+                                    </x-ui.badge>
+                                </td>
+                                <td class="px-6 py-3 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
+                                        <x-ui.button :href="route('catalogue.edit', $prod)" variant="utility" size="sm">
+                                            {{ __('common.edit') }}
+                                        </x-ui.button>
+                                        <x-ui.button :href="route('catalogue.show', $prod)" variant="view" size="sm">
+                                            {{ __('common.view') }}
+                                        </x-ui.button>
+                                        @if ($prod->is_active)
+                                            <x-ui.button type="button" wire:click="deactivateProduct({{ $prod->id }})" wire:confirm="{{ __('catalogue.confirm_deactivate') }}" variant="danger" size="sm">
+                                                {{ __('catalogue.deactivate') }}
+                                            </x-ui.button>
+                                        @else
+                                            <x-ui.button type="button" wire:click="reactivateProduct({{ $prod->id }})" variant="success" size="sm">
+                                                {{ __('catalogue.reactivate') }}
+                                            </x-ui.button>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="7" class="px-6 py-8 text-center text-sm text-slate-400">
+                                    {{ __('catalogue.no_products_found') }}
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
@@ -697,12 +744,11 @@
     @endif
 
     {{-- System Status & Capabilities --}}
-    <div class="grid gap-4 md:grid-cols-3">
+    <div class="grid gap-4 md:grid-cols-2">
         @php
             $cards = [
                 ['key' => 'operations', 'allowed' => $user->canAccessBusinessData()],
                 ['key' => 'management', 'allowed' => $user->hasAnyRole(['pharmacy_manager', 'owner'])],
-                ['key' => 'system', 'allowed' => $user->hasRole('system_admin')],
             ];
         @endphp
         @foreach ($cards as $card)

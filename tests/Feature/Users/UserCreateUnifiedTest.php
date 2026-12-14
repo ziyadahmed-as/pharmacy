@@ -27,6 +27,8 @@ it('displays User Management icon in sidebar and removes Add Staff Member from s
     expect($dashboard)
         ->toContain('User Management')
         ->not->toContain('Add Staff Member')
+        ->not->toContain('Staff records')
+        ->not->toContain(route('staff.index'))
         ->not->toContain(route('staff.create'));
 
     // Ensure the user_management button has its SVG icon inside the button
@@ -46,6 +48,9 @@ it('renders all sections of users/create without htmlspecialchars array TypeErro
     $component = Livewire::test(CreateEdit::class)->assertOk();
     foreach (['personal', 'employment', 'education', 'licence', 'credentials', 'roles'] as $sec) {
         $component->set('activeSection', $sec)->assertOk();
+        if ($sec === 'employment') {
+            $component->assertDontSee('f-staffName')->assertDontSee('f-staffPhone');
+        }
     }
 });
 
@@ -91,10 +96,25 @@ it('registers staff during user account creation and uploads all educational doc
 
     expect($staff)->not->toBeNull()
         ->and($staff->name)->toBe('Dawit Tadesse')
+        ->and($staff->phone)->toBe('0911223344')
         ->and($staff->title)->toBe('Clinical Pharmacist')
         ->and($staff->department)->toBe('Dispensary')
         ->and($staff->employee_number)->toBe('EMP-042')
         ->and($staff->id_number)->toBe('ID-ETH-9988');
+
+    // Editing Personal Info & Employment Info syncs linked Staff name/phone/title cleanly without redundant inputs
+    Livewire::test(CreateEdit::class, ['user' => $user])
+        ->set('firstName', 'Dawit')
+        ->set('middleName', 'Abebe')
+        ->set('lastName', 'Tadesse')
+        ->set('phone', '0922334455')
+        ->set('staffTitle', 'Senior Pharmacist')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($staff->refresh()->name)->toBe('Dawit Abebe Tadesse')
+        ->and($staff->phone)->toBe('0922334455')
+        ->and($staff->title)->toBe('Senior Pharmacist');
 
     expect(AuditLog::where('action', 'staff.staff.created')->where('auditable_id', (string) $staff->id)->exists())->toBeTrue();
 

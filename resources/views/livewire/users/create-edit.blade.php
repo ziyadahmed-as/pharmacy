@@ -312,24 +312,22 @@
             </div>
             @endif
 
-            {{-- Create new staff sub-form --}}
-            @if ($createNewStaff)
+            {{-- Employment details (Employee Name & Phone automatically synced from Personal Information) --}}
+            @if ($createNewStaff || ($user && $user->staff))
             <div class="rounded-xl border border-teal-200 bg-teal-50/40 p-5 space-y-4">
-                <p class="text-xs font-semibold text-teal-700">{{ __('users.new_staff_note') }}</p>
-
-                {{-- Name / Title --}}
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label for="f-staffName" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                            {{ __('common.name') }} <span class="text-rose-500">*</span>
-                        </label>
-                        <input id="f-staffName" type="text" wire:model="staffName"
-                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                                      focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                        @error('staffName')
-                            <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                        @enderror
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 border border-teal-100 px-3.5 py-2.5 text-xs">
+                    <div class="text-slate-600">
+                        <span class="font-semibold text-slate-800">{{ __('common.name') }}:</span>
+                        <span class="ml-1 font-medium text-teal-800">{{ $personalFullName !== '' ? $personalFullName : '—' }}</span>
+                        <span class="mx-2 text-slate-300">|</span>
+                        <span class="font-semibold text-slate-800">{{ __('users.phone') }}:</span>
+                        <span class="ml-1 font-mono text-slate-700">{{ $phone !== '' ? $phone : '—' }}</span>
                     </div>
+                    <span class="text-[11px] font-medium text-teal-700">{{ __('users.new_staff_note') }}</span>
+                </div>
+
+                {{-- Job Title / Department --}}
+                <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="f-staffTitle" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                             {{ __('staff.title') }}
@@ -341,10 +339,6 @@
                             <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
                         @enderror
                     </div>
-                </div>
-
-                {{-- Department / Employee Number --}}
-                <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="f-staffDept" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                             {{ __('staff.department') }}
@@ -356,6 +350,10 @@
                             <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
                         @enderror
                     </div>
+                </div>
+
+                {{-- Employee Number / Employment Type --}}
+                <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="f-empNum" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                             {{ __('staff.employee_number') }}
@@ -367,10 +365,6 @@
                             <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
                         @enderror
                     </div>
-                </div>
-
-                {{-- Employment type / Phone --}}
-                <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="f-empType" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                             {{ __('staff.employment_type') }}
@@ -388,20 +382,9 @@
                             <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
                         @enderror
                     </div>
-                    <div>
-                        <label for="f-staffPhone" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                            {{ __('staff.phone') }}
-                        </label>
-                        <input id="f-staffPhone" type="tel" wire:model="staffPhone"
-                               class="w-full rounded-xl border border-slate-300 py-2 px-3 text-sm
-                                      focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                        @error('staffPhone')
-                            <p class="mt-1 text-xs text-rose-600 font-medium" role="alert">{{ $message }}</p>
-                        @enderror
-                    </div>
                 </div>
 
-                {{-- National ID / Passport (create mode) --}}
+                {{-- National ID / Passport --}}
                 <div>
                     <label for="f-staffIdNum" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
                         {{ __('staff.id_number') }}

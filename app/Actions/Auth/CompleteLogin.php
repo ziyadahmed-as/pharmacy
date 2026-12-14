@@ -34,6 +34,7 @@ class CompleteLogin
         $redirect = match (true) {
             $user->must_change_password => route('password.force-change'),
             ActingRole::needsSelection($user) => route('acting-role'),
+            $user->isSystemAdmin() => route('users.index'),
             default => route('dashboard'),
         };
 

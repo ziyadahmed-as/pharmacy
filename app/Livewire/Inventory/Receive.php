@@ -199,6 +199,7 @@ class Receive extends Component
             if ($sellingPriceStr !== '' && $canSetPrice) {
                 $priceSantim = (int) round((float) $sellingPriceStr * 100);
                 $effective   = trim((string) ($line['selling_price_effective'] ?? ''));
+                $reason      = trim((string) ($line['selling_price_reason'] ?? ''));
 
                 if ($priceSantim <= 0) {
                     $this->addError("lines.{$index}.selling_price", __('catalogue.price_must_be_positive'));

@@ -16,6 +16,10 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            return;
+        }
+
         $users = [
             [
                 'name' => 'System Admin',
@@ -55,8 +59,7 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Pharmacy Manager',
                 'username' => 'manager_user',
-                'email' => '
-                ',
+                'email' => 'manager_user@pms.local',
                 'password' => 'password',
                 'role' => RoleEnum::PharmacyManager->value,
             ],
@@ -94,18 +97,6 @@ class UserSeeder extends Seeder
                 if ($role && ! $user->roles()->where('role_id', $role->id)->exists()) {
                     $user->roles()->attach($role->id);
                 }
-            }
-
-            // Create Staff record for non-admin accounts if not already linked
-            if ($data['role'] !== RoleEnum::SystemAdmin->value && ! Staff::where('user_id', $user->id)->exists()) {
-                Staff::create([
-                    'name' => $data['name'],
-                    'phone' => '+251911000000',
-                    'title' => ucwords(str_replace('_', ' ', $data['role'])),
-                    'hire_date' => now()->subYear()->format('Y-m-d'),
-                    'status' => 'active',
-                    'user_id' => $user->id,
-                ]);
             }
 
             // Create Staff record for non-admin accounts if not already linked

@@ -67,8 +67,9 @@ class Index extends Component
         // Must be authenticated
         abort_if(! $user, 403);
 
-        // SystemAdmin is allowed in (they see their own technical dashboard), but NOT business reports.
-        // Any other unauthenticated or non-business path is blocked below in render.
+        if ($this->selectedCategory !== 'all' && in_array($this->selectedCategory, ['sales', 'inventory', 'finance', 'compliance', 'staff', 'audit'], true)) {
+            $this->analyticsTab = $this->selectedCategory;
+        }
     }
 
     public function setPeriod(string $period): void
@@ -101,6 +102,10 @@ class Index extends Component
     public function selectCategory(string $category): void
     {
         $this->selectedCategory = $category;
+
+        if ($category !== 'all' && in_array($category, ['sales', 'inventory', 'finance', 'compliance', 'staff', 'purchasing', 'audit'], true)) {
+            $this->analyticsTab = $category;
+        }
     }
 
     public function resetDashboardFilters(): void
@@ -227,7 +232,7 @@ class Index extends Component
         }
 
         $categories = $allCategories;
-        if ($this->selectedCategory !== 'all' && isset($categories[$this->selectedCategory])) {
+        if (trim($this->search) === '' && $this->selectedCategory !== 'all' && isset($categories[$this->selectedCategory])) {
             $categories = [$this->selectedCategory => $categories[$this->selectedCategory]];
         }
 
@@ -253,20 +258,18 @@ class Index extends Component
             $this->analyticsTab = 'sales';
         }
 
-        // Analytics charts + KPI strip are shown only on the unfiltered "All Reports" view
-        $showAnalyticsCharts = $this->selectedCategory === 'all' && trim($this->search) === '';
+        // Analytics charts are shown both on the Overview Dashboard and inside selected categories
+        $showAnalyticsCharts = true;
 
-        $analytics = $showAnalyticsCharts
-            ? $analyticsService->buildDashboard(
-                viewer: $user,
-                period: $this->period,
-                startDate: $this->startDate !== '' ? $this->startDate : null,
-                endDate: $this->endDate !== '' ? $this->endDate : null,
-                categoryId: $this->categoryId !== '' ? (int) $this->categoryId : null,
-                topMeasure: $this->topMeasure,
-                groupBy: $this->groupBy
-            )
-            : null;
+        $analytics = $analyticsService->buildDashboard(
+            viewer: $user,
+            period: $this->period,
+            startDate: $this->startDate !== '' ? $this->startDate : null,
+            endDate: $this->endDate !== '' ? $this->endDate : null,
+            categoryId: $this->categoryId !== '' ? (int) $this->categoryId : null,
+            topMeasure: $this->topMeasure,
+            groupBy: $this->groupBy
+        );
 
         $categoriesList = Schema::hasTable('categories')
             ? Category::orderBy('name')->get(['id', 'name'])

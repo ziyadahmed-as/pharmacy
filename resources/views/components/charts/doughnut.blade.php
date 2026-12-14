@@ -61,8 +61,8 @@
                 @endforeach
             </svg>
             <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
-                <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">{{ $centerLabel }}</span>
-                <span class="mt-0.5 text-sm sm:text-base font-bold text-gray-900">{{ $centerValue }}</span>
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">{{ $centerLabel }}</span>
+                <span class="mt-0.5 text-xs sm:text-sm font-bold font-mono tabular-nums text-gray-900 leading-tight">{{ $centerValue }}</span>
             </div>
         </div>
 
@@ -77,8 +77,8 @@
                         <span class="truncate font-medium text-gray-700">{{ $seg['label'] }}</span>
                     </div>
                     <div class="shrink-0 text-right">
-                        <span class="font-mono font-semibold text-gray-900">{{ $seg['display'] }}</span>
-                        <span class="ml-1.5 text-xs text-gray-400">{{ $seg['pct'] }}%</span>
+                        <span class="font-mono text-xs sm:text-sm font-semibold tabular-nums text-gray-900">{{ $seg['display'] }}</span>
+                        <span class="ml-1.5 text-[11px] text-gray-400">{{ $seg['pct'] }}%</span>
                     </div>
                 </div>
             @endforeach

@@ -11,6 +11,7 @@ return [
     'category_audit' => 'Audit & Governance',
     'category_staff' => 'Staff & Performance',
     'search_placeholder' => 'Search reports...',
+    'search_results' => 'Matching Reports',
     'run_report' => 'Run Report',
     'no_reports_found' => 'No reports found',
     'no_reports_desc' => 'Try adjusting your search or category filter',

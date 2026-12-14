@@ -114,52 +114,85 @@ class CompleteSale
                     return $existing->load(['lines.product', 'lines.batch', 'lines.unit', 'payments', 'shift.till', 'user']);
                 }
 
-                // STEP 3: Prescription verification inside action
+                // STEP 3: Prescription verification inside action (supports primary prescriptionId and per-line prescription_line_id)
                 $prescription = null;
+                $touchedPrescriptions = [];
+                $prescriptionLinesById = [];
                 $prescriptionLineUsage = [];
-                if ($prescriptionId !== null) {
-                    $prescription = Prescription::lockForUpdate()->with(['lines.product', 'customer'])->find($prescriptionId);
-                    if (! $prescription) {
-                        throw new PrescriptionNotDispensableException(__('prescriptions.prescription_not_found'));
-                    }
+                $hasAnyLinkedRxLine = $prescriptionId !== null
+                    || collect($items)->contains(fn ($it) => ! empty($it['prescription_line_id']));
 
-                    if (! $prescription->isDispensable()) {
-                        throw new PrescriptionNotDispensableException(__('prescriptions.not_dispensable', ['status' => $prescription->statusLabel()]));
-                    }
-
-                    if ($prescription->isExpiredForDispensing() || $prescription->isExpired()) {
-                        throw new PrescriptionNotDispensableException(__('prescriptions.dispensing_expired'));
-                    }
-
-                    if (! app(LicenceGate::class)->allows($user, 'prescription.dispense')) {
-                        // Licence gate: only enforce when the setting is configured.
-                        // If no licence categories are configured (empty setting), any
-                        // authorized staff member may dispense without a licence record.
-                        $requiredCategories = array_values(array_filter(
-                            (array) setting('prescriptions.licence_categories_allowed', [])
-                        ));
-                        if ($requiredCategories !== []) {
-                            throw new PrescriptionNotDispensableException(__('prescriptions.dispense_refused_licence'));
+                if ($hasAnyLinkedRxLine) {
+                    $checkRxValidity = function (Prescription $rx) use ($user): void {
+                        if (! $rx->isDispensable()) {
+                            throw new PrescriptionNotDispensableException(__('prescriptions.not_dispensable', ['status' => $rx->statusLabel()]));
                         }
-                    }
+                        if ($rx->isExpiredForDispensing() || $rx->isExpired()) {
+                            throw new PrescriptionNotDispensableException(__('prescriptions.dispensing_expired'));
+                        }
+                        if (! app(LicenceGate::class)->allows($user, 'prescription.dispense')) {
+                            $requiredCategories = array_values(array_filter(
+                                (array) setting('prescriptions.licence_categories_allowed', [])
+                            ));
+                            if ($requiredCategories !== []) {
+                                throw new PrescriptionNotDispensableException(__('prescriptions.dispense_refused_licence'));
+                            }
+                        }
+                    };
 
-                    $customerId ??= $prescription->customer_id;
-                    $patientName ??= $prescription->customer?->name;
-                    $prescriberName ??= $prescription->prescriber_name;
+                    if ($prescriptionId !== null) {
+                        $prescription = Prescription::lockForUpdate()->with(['lines.product', 'customer'])->find($prescriptionId);
+                        if (! $prescription) {
+                            throw new PrescriptionNotDispensableException(__('prescriptions.prescription_not_found'));
+                        }
+                        $checkRxValidity($prescription);
+                        $touchedPrescriptions[$prescription->id] = $prescription;
+                        foreach ($prescription->lines as $pl) {
+                            $prescriptionLinesById[$pl->id] = $pl;
+                        }
+                        $customerId ??= $prescription->customer_id;
+                        $patientName ??= $prescription->customer?->name;
+                        $prescriberName ??= $prescription->prescriber_name;
+                    }
 
                     foreach ($items as $item) {
                         $product = Product::findOrFail($item['product_id']);
                         $needsRx = in_array($product->classification, ['rx', 'controlled'], true);
 
                         // Resolve the prescription line:
-                        // 1. Use the explicit prescription_line_id when provided (multi-medicine support)
-                        // 2. Fall back to matching by product_id for backward compatibility
+                        // 1. Use the explicit prescription_line_id when provided (multi-medicine / multi-Rx support)
+                        // 2. Fall back to matching by product_id on the primary prescription
                         $pLine = null;
                         if (! empty($item['prescription_line_id'])) {
-                            $pLine = $prescription->lines->firstWhere('id', (int) $item['prescription_line_id']);
+                            $explicitId = (int) $item['prescription_line_id'];
+                            if (isset($prescriptionLinesById[$explicitId])) {
+                                $pLine = $prescriptionLinesById[$explicitId];
+                            } else {
+                                $foundLine = \App\Models\PrescriptionLine::with('prescription.customer', 'prescription.lines.product')->find($explicitId);
+                                if ($foundLine && $foundLine->prescription) {
+                                    $extraRx = $touchedPrescriptions[$foundLine->prescription_id]
+                                        ?? Prescription::lockForUpdate()->with(['lines.product', 'customer'])->find($foundLine->prescription_id);
+                                    if ($extraRx) {
+                                        $checkRxValidity($extraRx);
+                                        $touchedPrescriptions[$extraRx->id] = $extraRx;
+                                        foreach ($extraRx->lines as $pl) {
+                                            $prescriptionLinesById[$pl->id] = $pl;
+                                        }
+                                        $pLine = $prescriptionLinesById[$explicitId] ?? null;
+                                        $prescriptionId ??= $extraRx->id;
+                                        $prescription ??= $extraRx;
+                                        $customerId ??= $extraRx->customer_id;
+                                        $patientName ??= $extraRx->customer?->name;
+                                        $prescriberName ??= $extraRx->prescriber_name;
+                                    }
+                                }
+                            }
                         }
-                        if (! $pLine) {
+                        if (! $pLine && $prescription) {
                             $pLine = $prescription->lines->firstWhere('product_id', $product->id);
+                            if ($pLine) {
+                                $prescriptionLinesById[$pLine->id] = $pLine;
+                            }
                         }
 
                         if (! $pLine) {
@@ -266,8 +299,8 @@ class CompleteSale
                         // Use explicit prescription_line_id from item when provided
                         $explicitLineId = ! empty($item['prescription_line_id']) ? (int) $item['prescription_line_id'] : null;
                         $matchedPLine = null;
-                        if ($explicitLineId && $prescription) {
-                            $matchedPLine = $prescription->lines->firstWhere('id', $explicitLineId);
+                        if ($explicitLineId && isset($prescriptionLinesById[$explicitLineId])) {
+                            $matchedPLine = $prescriptionLinesById[$explicitLineId];
                         }
                         if (! $matchedPLine && $prescription) {
                             $matchedPLine = $prescription->lines->firstWhere('product_id', $product->id);
@@ -384,13 +417,13 @@ class CompleteSale
                         prescriberName: $prescriberName
                     );
 
-                    if ($prescription && $syncPrescriptionLines) {
+                    if (! empty($touchedPrescriptions) && $syncPrescriptionLines) {
                         // Prefer explicit prescription_line_id from the item, fall back to product match
                         $pLine = null;
                         if (! empty($lineData['prescription_line_id'])) {
-                            $pLine = $prescription->lines->firstWhere('id', (int) $lineData['prescription_line_id']);
+                            $pLine = $prescriptionLinesById[(int) $lineData['prescription_line_id']] ?? null;
                         }
-                        if (! $pLine) {
+                        if (! $pLine && $prescription) {
                             $pLine = $prescription->lines->firstWhere('product_id', $lineData['product_id']);
                         }
                         if ($pLine) {
@@ -415,19 +448,21 @@ class CompleteSale
                     }
                 }
 
-                if ($prescription && $syncPrescriptionLines) {
-                    $prescription->refresh();
-                    $allDone = $prescription->lines->every(fn ($l) => $l->remainingQuantity() <= 0);
-                    $targetStatus = $allDone
-                        ? Prescription::STATUS_FULLY_DISPENSED
-                        : Prescription::STATUS_PARTIALLY_DISPENSED;
+                if (! empty($touchedPrescriptions) && $syncPrescriptionLines) {
+                    foreach ($touchedPrescriptions as $touchedRx) {
+                        $touchedRx->refresh();
+                        $allDone = $touchedRx->lines->every(fn ($l) => $l->remainingQuantity() <= 0);
+                        $targetStatus = $allDone
+                            ? Prescription::STATUS_FULLY_DISPENSED
+                            : Prescription::STATUS_PARTIALLY_DISPENSED;
 
-                    if ($prescription->status !== $targetStatus) {
-                        $prescription->transitionStatus(
-                            $targetStatus,
-                            $user,
-                            "Dispensed via POS sale {$receiptNo}"
-                        );
+                        if ($touchedRx->status !== $targetStatus) {
+                            $touchedRx->transitionStatus(
+                                $targetStatus,
+                                $user,
+                                "Dispensed via POS sale {$receiptNo}"
+                            );
+                        }
                     }
                 }
 

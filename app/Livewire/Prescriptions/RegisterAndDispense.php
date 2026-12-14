@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\Customer;
 use App\Models\Prescriber;
 use App\Models\Product;
+use App\Models\ProductUnit;
 use App\Services\FefoBatchResolver;
 use App\Services\PriceResolver;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -75,12 +76,14 @@ class RegisterAndDispense extends Component
 
     // ── UI state ─────────────────────────────────────────────────────────────
     public ?string $errorMessage   = null;
+    public ?string $infoMessage    = null;
     public ?string $successMessage = null;
     public bool    $saving         = false;
 
     // ── Computed totals (read-only, populated by refreshTotals) ────────────
     public int   $grandTotalSantim  = 0;
     public int   $lineCount         = 0;
+    public int   $totalQuantity     = 0;
 
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -168,24 +171,31 @@ class RegisterAndDispense extends Component
     public function addLine(): void
     {
         $this->lines[] = [
-            'temp_id'          => Str::uuid()->toString(),
-            'product_id'       => null,
-            'product_label'    => '',
-            'classification'   => null,
-            'available_stock'  => 0,
-            'unit_price_etb'   => '0.00',
-            'subtotal_etb'     => '0.00',
-            'unit_price_santim'=> 0,
-            'batch_no'         => null,
-            'expiry_date'      => null,
-            'supplier_name'    => null,
-            'fefo_allocations' => [],
-            'stock_error'      => null,
-            'dose'             => '',
-            'frequency'        => '',
-            'quantity'         => 1,
-            'search'           => '',
-            'results'          => [],
+            'temp_id'           => Str::uuid()->toString(),
+            'product_id'        => null,
+            'product_label'     => '',
+            'strength'          => null,
+            'dosage_form'       => null,
+            'classification'    => null,
+            'unit_id'           => null,
+            'unit_name'         => 'piece',
+            'unit_factor'       => 1,
+            'available_units'   => [],
+            'available_stock'   => 0,
+            'unit_price_etb'    => '0.00',
+            'subtotal_etb'      => '0.00',
+            'unit_price_santim' => 0,
+            'unit_cost_etb'     => null,
+            'batch_no'          => null,
+            'expiry_date'       => null,
+            'supplier_name'     => null,
+            'fefo_allocations'  => [],
+            'stock_error'       => null,
+            'dose'              => '',
+            'frequency'         => '',
+            'quantity'          => 1,
+            'search'            => '',
+            'results'           => [],
         ];
         $this->refreshTotals();
     }
@@ -199,12 +209,15 @@ class RegisterAndDispense extends Component
         $this->refreshTotals();
     }
 
-    // Called by Livewire when any lines.*.search or lines.*.quantity changes
+    // Called by Livewire when any lines.*.search, lines.*.quantity, or lines.*.unit_id changes
     public function updatedLines(mixed $value, string $key): void
     {
         if (preg_match('/^(\d+)\.search$/', $key, $m)) {
             $this->searchProduct((int) $m[1]);
-        } elseif (preg_match('/^(\d+)\.quantity$/', $key, $m)) {
+        } elseif (preg_match('/^(\d+)\.(quantity|unit_id)$/', $key, $m)) {
+            if ($m[2] === 'unit_id') {
+                $this->lines[(int) $m[1]]['unit_id'] = $value ? (int) $value : null;
+            }
             $this->refreshLineData((int) $m[1]);
         }
     }
@@ -221,7 +234,7 @@ class RegisterAndDispense extends Component
 
         $candidates = Product::query()
             ->where('is_active', true)
-            ->whereIn('classification', ['rx', 'controlled'])
+            ->whereIn('classification', ['otc', 'rx', 'controlled'])
             ->where(function ($q) use ($term, $hasCode) {
                 $q->where('brand', 'like', "%{$term}%")
                   ->orWhere('generic_name', 'like', "%{$term}%");
@@ -229,8 +242,8 @@ class RegisterAndDispense extends Component
                     $q->orWhere('product_code', 'like', "%{$term}%");
                 }
             })
-            ->limit(20)
-            ->get(['id', 'brand', 'generic_name', 'strength', 'dosage_form', 'classification']);
+            ->limit(25)
+            ->get(['id', 'brand', 'generic_name', 'strength', 'dosage_form', 'classification', 'unit']);
 
         $results = [];
         foreach ($candidates as $p) {
@@ -246,6 +259,7 @@ class RegisterAndDispense extends Component
                 'strength'        => $p->strength,
                 'dosage_form'     => $p->dosage_form,
                 'classification'  => $p->classification,
+                'unit'            => $p->unit ?: 'piece',
                 'available_stock' => $stock,
                 'price_etb'       => $price ? number_format($price->price / 100, 2) : null,
                 'label'           => trim("{$p->brand} " . ($p->strength ?? '') . " ({$p->generic_name})"),
@@ -259,20 +273,67 @@ class RegisterAndDispense extends Component
         $this->lines[$index]['results'] = $results;
     }
 
-    public function selectProduct(int $index, int $productId, string $label): void
+    public function selectProduct(int $index, int $productId, string $label = ''): void
     {
         $this->errorMessage = null;
-        $product = Product::where('is_active', true)->find($productId);
+        $this->infoMessage  = null;
+        $product = Product::with('units')->where('is_active', true)->find($productId);
         if (! $product) {
             $this->errorMessage = __('prescriptions.product_not_found');
             return;
         }
+        if ($product->classification === 'non_drug') {
+            $this->errorMessage = "Product \"{$product->brand}\" is a non-drug item and cannot be prescribed.";
+            return;
+        }
 
-        $this->lines[$index]['product_id']    = $product->id;
-        $this->lines[$index]['product_label'] = $label;
-        $this->lines[$index]['classification'] = $product->classification;
-        $this->lines[$index]['search']         = $label;
-        $this->lines[$index]['results']        = [];
+        $resolvedLabel = $label ?: trim("{$product->brand} " . ($product->strength ?? '') . " ({$product->generic_name})");
+
+        // Merge duplicate product selection cleanly instead of creating duplicate lines
+        foreach ($this->lines as $existingIdx => $existingLine) {
+            if ($existingIdx !== $index && (int) ($existingLine['product_id'] ?? 0) === $product->id) {
+                $addedQty = max(1, (int) ($this->lines[$index]['quantity'] ?? 1));
+                $this->lines[$existingIdx]['quantity'] = max(1, (int) ($existingLine['quantity'] ?? 1)) + $addedQty;
+                $this->lines[$existingIdx]['results'] = [];
+
+                if (count($this->lines) > 1) {
+                    array_splice($this->lines, $index, 1);
+                    if ($existingIdx > $index) {
+                        $existingIdx--;
+                    }
+                } else {
+                    $this->lines[$index]['search'] = $this->lines[$index]['product_label'] ?? '';
+                    $this->lines[$index]['results'] = [];
+                }
+
+                $this->refreshLineData($existingIdx);
+                $this->infoMessage = "Merged duplicate \"{$product->brand}\" into existing line (quantity updated to {$this->lines[$existingIdx]['quantity']}).";
+                return;
+            }
+        }
+
+        $unitsData = [];
+        if ($product->loose_allowed && $product->units->isNotEmpty()) {
+            foreach ($product->units as $u) {
+                $unitsData[] = [
+                    'id'     => $u->id,
+                    'name'   => $u->name,
+                    'factor' => $u->factor,
+                ];
+            }
+        }
+
+        $this->lines[$index]['product_id']      = $product->id;
+        $this->lines[$index]['product_label']   = $resolvedLabel;
+        $this->lines[$index]['strength']        = $product->strength;
+        $this->lines[$index]['dosage_form']     = $product->dosage_form;
+        $this->lines[$index]['classification']  = $product->classification;
+        $this->lines[$index]['unit_id']         = null;
+        $this->lines[$index]['unit_name']       = $product->unit ?: 'piece';
+        $this->lines[$index]['unit_factor']     = 1;
+        $this->lines[$index]['available_units'] = $unitsData;
+        $this->lines[$index]['search']          = $resolvedLabel;
+        $this->lines[$index]['results']         = [];
 
         $this->refreshLineData($index);
     }
@@ -284,23 +345,36 @@ class RegisterAndDispense extends Component
             return;
         }
 
-        $product = Product::find((int) $line['product_id']);
+        $product = Product::with('units')->find((int) $line['product_id']);
         if (! $product) {
             return;
         }
 
+        $unitId = ! empty($line['unit_id']) ? (int) $line['unit_id'] : null;
+        $unit   = $unitId ? ProductUnit::where('product_id', $product->id)->find($unitId) : null;
+        $factor = $unit ? max(1, (int) $unit->factor) : 1;
+
         $qty             = max(1, (int) ($line['quantity'] ?? 1));
+        $qtyInBase       = $qty * $factor;
         $eligibleBatches = FefoBatchResolver::getEligibleBatches($product);
         $availableStock  = $eligibleBatches->sum(fn ($b) => FefoBatchResolver::batchAvailableQuantity($b));
         $earliest        = $eligibleBatches->first();
-        $priceRecord     = PriceResolver::at($product, null);
+        $priceRecord     = PriceResolver::at($product, $unit);
 
+        $canViewCost = Auth::user()?->hasPermission('cost.view') ?? false;
+
+        $this->lines[$index]['unit_id']           = $unit?->id;
+        $this->lines[$index]['unit_name']         = $unit ? $unit->name : ($product->unit ?: 'piece');
+        $this->lines[$index]['unit_factor']       = $factor;
         $this->lines[$index]['available_stock']   = $availableStock;
         $this->lines[$index]['batch_no']          = $earliest?->batch_no;
-        $this->lines[$index]['expiry_date']        = $earliest?->expiry_date?->toDateString();
-        $this->lines[$index]['supplier_name']      = $earliest?->supplier_name ?? '—';
-        $this->lines[$index]['unit_price_santim']  = $priceRecord ? (int) $priceRecord->price : 0;
-        $this->lines[$index]['unit_price_etb']     = $priceRecord ? number_format($priceRecord->price / 100, 2) : '0.00';
+        $this->lines[$index]['expiry_date']       = $earliest?->expiry_date?->toDateString();
+        $this->lines[$index]['supplier_name']     = $earliest?->supplier_name ?? '—';
+        $this->lines[$index]['unit_price_santim'] = $priceRecord ? (int) $priceRecord->price : 0;
+        $this->lines[$index]['unit_price_etb']    = $priceRecord ? number_format($priceRecord->price / 100, 2) : '0.00';
+        $this->lines[$index]['unit_cost_etb']     = ($canViewCost && $earliest?->unit_cost !== null)
+            ? number_format($earliest->unit_cost / 100, 2)
+            : null;
 
         if ($availableStock <= 0) {
             $this->lines[$index]['stock_error']      = 'No eligible sellable stock available.';
@@ -310,18 +384,23 @@ class RegisterAndDispense extends Component
             return;
         }
 
-        if ($qty > $availableStock) {
-            $this->lines[$index]['stock_error'] = "Requested ({$qty}) exceeds available stock ({$availableStock}).";
+        if ($qtyInBase > $availableStock) {
+            $this->lines[$index]['stock_error'] = "Requested ({$qtyInBase}) exceeds available stock ({$availableStock}).";
+        } elseif (! $priceRecord) {
+            $this->lines[$index]['stock_error'] = 'No selling price configured in catalogue.';
         } else {
             $this->lines[$index]['stock_error'] = null;
         }
 
-        $allocations = FefoBatchResolver::previewAllocations($product, min($qty, $availableStock));
+        $allocations = FefoBatchResolver::previewAllocations($product, min($qtyInBase, $availableStock));
         $this->lines[$index]['fefo_allocations'] = array_map(fn ($a) => [
             'batch_no'      => $a['batch']->batch_no,
             'expiry_date'   => $a['batch']->expiry_date?->toDateString() ?? '-',
             'quantity'      => $a['quantity'],
             'supplier_name' => $a['batch']->supplier_name ?? '—',
+            'unit_cost_etb' => ($canViewCost && $a['batch']->unit_cost !== null)
+                ? number_format($a['batch']->unit_cost / 100, 2)
+                : null,
         ], $allocations);
 
         $unitPriceSantim = $this->lines[$index]['unit_price_santim'];
@@ -332,17 +411,20 @@ class RegisterAndDispense extends Component
 
     private function refreshTotals(): void
     {
-        $total = 0;
-        $count = 0;
+        $total    = 0;
+        $count    = 0;
+        $totalQty = 0;
         foreach ($this->lines as $line) {
             if (! empty($line['product_id'])) {
-                $qty   = max(1, (int) ($line['quantity'] ?? 1));
-                $total += $qty * (int) ($line['unit_price_santim'] ?? 0);
+                $qty       = max(1, (int) ($line['quantity'] ?? 1));
+                $total    += $qty * (int) ($line['unit_price_santim'] ?? 0);
+                $totalQty += $qty;
                 $count++;
             }
         }
         $this->grandTotalSantim = $total;
         $this->lineCount        = $count;
+        $this->totalQuantity    = $totalQty;
     }
 
     // ── Save & dispatch ──────────────────────────────────────────────────────
@@ -366,9 +448,27 @@ class RegisterAndDispense extends Component
 
         $linesForAction = [];
         foreach ($this->lines as $i => $line) {
-            if (empty($line['product_id'])) {
-                continue;
+            $productId = ! empty($line['product_id']) ? (int) $line['product_id'] : null;
+            $typedSearch = trim((string) ($line['search'] ?? ''));
+
+            if (! $productId) {
+                if ($typedSearch === '') {
+                    continue;
+                }
+                // Auto-resolve exact or unambiguous match if user typed without clicking dropdown
+                $matches = Product::query()
+                    ->where('is_active', true)
+                    ->whereIn('classification', ['otc', 'rx', 'controlled'])
+                    ->where(fn ($q) => $q->where('brand', $typedSearch)->orWhere('generic_name', $typedSearch))
+                    ->get();
+                if ($matches->count() === 1) {
+                    $productId = $matches->first()->id;
+                } else {
+                    $this->errorMessage = "Medicine #" . ($i + 1) . " (\"{$typedSearch}\"): please select the medicine from the dropdown suggestions.";
+                    return;
+                }
             }
+
             $qty = (int) ($line['quantity'] ?? 0);
             if ($qty <= 0) {
                 $this->errorMessage = "Line " . ($i + 1) . ": quantity must be at least 1.";
@@ -379,7 +479,8 @@ class RegisterAndDispense extends Component
                 return;
             }
             $linesForAction[] = [
-                'product_id' => (int) $line['product_id'],
+                'product_id' => $productId,
+                'unit_id'    => ! empty($line['unit_id']) ? (int) $line['unit_id'] : null,
                 'dose'       => trim((string) ($line['dose'] ?? '')) ?: '—',
                 'frequency'  => trim((string) ($line['frequency'] ?? '')) ?: null,
                 'quantity'   => $qty,
@@ -412,6 +513,7 @@ class RegisterAndDispense extends Component
                 hospitalName:     $this->hospitalName ?: null,
                 lines:            $linesForAction,
                 scanPath:         $scanPath,
+                prescriberId:     $this->prescriberId,
             );
 
             $prescription = $result['prescription'];

@@ -124,7 +124,7 @@
                     @endphp
                     <line x1="{{ $padLeft }}" y1="{{ $gy }}" x2="{{ $w - $padRight }}" y2="{{ $gy }}"
                           stroke="#E5E7EB" stroke-width="1" @if($t > 0) stroke-dasharray="3 3" @endif />
-                    <text x="{{ $padLeft - 8 }}" y="{{ $gy + 4 }}" text-anchor="end" fill="#6B7280" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">
+                    <text x="{{ $padLeft - 8 }}" y="{{ $gy + 4 }}" text-anchor="end" fill="#6B7280" font-size="11" font-family="Outfit, Inter, Noto Sans Ethiopic, ui-sans-serif, system-ui, sans-serif">
                         {{ $tickLabel }}
                     </text>
                 @endforeach
@@ -157,7 +157,7 @@
                           x-show="hover === {{ $i }}" x-cloak />
 
                     @if ($i % $labelStep === 0 || $i === $count - 1)
-                        <text x="{{ round($x, 2) }}" y="{{ $h - 10 }}" text-anchor="middle" fill="#6B7280" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">
+                        <text x="{{ round($x, 2) }}" y="{{ $h - 10 }}" text-anchor="middle" fill="#6B7280" font-size="11" font-family="Outfit, Inter, Noto Sans Ethiopic, ui-sans-serif, system-ui, sans-serif">
                             {{ \Illuminate\Support\Str::limit($labels[$i], 12) }}
                         </text>
                     @endif

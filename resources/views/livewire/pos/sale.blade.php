@@ -57,8 +57,12 @@
             </div>
             <div class="px-5 py-4 space-y-3">
                 <p class="text-sm text-amber-900">
-                    <span class="font-bold">"{{ $pendingRxBrand }}"</span>
-                    is a prescription/controlled item and cannot be sold at the OTC till.
+                    @if ($warningMessage)
+                        {{ $warningMessage }}
+                    @else
+                        <span class="font-bold">"{{ $pendingRxBrand }}"</span>
+                        is a prescription/controlled item and cannot be sold at the OTC till.
+                    @endif
                 </p>
                 <p class="text-xs text-amber-700">Hand over to Prescription Dispensing (UC-21).</p>
                 <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -173,10 +177,7 @@
                                 type="button"
                                 wire:click="addProduct({{ $res['id'] }})"
                                 class="w-full text-left p-3 hover:bg-teal-50/70 transition flex items-center justify-between group">
-                                <div class="min-w-0 flex-1 flex items-center gap-2.5">
-                                    <img src="{{ $res['thumbnail_url'] }}"
-                                         alt="{{ $res['brand'] }}"
-                                         class="h-9 w-9 rounded-lg object-cover border border-slate-200 bg-slate-50 shrink-0">
+                                <div class="min-w-0 flex-1">
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-2">
                                             <span class="font-bold text-sm text-slate-900 group-hover:text-teal-700">{{ $res['brand'] }}</span>
@@ -218,117 +219,188 @@
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden" wire:key="browse-panel">
 
                 {{-- Panel header --}}
-                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <button type="button" wire:click="toggleBrowse"
-                            class="p-1 rounded-md text-slate-400 hover:text-teal-700 hover:bg-slate-100 transition shrink-0">
-                            <svg class="h-4 w-4 transform transition-transform {{ $browseOpen ? 'rotate-90' : '' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                            </svg>
-                        </button>
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700">{{ __('sales.browse_products') }}</span>
-                        <span class="text-[10px] font-medium text-slate-400">{{ __('sales.sorted_nearest_expiry') }}</span>
+                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/60 space-y-2.5">
+                    <div class="flex items-center justify-between gap-3 flex-wrap">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <button type="button" wire:click="toggleBrowse"
+                                class="p-1 rounded-md text-slate-400 hover:text-teal-700 hover:bg-slate-100 transition shrink-0">
+                                <svg class="h-4 w-4 transform transition-transform {{ $browseOpen ? 'rotate-90' : '' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </button>
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">{{ __('sales.browse_products') }}</span>
+                            <span class="text-[11px] font-medium text-slate-400">{{ __('sales.sorted_nearest_expiry') }}</span>
+                        </div>
+
+                        @if ($browseOpen && $browseProducts->total() > 0)
+                            <span class="text-[11px] font-medium text-slate-500 tabular-nums">
+                                {{ __('sales.showing_items', [
+                                    'from' => $browseProducts->firstItem(),
+                                    'to' => $browseProducts->lastItem(),
+                                    'total' => $browseProducts->total(),
+                                ]) }}
+                            </span>
+                        @endif
                     </div>
 
                     @if ($browseOpen)
-                        {{-- Browse search --}}
-                        <div class="relative flex-1 max-w-xs">
-                            <input type="text"
-                                wire:model.live.debounce.300ms="browseSearch"
-                                placeholder="{{ __('sales.browse_search_placeholder') }}"
-                                class="w-full rounded-lg border border-slate-300 py-1.5 pl-7 pr-3 text-xs placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition">
-                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2 text-slate-400">
-                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        {{-- Filters bar: Search, Category, Classification, Attribute --}}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
+                            <div class="relative lg:col-span-4">
+                                <input type="text"
+                                    wire:model.live.debounce.300ms="browseSearch"
+                                    placeholder="{{ __('sales.browse_search_placeholder') }}"
+                                    class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-7 pr-3 text-xs placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition">
+                                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2 text-slate-400">
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-3">
+                                <select wire:model.live="browseCategoryId"
+                                    aria-label="{{ __('sales.col_category') }}"
+                                    class="w-full rounded-lg border border-slate-300 bg-white py-1.5 px-2.5 text-xs text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition">
+                                    <option value="">{{ __('sales.all_categories') }}</option>
+                                    @foreach ($browseCategories as $cat)
+                                        <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="lg:col-span-2">
+                                <select wire:model.live="browseClassification"
+                                    aria-label="{{ __('sales.col_classification') }}"
+                                    class="w-full rounded-lg border border-slate-300 bg-white py-1.5 px-2.5 text-xs text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition">
+                                    <option value="">{{ __('sales.all_classifications') }}</option>
+                                    <option value="otc">OTC</option>
+                                    <option value="rx">RX</option>
+                                    <option value="controlled">CONTROLLED</option>
+                                    <option value="non_drug">NON_DRUG</option>
+                                </select>
+                            </div>
+
+                            <div class="lg:col-span-3 flex items-center gap-1.5">
+                                <select wire:model.live="browseAttribute"
+                                    aria-label="{{ __('sales.all_attributes') }}"
+                                    class="w-full rounded-lg border border-slate-300 bg-white py-1.5 px-2.5 text-xs text-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition">
+                                    <option value="">{{ __('sales.all_attributes') }}</option>
+                                    <option value="in_stock">{{ __('sales.attr_in_stock') }}</option>
+                                    <option value="rx_required">{{ __('sales.attr_rx_required') }}</option>
+                                    <option value="cold_chain">{{ __('sales.attr_cold_chain') }}</option>
+                                    <option value="loose_allowed">{{ __('sales.attr_loose_allowed') }}</option>
+                                    @foreach ($browseDosageForms as $form)
+                                        <option value="form:{{ $form }}">{{ __('sales.attr_form_prefix', ['form' => ucfirst($form)]) }}</option>
+                                    @endforeach
+                                </select>
+
+                                @if ($browseSearch !== '' || $browseCategoryId !== '' || $browseClassification !== '' || $browseAttribute !== '')
+                                    <button type="button" wire:click="resetBrowseFilters"
+                                        class="shrink-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
+                                        {{ __('sales.clear_filters') }}
+                                    </button>
+                                @endif
                             </div>
                         </div>
                     @endif
                 </div>
 
                 @if ($browseOpen && $browseProducts->count() > 0)
-                    {{-- Product grid: 1-col on mobile, 2-col on sm, 3-col on lg --}}
-                    <div class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
+                    {{-- Clean Product Table (no product images; paginated at 10 per page) --}}
+                    <div class="overflow-x-auto"
                          wire:loading.class="opacity-60"
-                         wire:target="browseSearch,browsePage">
-
-                        @foreach ($browseProducts as $bp)
-                            @php
-                                $totalSellable = (int) ($bp->total_sellable ?? 0);
-                                $hasStock      = $totalSellable > 0;
-                                $minExpiry     = $bp->min_expiry ?? null;
-                                $daysLeft      = $minExpiry
-                                    ? (int) now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($minExpiry)->startOfDay(), false)
-                                    : null;
-                                $colour        = \App\Services\NearestExpiryQuery::expiryColour($daysLeft);
-                                $badgeClass    = match ($colour) {
-                                    'green'  => 'bg-emerald-100 text-emerald-800',
-                                    'yellow' => 'bg-yellow-100 text-yellow-800',
-                                    'orange' => 'bg-orange-100 text-orange-800',
-                                    'red'    => 'bg-rose-100 text-rose-700',
-                                    default  => 'bg-slate-100 text-slate-500',
-                                };
-                                $latestPrice = $bp->latestPrice;
-                                $priceEtb    = $latestPrice ? number_format($latestPrice->price / 100, 2) : null;
-                            @endphp
-
-                            <button type="button"
-                                wire:click="{{ $hasStock ? 'addProduct(' . $bp->id . ')' : '' }}"
-                                @disabled(!$hasStock)
-                                class="group relative flex items-start gap-2.5 rounded-xl border p-2.5 text-left transition
-                                    {{ $hasStock
-                                        ? 'border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/40 cursor-pointer'
-                                        : 'border-slate-100 bg-slate-50/60 cursor-not-allowed opacity-50' }}">
-
-                                {{-- Thumbnail --}}
-                                <img src="{{ \App\Services\ProductImageService::thumbnailUrl($bp->thumbnail_path ?? null) }}"
-                                     alt="{{ $bp->brand }}"
-                                     class="h-10 w-10 rounded-lg object-cover border border-slate-200 bg-slate-50 shrink-0">
-
-                                <div class="min-w-0 flex-1">
-                                    {{-- Name + classification --}}
-                                    <div class="flex items-center gap-1 flex-wrap">
-                                        <span class="text-xs font-bold text-slate-900 truncate group-hover:text-teal-800">{{ $bp->brand }}</span>
-                                        <span @class([
-                                            'text-[9px] px-1 rounded font-semibold',
-                                            'bg-blue-50 text-blue-700'   => $bp->classification === 'rx',
-                                            'bg-rose-50 text-rose-700'   => $bp->classification === 'controlled',
-                                            'bg-emerald-50 text-emerald-700' => $bp->classification === 'otc',
-                                            'bg-slate-100 text-slate-600' => $bp->classification === 'non_drug',
-                                        ])>{{ strtoupper($bp->classification) }}</span>
-                                    </div>
-
-                                    {{-- Strength --}}
-                                    @if ($bp->strength)
-                                        <div class="text-[10px] text-slate-400 truncate">{{ $bp->strength }} {{ $bp->dosage_form }}</div>
-                                    @endif
-
-                                    {{-- Qty + expiry row --}}
-                                    <div class="mt-1 flex items-center justify-between gap-1 flex-wrap">
-                                        <span class="text-[11px] font-semibold {{ $hasStock ? 'text-slate-700' : 'text-slate-400' }}">
+                         wire:target="browseSearch,browseCategoryId,browseClassification,browseAttribute,browsePage,resetBrowseFilters">
+                        <table class="min-w-full divide-y divide-slate-200 text-xs">
+                            <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                <tr>
+                                    <th scope="col" class="px-4 py-2.5">{{ __('sales.col_product') }}</th>
+                                    <th scope="col" class="px-3 py-2.5">{{ __('sales.col_category') }}</th>
+                                    <th scope="col" class="px-3 py-2.5">{{ __('sales.col_classification') }}</th>
+                                    <th scope="col" class="px-3 py-2.5 text-right">{{ __('sales.col_stock') }}</th>
+                                    <th scope="col" class="px-3 py-2.5">{{ __('sales.col_expiry') }}</th>
+                                    <th scope="col" class="px-3 py-2.5 text-right">{{ __('sales.col_price') }}</th>
+                                    <th scope="col" class="px-4 py-2.5 text-right">{{ __('sales.col_action') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                @foreach ($browseProducts as $bp)
+                                    @php
+                                        $totalSellable = (int) ($bp->total_sellable ?? 0);
+                                        $hasStock      = $totalSellable > 0;
+                                        $minExpiry     = $bp->min_expiry ?? null;
+                                        $daysLeft      = $minExpiry
+                                            ? (int) now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($minExpiry)->startOfDay(), false)
+                                            : null;
+                                        $colour        = \App\Services\NearestExpiryQuery::expiryColour($daysLeft);
+                                        $badgeClass    = match ($colour) {
+                                            'green'  => 'bg-emerald-100 text-emerald-800',
+                                            'yellow' => 'bg-yellow-100 text-yellow-800',
+                                            'orange' => 'bg-orange-100 text-orange-800',
+                                            'red'    => 'bg-rose-100 text-rose-700',
+                                            default  => 'bg-slate-100 text-slate-500',
+                                        };
+                                        $latestPrice = $bp->latestPrice;
+                                        $priceEtb    = $latestPrice ? number_format($latestPrice->price / 100, 2) : null;
+                                    @endphp
+                                    <tr wire:key="browse-row-{{ $bp->id }}" class="{{ $hasStock ? 'hover:bg-teal-50/40 transition-colors' : 'bg-slate-50/60 opacity-60' }}">
+                                        <td class="px-4 py-2.5">
+                                            <div class="font-semibold text-slate-900">{{ $bp->brand }}</div>
+                                            <div class="text-[11px] text-slate-500 truncate max-w-xs">
+                                                {{ $bp->generic_name }}@if ($bp->strength) · {{ $bp->strength }}@endif @if ($bp->dosage_form) {{ $bp->dosage_form }}@endif
+                                            </div>
+                                        </td>
+                                        <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">
+                                            {{ $bp->category?->name ?? '—' }}
+                                        </td>
+                                        <td class="px-3 py-2.5 whitespace-nowrap">
+                                            <span @class([
+                                                'inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold',
+                                                'bg-blue-50 text-blue-700' => $bp->classification === 'rx',
+                                                'bg-rose-50 text-rose-700' => $bp->classification === 'controlled',
+                                                'bg-emerald-50 text-emerald-700' => $bp->classification === 'otc',
+                                                'bg-slate-100 text-slate-600' => $bp->classification === 'non_drug',
+                                            ])>{{ strtoupper($bp->classification) }}</span>
+                                        </td>
+                                        <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums font-medium {{ $hasStock ? 'text-slate-700' : 'text-slate-400' }}">
                                             @if ($hasStock)
                                                 {{ number_format($totalSellable) }} {{ $bp->unit }}
                                             @else
                                                 {{ __('catalogue.out_of_stock') }}
                                             @endif
-                                        </span>
-                                        @if ($minExpiry && $hasStock)
-                                            <span class="inline-flex items-center rounded px-1 py-0.5 text-[9px] font-bold {{ $badgeClass }}">
-                                                {{ $minExpiry }} &nbsp; {{ $daysLeft !== null ? $daysLeft . 'd' : '' }}
-                                            </span>
-                                        @endif
-                                    </div>
-
-                                    {{-- Price (selling price only — no cost field ever shown here) --}}
-                                    @if ($priceEtb)
-                                        <div class="mt-0.5 text-[11px] font-bold text-teal-700">{{ $priceEtb }} ETB</div>
-                                    @else
-                                        <div class="mt-0.5 text-[10px] text-slate-400 italic">{{ __('catalogue.no_price_set') }}</div>
-                                    @endif
-                                </div>
-                            </button>
-                        @endforeach
+                                        </td>
+                                        <td class="px-3 py-2.5 whitespace-nowrap">
+                                            @if ($minExpiry && $hasStock)
+                                                <span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold tabular-nums {{ $badgeClass }}">
+                                                    {{ $minExpiry }} · {{ $daysLeft !== null ? $daysLeft . 'd' : '' }}
+                                                </span>
+                                            @else
+                                                <span class="text-slate-400">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums">
+                                            @if ($priceEtb)
+                                                <span class="font-bold text-teal-700">{{ $priceEtb }} ETB</span>
+                                            @else
+                                                <span class="text-slate-400 italic">{{ __('catalogue.no_price_set') }}</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-4 py-2.5 whitespace-nowrap text-right">
+                                            <button type="button"
+                                                wire:click="{{ $hasStock ? 'addProduct(' . $bp->id . ')' : '' }}"
+                                                @disabled(!$hasStock)
+                                                class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-semibold transition
+                                                    {{ $hasStock
+                                                        ? 'bg-teal-600 text-white hover:bg-teal-700 cursor-pointer'
+                                                        : 'bg-slate-200 text-slate-400 cursor-not-allowed' }}">
+                                                + {{ __('sales.add_to_cart') }}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
                     </div>
 
-                    {{-- Pagination --}}
+                    {{-- Pagination (10 per page) --}}
                     @if ($browseProducts->hasPages())
                         <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50/40 text-xs">
                             {{ $browseProducts->links() }}
@@ -420,63 +492,90 @@
                                     <tr wire:key="cart-line-{{ $line['temp_id'] }}" class="hover:bg-slate-50/50">
                                         {{-- Product --}}
                                         <td class="px-4 py-3">
-                                            <div class="flex items-center gap-2.5">
-                                                <img src="{{ $line['thumbnail_url'] ?? asset('images/product-placeholder.png') }}"
-                                                     alt="{{ $line['brand'] }}"
-                                                     class="h-8 w-8 rounded-lg object-cover border border-slate-200 bg-slate-50 shrink-0">
-                                                <div>
-                                                    <div class="flex items-center gap-1.5 flex-wrap">
-                                                        <span class="font-bold text-slate-900">{{ $line['brand'] }}</span>
-                                                        @if (in_array($line['classification'] ?? '', ['rx','controlled']))
-                                                            <span class="bg-indigo-100 text-indigo-700 text-[10px] px-1.5 py-0.5 rounded font-bold">
-                                                                {{ strtoupper($line['classification']) }}
-                                                            </span>
-                                                        @endif
-                                                        @if (!empty($line['rx_linked']))
-                                                            <span class="bg-teal-100 text-teal-700 text-[10px] px-1.5 py-0.5 rounded font-bold">
-                                                                ✓ Rx Linked
-                                                            </span>
-                                                        @endif
-                                                        @if (!empty($line['sold_out']))
-                                                            <span class="bg-rose-100 text-rose-800 text-[10px] px-1.5 py-0.5 rounded font-bold">{{ __('sales.sold_out_badge') }}</span>
-                                                        @elseif (!empty($line['insufficient_stock']))
-                                                            <span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-bold">{{ __('sales.insufficient_badge') }}</span>
-                                                        @endif
-                                                        @if (!empty($line['price_changed']))
-                                                            <span class="bg-blue-100 text-blue-800 text-[10px] px-1.5 py-0.5 rounded font-bold">{{ __('sales.price_changed_badge') }}</span>
-                                                        @endif
-                                                    </div>
-                                                    <div class="text-xs text-slate-500">{{ $line['generic_name'] }}</div>
-                                                    @if (!empty($line['stock_warning']))
-                                                        <div class="text-[11px] text-rose-600 font-medium">{{ $line['stock_warning'] }}</div>
+                                            <div>
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="font-bold text-slate-900">{{ $line['brand'] }}</span>
+                                                    @if (!empty($line['classification']))
+                                                        <span @class([
+                                                            'text-[10px] px-1.5 py-0.5 rounded font-bold',
+                                                            'bg-emerald-50 text-emerald-700' => $line['classification'] === 'otc',
+                                                            'bg-indigo-100 text-indigo-700' => $line['classification'] === 'rx',
+                                                            'bg-rose-100 text-rose-700' => $line['classification'] === 'controlled',
+                                                            'bg-slate-100 text-slate-600' => $line['classification'] === 'non_drug',
+                                                        ])>
+                                                            {{ strtoupper($line['classification']) }}
+                                                        </span>
+                                                    @endif
+                                                    @if (!empty($line['rx_linked']))
+                                                        <span class="bg-teal-100 text-teal-700 text-[10px] px-1.5 py-0.5 rounded font-bold">
+                                                            ✓ Rx Linked
+                                                        </span>
+                                                    @endif
+                                                    @if (!empty($line['sold_out']))
+                                                        <span class="bg-rose-100 text-rose-800 text-[10px] px-1.5 py-0.5 rounded font-bold">{{ __('sales.sold_out_badge') }}</span>
+                                                    @elseif (!empty($line['insufficient_stock']))
+                                                        <span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded font-bold">{{ __('sales.insufficient_badge') }}</span>
+                                                    @endif
+                                                    @if (!empty($line['price_changed']))
+                                                        <span class="bg-blue-100 text-blue-800 text-[10px] px-1.5 py-0.5 rounded font-bold">{{ __('sales.price_changed_badge') }}</span>
                                                     @endif
                                                 </div>
+                                                <div class="text-xs text-slate-500">
+                                                    {{ $line['generic_name'] }}@if (!empty($line['strength'])) · {{ $line['strength'] }}@endif
+                                                </div>
+                                                @if (!empty($line['rx_linked']) && !empty($line['quantity_prescribed']))
+                                                    @php
+                                                        $rxBuyingBase = (int) $line['quantity'] * max(1, (int) ($line['unit_factor'] ?? 1));
+                                                        $rxRemainingAfter = max(0, (int) $line['quantity_prescribed'] - $rxBuyingBase);
+                                                    @endphp
+                                                    <div class="text-[10px] text-teal-700 font-medium mt-0.5 tabular-nums">
+                                                        Prescribed: {{ $line['quantity_prescribed'] }} · Buying: {{ $rxBuyingBase }} · Remaining: {{ $rxRemainingAfter }}
+                                                    </div>
+                                                @endif
+                                                @if (!empty($line['stock_warning']))
+                                                    <div class="text-[11px] text-rose-600 font-medium">{{ $line['stock_warning'] }}</div>
+                                                @endif
                                             </div>
                                         </td>
 
                                         {{-- Batch & FEFO --}}
                                         <td class="px-3 py-3 whitespace-nowrap">
-                                            <div class="flex items-center gap-1.5">
-                                                <span @class([
-                                                    'font-mono text-xs px-2 py-0.5 rounded font-medium',
-                                                    'bg-emerald-50 text-emerald-800 border border-emerald-200' => ! $line['is_fefo_override'],
-                                                    'bg-amber-50 text-amber-800 border border-amber-200' => $line['is_fefo_override'],
-                                                ])>
-                                                    {{ $line['batch_no'] }}
-                                                </span>
-                                                @if ($line['is_fefo_override'])
-                                                    <span class="text-[10px] bg-amber-200 text-amber-900 px-1 rounded font-bold" title="{{ $line['override_reason'] }}">OVERRIDE</span>
-                                                @endif
-                                            </div>
-                                            <div class="text-[11px] text-slate-500 mt-0.5">
-                                                Exp: {{ $line['expiry_date'] }}
-                                                @if (!empty($line['supplier_name']) && $line['supplier_name'] !== '—')
-                                                    · Sup: {{ $line['supplier_name'] }}
-                                                @endif
-                                                @if (count($line['available_batches']) > 1)
-                                                    • <button type="button" wire:click="openBatchOverride('{{ $line['temp_id'] }}')" class="text-teal-600 hover:underline font-semibold">{{ __('sales.change_batch') }}</button>
-                                                @endif
-                                            </div>
+                                            @if (empty($line['is_fefo_override']) && !empty($line['fefo_allocations']) && count($line['fefo_allocations']) > 1)
+                                                <div class="space-y-1">
+                                                    @foreach ($line['fefo_allocations'] as $alloc)
+                                                        <div class="text-[11px] leading-tight">
+                                                            <span class="font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">{{ $alloc['batch_no'] }}</span>
+                                                            <span class="font-semibold text-slate-700">×{{ $alloc['quantity'] }}</span>
+                                                            <span class="text-slate-500">· Exp {{ $alloc['expiry'] }}</span>
+                                                            @if (!empty($alloc['supplier']) && $alloc['supplier'] !== '—')
+                                                                <span class="text-slate-400">· {{ $alloc['supplier'] }}</span>
+                                                            @endif
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @else
+                                                <div class="flex items-center gap-1.5">
+                                                    <span @class([
+                                                        'font-mono text-xs px-2 py-0.5 rounded font-medium',
+                                                        'bg-emerald-50 text-emerald-800 border border-emerald-200' => ! $line['is_fefo_override'],
+                                                        'bg-amber-50 text-amber-800 border border-amber-200' => $line['is_fefo_override'],
+                                                    ])>
+                                                        {{ $line['batch_no'] }}
+                                                    </span>
+                                                    @if ($line['is_fefo_override'])
+                                                        <span class="text-[10px] bg-amber-200 text-amber-900 px-1 rounded font-bold" title="{{ $line['override_reason'] }}">OVERRIDE</span>
+                                                    @endif
+                                                </div>
+                                                <div class="text-[11px] text-slate-500 mt-0.5">
+                                                    Exp: {{ $line['expiry_date'] }}
+                                                    @if (!empty($line['supplier_name']) && $line['supplier_name'] !== '—')
+                                                        · Sup: {{ $line['supplier_name'] }}
+                                                    @endif
+                                                    @if (count($line['available_batches']) > 1)
+                                                        • <button type="button" wire:click="openBatchOverride('{{ $line['temp_id'] }}')" class="text-teal-600 hover:underline font-semibold">{{ __('sales.change_batch') }}</button>
+                                                    @endif
+                                                </div>
+                                            @endif
                                         </td>
 
                                         {{-- Unit Selector --}}
@@ -731,6 +830,28 @@
 
                 {{-- Totals Breakdown --}}
                 <div class="space-y-2 text-sm">
+                    @if ($selectedPrescription || $selectedCustomer)
+                        <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2 text-xs space-y-0.5 mb-2">
+                            @if ($selectedCustomer)
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Customer:</span>
+                                    <span class="font-semibold text-slate-800">{{ $selectedCustomer->name }}</span>
+                                </div>
+                            @endif
+                            @if ($selectedPrescription)
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Prescription:</span>
+                                    <span class="font-mono font-bold text-teal-700">{{ $selectedPrescription->prescription_number }} ({{ $selectedPrescription->prescription_date?->format('Y-m-d') }})</span>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    <div class="flex items-center justify-between text-xs text-slate-500">
+                        <span>Items / Units</span>
+                        <span class="font-semibold text-slate-700 tabular-nums">{{ count($cart) }} items · {{ collect($cart)->sum('quantity') }} units</span>
+                    </div>
+
                     <div class="flex items-center justify-between text-slate-600">
                         <span>{{ __('sales.total_payable') }}</span>
                         <span class="text-xl font-extrabold text-slate-900 font-mono">{{ number_format($cartTotalSantim / 100, 2) }}</span>
@@ -1164,7 +1285,7 @@
                 @endif
 
                 @foreach ($rxMedicineLines as $mi => $ml)
-                    <div wire:key="rxline-{{ $mi }}" class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
+                    <div wire:key="rxline-{{ $ml['temp_id'] ?? $mi }}" class="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Medicine {{ $mi + 1 }}</span>
                             @if (count($rxMedicineLines) > 1)
@@ -1178,17 +1299,21 @@
                         {{-- Product search --}}
                         <div class="relative">
                             <input type="text"
-                                   wire:model="rxMedicineLines.{{ $mi }}.search"
-                                   wire:change="rxSearchMedicine({{ $mi }})"
-                                   placeholder="Search Rx/controlled medicine…"
+                                   wire:model.live.debounce.250ms="rxMedicineLines.{{ $mi }}.search"
+                                   placeholder="Search medicine by brand or generic…"
                                    class="w-full rounded-xl border border-slate-300 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
                             @if (! empty($ml['results']))
-                                <div class="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg max-h-40 overflow-y-auto">
+                                <div class="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg max-h-44 overflow-y-auto">
                                     @foreach ($ml['results'] as $res)
                                         <button type="button"
                                                 wire:click="rxSelectMedicine({{ $mi }}, {{ $res['id'] }}, '{{ addslashes($res['label']) }}')"
-                                                class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 transition border-b border-slate-100 last:border-0 font-medium text-slate-800">
-                                            {{ $res['label'] }}
+                                                class="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 transition border-b border-slate-100 last:border-0 flex items-center justify-between gap-2">
+                                            <span class="font-medium text-slate-800">{{ $res['label'] }}</span>
+                                            <span class="text-[10px] text-slate-500 shrink-0">
+                                                {{ strtoupper($res['classification'] ?? '') }}
+                                                · Stock: {{ $res['available_stock'] ?? 0 }}
+                                                @if (!empty($res['price_etb'])) · {{ $res['price_etb'] }} ETB @endif
+                                            </span>
                                         </button>
                                     @endforeach
                                 </div>
@@ -1215,7 +1340,7 @@
                                     Qty Prescribed <span class="text-rose-500">*</span>
                                 </label>
                                 <input type="number"
-                                       wire:model="rxMedicineLines.{{ $mi }}.quantity"
+                                       wire:model.live.debounce.300ms="rxMedicineLines.{{ $mi }}.quantity"
                                        min="1"
                                        class="w-full rounded-lg border border-slate-300 py-1.5 px-2 text-xs font-mono focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500/20 transition">
                             </div>

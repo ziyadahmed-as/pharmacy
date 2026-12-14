@@ -96,6 +96,28 @@ class NearestExpiryQuery
             $query->where('products.classification', $f['classification']);
         }
 
+        if (! empty($f['dosage_form'])) {
+            $query->where('products.dosage_form', $f['dosage_form']);
+        }
+
+        if (! empty($f['attribute'])) {
+            $attr = (string) $f['attribute'];
+            if ($attr === 'in_stock') {
+                $query->whereExists($this->inStockExistsSub());
+            } elseif ($attr === 'rx_required') {
+                $query->where('products.prescription_required', true);
+            } elseif ($attr === 'cold_chain') {
+                $query->where('products.is_cold_chain', true);
+            } elseif ($attr === 'loose_allowed') {
+                $query->where('products.loose_allowed', true);
+            } elseif (str_starts_with($attr, 'form:')) {
+                $form = trim(substr($attr, 5));
+                if ($form !== '') {
+                    $query->where('products.dosage_form', $form);
+                }
+            }
+        }
+
         // ---- Sort -----------------------------------------------------------
         // In-stock first:  (total_sellable > 0) DESC
         // Then nearest expiry first:  min_expiry ASC
@@ -243,6 +265,44 @@ class NearestExpiryQuery
                 ->join('recalls', 'recalls.id', '=', 'recall_batches.recall_id')
                 ->where('recalls.status', 'open');
             $q->whereNotIn('batches.id', $recalledFromRb);
+        }
+
+        return $q;
+    }
+
+    /**
+     * Sub-query: EXISTS(1) for products that have at least one eligible sellable batch.
+     * Safe for paginate() COUNT(*) queries (no SQL aggregate / HAVING required).
+     */
+    private function inStockExistsSub(): QueryBuilder
+    {
+        $today = now()->toDateString();
+
+        $recalledFromQr = DB::table('quarantine_records')
+            ->select('batch_id')->where('status', 'open')->where('reason', 'recalled');
+
+        $hasBatchCols = \Illuminate\Support\Facades\Schema::hasColumn('batches', 'status')
+            && \Illuminate\Support\Facades\Schema::hasColumn('batches', 'quantity_on_hand');
+
+        $q = DB::table('batches as b_avail')
+            ->selectRaw('1')
+            ->whereColumn('b_avail.product_id', 'products.id')
+            ->where('b_avail.expiry_date', '>', $today)
+            ->when($hasBatchCols, function ($query) {
+                $query->where('b_avail.status', 'SELLABLE')
+                    ->where('b_avail.quantity_on_hand', '>', 0);
+            }, function ($query) {
+                $query->join('batch_stocks as bs_avail', 'bs_avail.batch_id', '=', 'b_avail.id')
+                    ->where('bs_avail.status', 'sellable')
+                    ->where('bs_avail.quantity', '>', 0);
+            })
+            ->whereNotIn('b_avail.id', $recalledFromQr);
+
+        if ($this->recallTablesExist()) {
+            $q->whereNotIn('b_avail.id',
+                DB::table('recall_batches')->select('recall_batches.batch_id')
+                    ->join('recalls', 'recalls.id', '=', 'recall_batches.recall_id')
+                    ->where('recalls.status', 'open'));
         }
 
         return $q;

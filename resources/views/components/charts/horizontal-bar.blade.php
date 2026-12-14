@@ -42,7 +42,7 @@
                             <span class="ml-1 font-normal text-gray-400">· {{ $it['sub'] }}</span>
                         @endif
                     </div>
-                    <div class="shrink-0 font-mono text-sm font-semibold text-gray-900">
+                    <div class="shrink-0 font-mono text-xs font-semibold tabular-nums text-gray-900">
                         {{ $it['display'] ?? number_format($val, 0) }}
                     </div>
                 </div>

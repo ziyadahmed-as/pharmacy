@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Approvals;
 
+use App\Actions\Inventory\RecordRecount;
 use App\Exceptions\ApprovalException;
 use App\Models\AdjustmentRequest;
 use App\Models\ApprovalRequest;
@@ -31,6 +32,8 @@ class Show extends Component
     public int $requestId;
 
     public string $comment = '';
+
+    public string $recountNotes = '';
 
     public string $pending = ''; // 'approve' | 'reject' while waiting for the password
 
@@ -81,6 +84,37 @@ class Show extends Component
         return redirect()->route('approvals.index');
     }
 
+    public function recordAdjustmentRecount(RecordRecount $recountAction): void
+    {
+        $request = ApprovalRequest::findOrFail($this->requestId);
+        Gate::authorize('decide', $request);
+
+        if ($request->type !== 'stock.adjustment') {
+            return;
+        }
+
+        $adjId = $request->payload['adjustment_request_id'] ?? null;
+        $adj = $adjId ? AdjustmentRequest::with('batch')->find($adjId) : null;
+        if (! $adj || ! $adj->isPending()) {
+            $this->addError('decision', __('catalogue.cannot_recount_non_pending_adjustment'));
+
+            return;
+        }
+
+        $this->validate([
+            'recountNotes' => ['required', 'string', 'min:3', 'max:500'],
+        ]);
+
+        try {
+            $recountAction->execute(Auth::user(), $adj, trim($this->recountNotes));
+            $this->recountNotes = '';
+            $this->resetErrorBag('decision');
+            session()->flash('status', __('catalogue.recount_recorded_success'));
+        } catch (\Throwable $e) {
+            $this->addError('decision', $e->getMessage());
+        }
+    }
+
     public function cancelRequest(ApprovalService $service)
     {
         $request = ApprovalRequest::findOrFail($this->requestId);
@@ -100,13 +134,38 @@ class Show extends Component
         unset($payload['password']);
 
         return view('livewire.approvals.show', [
-            'r'              => $request,
-            'payload'        => $payload,
-            'contextDetails' => $this->resolveContext($request, $payload),
-            'userContext'    => $this->resolveUserContext($request, $payload),
-            'canDecide'      => Gate::allows('decide', $request),
-            'canCancel'      => Gate::allows('cancel', $request),
+            'r'                 => $request,
+            'payload'           => $payload,
+            'contextDetails'    => $this->resolveContext($request, $payload),
+            'userContext'       => $this->resolveUserContext($request, $payload),
+            'adjustmentContext' => $this->resolveAdjustmentContext($request, $payload),
+            'canDecide'         => Gate::allows('decide', $request),
+            'canCancel'         => Gate::allows('cancel', $request),
         ])->layout('layouts.app', ['title' => __('approvals.detail')]);
+    }
+
+    /**
+     * Resolve stock adjustment recount status so approvers can see and record BR-07 recounts directly.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function resolveAdjustmentContext(ApprovalRequest $request, array $payload): ?array
+    {
+        if ($request->type !== 'stock.adjustment' || empty($payload['adjustment_request_id']) || ! Schema::hasTable('adjustment_requests')) {
+            return null;
+        }
+
+        $adj = AdjustmentRequest::with(['batch.product', 'recounter'])->find($payload['adjustment_request_id']);
+        if (! $adj) {
+            return null;
+        }
+
+        return [
+            'adj'              => $adj,
+            'requiresRecount'  => $adj->requiresRecount(),
+            'recountDone'      => (bool) $adj->recount_done,
+            'canRecordRecount' => Auth::user()?->hasPermission('stock.adjust.request') ?? false,
+        ];
     }
 
     /**

@@ -298,8 +298,8 @@
                     <td>
                         <div>
                             <strong>{{ $line->product->brand }}</strong>
-                            @if ($sale->prescription_id)
-                                <span style="display:inline-block;font-size:8px;font-weight:bold;padding:1px 3px;border:1px solid #000;border-radius:2px;margin-left:2px;">RX</span>
+                            @if ($line->prescription_line_id || in_array($line->product?->classification, ['rx', 'controlled'], true))
+                                <span style="display:inline-block;font-size:8px;font-weight:bold;padding:1px 3px;border:1px solid #000;border-radius:2px;margin-left:2px;">{{ $line->product?->classification === 'controlled' ? 'CTRL' : 'RX' }}</span>
                             @endif
                         </div>
                         <div class="subtitle">{{ $line->product->generic_name }} ({{ $line->batch->batch_no ?? '—' }})</div>

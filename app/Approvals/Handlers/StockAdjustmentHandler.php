@@ -68,13 +68,13 @@ class StockAdjustmentHandler implements ApprovalHandler
         // E2: Negative stock refused
         $currentSellable = $adj->batch->sellableStockQuantity();
         if ($currentSellable + $adj->quantity < 0) {
-            throw new RuntimeException(__('catalogue.negative_stock_refused'));
+            throw new ApprovalException(__('catalogue.negative_stock_refused'));
         }
 
         DB::transaction(function () use ($adj, $approver) {
             // Day lock check inside transaction
             if (DailyClosing::isLockedForDate(business_date())) {
-                throw new RuntimeException(__('closing.day_is_locked_error'));
+                throw new ApprovalException(__('closing.day_is_locked_error'));
             }
 
             // 1. Post ledger movement (and controlled register entry if applicable)

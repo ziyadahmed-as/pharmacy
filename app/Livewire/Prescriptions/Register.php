@@ -602,6 +602,7 @@ class Register extends Component
                     lines:            $linesPayload,
                     scanPath:         $scanPath,
                     prescriberId:     $this->prescriberId,
+                    requireStock:     true,
                     saveAsDraft:      $asDraft,
                 );
 

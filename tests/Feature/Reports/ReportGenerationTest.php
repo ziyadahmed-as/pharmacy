@@ -351,16 +351,29 @@ test('print view returns 200 with pharmacy name and report table (STEP 3)', func
     $response->assertSee('Sales Summary');
 });
 
-test('Livewire Index renders all allowed reports for user', function () {
+test('Livewire Index replaces report cards with live analytics charts across categories and supports compact search', function () {
     $pm = pm();
     actAs($pm);
 
     Livewire::test(Index::class)
         ->assertStatus(200)
-        ->assertSee('Sales Summary')
-        ->assertSee('Inventory Overview')
-        ->assertSee('Controlled Drugs')
-        ->assertSee('User Activity');
+        ->assertDontSee(__('reports.run_report'))
+        ->assertSee('Sales Revenue Trend')
+        ->call('selectCategory', 'sales')
+        ->assertDontSee(__('reports.run_report'))
+        ->assertSee('Sales Revenue Trend')
+        ->assertSee('Sales Summary & Revenue Analysis')
+        ->call('selectCategory', 'inventory')
+        ->assertSee('Stock Health Distribution')
+        ->assertSee('Inventory Overview & Stock Valuation')
+        ->call('selectCategory', 'compliance')
+        ->assertSee('Prescription Dispensing Status')
+        ->assertSee('Controlled Drugs, Recalls & Disposal Compliance')
+        ->call('selectCategory', 'audit')
+        ->assertSee('System Activity Trend')
+        ->assertSee('User Activity & Security Audit')
+        ->set('search', 'Controlled Drugs')
+        ->assertSee('Controlled Drugs, Recalls & Disposal Compliance');
 });
 
 test('Livewire Run component executes and measures execution duration (NFR-1)', function () {

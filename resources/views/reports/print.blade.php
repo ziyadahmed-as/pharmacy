@@ -7,21 +7,21 @@
     <style>
         @media print {
             @page { margin: 12mm; size: A4 landscape; }
-            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 10pt; color: #111; }
+            body { font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 10pt; color: #111; }
             .no-print { display: none !important; }
         }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 11pt; color: #222; margin: 20px; line-height: 1.4; }
+        body { font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 11pt; color: #1e293b; margin: 20px; line-height: 1.5; }
         .header { border-bottom: 2px solid #0d9488; padding-bottom: 12px; margin-bottom: 16px; }
-        .title { font-size: 18pt; font-weight: bold; margin: 0 0 4px 0; color: #0f766e; }
-        .subtitle { font-size: 10pt; color: #555; margin: 0; }
-        .meta-bar { display: flex; justify-content: space-between; font-size: 9pt; color: #666; margin-top: 8px; }
-        .summary-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
-        .summary-card { border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; min-width: 120px; background: #f8fafc; }
-        .summary-label { font-size: 8pt; text-transform: uppercase; color: #64748b; margin-bottom: 2px; }
-        .summary-val { font-size: 12pt; font-weight: bold; color: #0f172a; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 9pt; }
-        th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; font-weight: 600; }
-        td { border: 1px solid #e2e8f0; padding: 5px 8px; }
+        .title { font-size: 20pt; font-weight: 700; margin: 0 0 4px 0; color: #0f766e; }
+        .subtitle { font-size: 11pt; color: #475569; margin: 0; }
+        .meta-bar { display: flex; justify-content: space-between; font-size: 9.5pt; color: #64748b; margin-top: 8px; }
+        .summary-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+        .summary-card { border: 1px solid #cbd5e1; border-top: 3px solid #0d9488; border-radius: 6px; padding: 10px 14px; min-width: 140px; background: #ffffff; }
+        .summary-label { font-size: 8.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 4px; }
+        .summary-val { font-size: 14pt; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 10pt; }
+        th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; font-weight: 700; }
+        td { border: 1px solid #e2e8f0; padding: 7px 10px; }
         tr:nth-child(even) { background: #f8fafc; }
         .footer { margin-top: 24px; padding-top: 10px; border-top: 1px solid #cbd5e1; font-size: 8pt; color: #64748b; text-align: right; }
         .print-btn { background: #0d9488; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-bottom: 16px; }
@@ -33,6 +33,9 @@
     </div>
 
     <div class="header">
+        @if ($logoDataUri = pharmacy_logo_data_uri())
+            <img src="{{ $logoDataUri }}" alt="{{ $pharmacyName }}" style="max-height: 44px; margin-bottom: 6px; display: block; object-fit: contain;">
+        @endif
         <h1 class="title">{{ $pharmacyName }}</h1>
         <p class="subtitle">{{ $definition->name() }} — {{ $definition->description() }}</p>
         <div class="meta-bar">

@@ -43,6 +43,15 @@
                 {{ __('dashboard.owner.send_daily_summary_btn') }}
             </button>
 
+            <x-ui.button :href="route('catalogue.create')" variant="primary" size="sm">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                {{ __('catalogue.add_product') }}
+            </x-ui.button>
+
+            <x-ui.button :href="route('catalogue.index')" variant="utility" size="sm">
+                {{ __('catalogue.title') }}
+            </x-ui.button>
+
             <x-ui.button :href="route('reports.index')" variant="primary" size="sm">
                 {{ __('dashboard.owner.all_reports') }} &rarr;
             </x-ui.button>
@@ -444,6 +453,105 @@
                     </div>
                 </div>
             @endforeach
+        </div>
+    </section>
+
+    {{-- Product Management Quick Panel (Owner) --}}
+    <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">{{ __('catalogue.title') }}</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ __('catalogue.subtitle') }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <input type="text"
+                       wire:model.live.debounce.300ms="productSearch"
+                       placeholder="{{ __('catalogue.search_placeholder') }}"
+                       class="w-full sm:w-56 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none">
+                <x-ui.button :href="route('catalogue.create')" variant="primary" size="sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    {{ __('catalogue.add_product') }}
+                </x-ui.button>
+                <x-ui.button :href="route('catalogue.categories')" variant="utility" size="sm">
+                    {{ __('catalogue.manage_categories') }}
+                </x-ui.button>
+                <x-ui.button :href="route('catalogue.import')" variant="utility" size="sm">
+                    {{ __('catalogue.import_title') }}
+                </x-ui.button>
+                <a href="{{ route('catalogue.index') }}" class="text-xs font-semibold text-teal-600 hover:text-teal-700 ml-1">
+                    {{ __('common.view_all') }} &rarr;
+                </a>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 text-xs uppercase font-semibold">
+                    <tr>
+                        <th class="px-4 py-2.5 text-left">{{ __('catalogue.product_name') }}</th>
+                        <th class="px-4 py-2.5 text-left">{{ __('catalogue.category') }}</th>
+                        <th class="px-4 py-2.5 text-left">{{ __('catalogue.classification') }}</th>
+                        <th class="px-4 py-2.5 text-right">{{ __('catalogue.stock') }}</th>
+                        <th class="px-4 py-2.5 text-right">{{ __('sales.price') }}</th>
+                        <th class="px-4 py-2.5 text-left">{{ __('common.status') }}</th>
+                        <th class="px-4 py-2.5 text-right">{{ __('common.actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    @forelse ($managedProducts as $prod)
+                        <tr wire:key="owner-prod-{{ $prod->id }}" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                            <td class="px-4 py-2.5">
+                                <div class="font-semibold text-slate-900 dark:text-white">{{ trim($prod->brand.' '.($prod->strength ?? '')) }}</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400">{{ $prod->generic_name }}@if($prod->dosage_form) · {{ $prod->dosage_form }}@endif</div>
+                            </td>
+                            <td class="px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300">{{ $prod->category?->name ?? '—' }}</td>
+                            <td class="px-4 py-2.5">
+                                <x-ui.badge :variant="$prod->classification">{{ strtoupper($prod->classification) }}</x-ui.badge>
+                            </td>
+                            <td class="px-4 py-2.5 text-right font-mono font-semibold text-slate-900 dark:text-white">
+                                {{ number_format((int) ($prod->sellable_stock ?? 0)) }} <span class="text-xs font-normal text-slate-400">{{ $prod->unit }}</span>
+                            </td>
+                            <td class="px-4 py-2.5 text-right font-mono text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                                @if ($prod->latestPrice)
+                                    {{ number_format($prod->latestPrice->price / 100, 2) }} <span class="text-xs text-slate-400">ETB</span>
+                                @else
+                                    <span class="text-xs italic text-slate-400">{{ __('catalogue.no_price_set') }}</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-2.5">
+                                <x-ui.badge :variant="$prod->is_active ? 'success' : 'neutral'">
+                                    {{ $prod->is_active ? __('common.active') : __('common.inactive') }}
+                                </x-ui.badge>
+                            </td>
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <x-ui.button :href="route('catalogue.edit', $prod)" variant="utility" size="sm">
+                                        {{ __('common.edit') }}
+                                    </x-ui.button>
+                                    <x-ui.button :href="route('catalogue.show', $prod)" variant="view" size="sm">
+                                        {{ __('common.view') }}
+                                    </x-ui.button>
+                                    @if ($prod->is_active)
+                                        <x-ui.button type="button" wire:click="deactivateProduct({{ $prod->id }})" wire:confirm="{{ __('catalogue.confirm_deactivate') }}" variant="danger" size="sm">
+                                            {{ __('catalogue.deactivate') }}
+                                        </x-ui.button>
+                                    @else
+                                        <x-ui.button type="button" wire:click="reactivateProduct({{ $prod->id }})" variant="success" size="sm">
+                                            {{ __('catalogue.reactivate') }}
+                                        </x-ui.button>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-4 py-6 text-center text-sm text-slate-400">
+                                {{ __('catalogue.no_products_found') }}
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </section>
 

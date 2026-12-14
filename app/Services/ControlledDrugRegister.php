@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
@@ -79,24 +80,31 @@ class ControlledDrugRegister
             }
         }
 
-        if (! $prescriberId && $prescriberName) {
+        $hasPrescriberCol = Schema::hasColumn('controlled_drug_register', 'prescriber_id');
+
+        if ($hasPrescriberCol && ! $prescriberId && $prescriberName && Schema::hasTable('prescribers')) {
             $prescriberId = Prescriber::where('name', $prescriberName)->value('id');
         }
 
-        return ControlledDrugRegisterEntry::create([
+        $payload = [
             'product_id' => $product->id,
             'batch_id' => $batch->id,
             'entry_type' => $entryType,
             'quantity' => $quantity,
             'running_balance' => $runningBalance,
             'patient_name' => $patientName,
-            'prescriber_id' => $prescriberId,
             'prescriber_name' => $prescriberName,
             'user_id' => $user->id,
             'second_person_id' => $secondPerson?->id,
             'sale_id' => $sale?->id,
             'stock_movement_id' => $stockMovement?->id,
             'notes' => $notes,
-        ]);
+        ];
+
+        if ($hasPrescriberCol) {
+            $payload['prescriber_id'] = $prescriberId;
+        }
+
+        return ControlledDrugRegisterEntry::create($payload);
     }
 }

@@ -171,11 +171,29 @@ return [
     'refund_footer_note' => 'Operational Customer Return Receipt · :app',
     'refund_error_locked_day' => 'The accounting day is locked. Use an approved adjustment instead.',
 
-    // Browse panel (UC-13 — nearest-expiry-first product grid)
+    // Browse panel (UC-13 — nearest-expiry-first product table)
     'browse_products' => 'Product Browse',
     'sorted_nearest_expiry' => '— sorted nearest expiry first',
     'browse_search_placeholder' => 'Filter by name, generic or barcode…',
     'no_browse_products' => 'No products match the filter, or no active stock.',
+    'all_categories' => 'All Categories',
+    'all_classifications' => 'All Classifications',
+    'all_attributes' => 'All Attributes',
+    'attr_in_stock' => 'In Stock Only',
+    'attr_rx_required' => 'Prescription Required',
+    'attr_cold_chain' => 'Cold Chain',
+    'attr_loose_allowed' => 'Loose / Split Allowed',
+    'attr_form_prefix' => 'Form: :form',
+    'clear_filters' => 'Clear',
+    'col_product' => 'Product',
+    'col_category' => 'Category',
+    'col_classification' => 'Classification',
+    'col_stock' => 'Stock',
+    'col_expiry' => 'Nearest Expiry',
+    'col_price' => 'Price',
+    'col_action' => 'Action',
+    'add_to_cart' => 'Add',
+    'showing_items' => 'Showing :from–:to of :total',
 
     // Sales targets (STEP 2)
     'targets' => [

@@ -458,6 +458,25 @@ test('receive stock form exposes pricing fields for PM', function () {
         ->assertSee(__('catalogue.price_change_reason'));
 });
 
+test('receive stock form submits with selling price and optional reason without undefined variable errors', function () {
+    $ownerUser = owner();
+    actAs($ownerUser);
+    $product = Product::create(apProductData(['brand' => 'Amoxa Receive Test']));
+
+    Livewire::actingAs($ownerUser)
+        ->test(\App\Livewire\Inventory\Receive::class, ['product_id' => $product->id])
+        ->set('supplier_name', 'Ethiopian Pharmaceuticals Supply Service')
+        ->set('lines.0.batch_no', 'BCH-RCV-01')
+        ->set('lines.0.expiry_date', now()->addYear()->format('Y-m-d'))
+        ->set('lines.0.quantity', 10)
+        ->set('lines.0.unit_cost', '50.00')
+        ->set('lines.0.selling_price', '75.00')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect($product->fresh()->latestPrice?->price)->toBe(7500);
+});
+
 test('receive stock form hides pricing fields from PS', function () {
     $psUser = ps();
     actAs($psUser);

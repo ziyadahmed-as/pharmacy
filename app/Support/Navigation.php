@@ -67,6 +67,7 @@ final class Navigation
             // Job Group 2a: Product Management
             ['key' => 'products', 'label' => 'nav.job.products', 'items' => [
                 ['label' => 'nav.catalogue', 'route' => 'catalogue.index', 'any' => ['catalogue.view']],
+                ['label' => 'catalogue.add_product', 'route' => 'catalogue.create', 'any' => ['catalogue.manage']],
                 ['label' => 'nav.categories', 'route' => 'catalogue.categories', 'any' => ['catalogue.manage']],
             ]],
             // Job Group 2b: Stock Management
@@ -89,10 +90,8 @@ final class Navigation
                 ['label' => 'nav.cash_revenue', 'route' => 'finance.cash-revenue', 'any' => ['finance.expense.view']],
                 ['label' => 'nav.expenses', 'route' => 'finance.expenses.index', 'any' => ['finance.expense.view']],
             ]],
-            // Job Group 5: User Management (Staff + User accounts unified)
+            // Job Group 5: User Management (Roster + User accounts unified)
             ['key' => 'user_management', 'label' => 'nav.job.user_management', 'items' => [
-                // ── Staff records ──────────────────────────────────────────
-                ['label' => 'nav.staff',           'route' => 'staff.index',       'any' => ['staff.manage', 'staff.view.own']],
                 ['label' => 'nav.roster',          'route' => 'roster.index',      'any' => ['staff.manage', 'staff.view.own']],
                 // ── User accounts ─────────────────────────────────────────
                 ['label' => 'nav.users',           'route' => 'users.index',       'any' => ['users.view']],

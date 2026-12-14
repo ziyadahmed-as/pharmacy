@@ -248,16 +248,21 @@ test('recount required above threshold or when threshold is not set (BR-07)', fu
     expect($adj->requiresRecount())->toBeTrue()
         ->and($adj->recount_done)->toBeFalse();
 
-    // Approving without recount throws ApprovalException
+    // Approving without recount throws ApprovalException with the exact BR-07 recount message
     reauth();
     actAs($pm);
     expect(fn () => app(ApprovalService::class)->approve($adj->approvalRequest, $pm, 'Approved'))
-        ->toThrow(ApprovalException::class);
+        ->toThrow(ApprovalException::class, __('catalogue.recount_required_before_approval'));
 
     expect($adj->fresh()->status)->toBe(AdjustmentRequest::STATUS_PENDING_APPROVAL);
 
-    // Conduct recount
-    app(RecordRecount::class)->execute($pm, $adj, 'Physical count re-checked, verified 3 expired units.');
+    // Owner or PM can also record the physical recount directly on the Approvals\Show page
+    Livewire::test(\App\Livewire\Approvals\Show::class, ['approvalRequest' => $adj->approvalRequest])
+        ->assertSee(__('catalogue.recount_needed_badge'))
+        ->set('recountNotes', 'Physical count re-checked, verified 3 expired units.')
+        ->call('recordAdjustmentRecount')
+        ->assertHasNoErrors();
+
     expect($adj->fresh()->recount_done)->toBeTrue();
 
     // Now approval succeeds
@@ -412,7 +417,7 @@ test('Livewire Create component submits request and redirects', function () {
         ->set('product_search', 'Paracetamol')
         ->call('selectProduct', $product->id)
         ->set('batch_id', $batch->id)
-        ->set('reason_type', AdjustmentRequest::REASON_DAMAGE)
+        ->set('sub_reason', AdjustmentRequest::SUB_DAMAGE)
         ->set('quantity', 4)
         ->set('written_reason', 'Water spilled on packaging')
         ->call('submit')
@@ -423,6 +428,50 @@ test('Livewire Create component submits request and redirects', function () {
     $adj = AdjustmentRequest::first();
     expect($adj->quantity)->toBe(-4)
         ->and($adj->status)->toBe(AdjustmentRequest::STATUS_PENDING_APPROVAL);
+});
+
+test('Livewire Create component only selects products and batches available from stock', function () {
+    [$stockedProduct, $stockedBatch] = createProductAndBatch(['brand' => 'Amoxicillin 500mg', 'generic_name' => 'Amoxicillin']);
+    $unstockedProduct = Product::create([
+        'brand' => 'Unstocked Syrup',
+        'generic_name' => 'Unstocked',
+        'strength' => '100ml',
+        'dosage_form' => 'syrup',
+        'is_active' => true,
+        'classification' => 'otc',
+    ]);
+    [$zeroStockProduct, $zeroBatch] = createProductAndBatch(['brand' => 'Empty Capsule', 'generic_name' => 'Empty'], ['batch_no' => 'BCH-EMPTY']);
+
+    $pm = pm();
+    StockMovementService::post($stockedBatch, 25, 'receipt', $stockedProduct, $pm, 'sellable');
+
+    actAs($pm);
+
+    $component = Livewire::test(Create::class)
+        ->assertSee('Amoxicillin 500mg')
+        ->assertDontSee('Unstocked Syrup')
+        ->assertDontSee('Empty Capsule');
+
+    // Attempt to force-select an unstocked product is ignored cleanly
+    $component->call('selectProduct', $unstockedProduct->id)
+        ->assertSet('product_id', null)
+        ->assertSet('batch_id', null);
+
+    // Selecting stocked product populates its stocked batch automatically when only 1 eligible batch exists
+    $component->set('product_id', $stockedProduct->id)
+        ->assertSet('product_id', $stockedProduct->id)
+        ->assertSet('batch_id', $stockedBatch->id);
+
+    // Found Stock allows selecting products with existing batches even at 0 sellable stock,
+    // and switching back to Damage clears an ineligible 0-stock product
+    $component->set('sub_reason', AdjustmentRequest::SUB_FOUND_STOCK)
+        ->assertSee('Empty Capsule')
+        ->assertDontSee('Unstocked Syrup')
+        ->set('product_id', $zeroStockProduct->id)
+        ->assertSet('product_id', $zeroStockProduct->id)
+        ->set('sub_reason', AdjustmentRequest::SUB_DAMAGE)
+        ->assertSet('product_id', null)
+        ->assertSet('batch_id', null);
 });
 
 test('Livewire Index component lists adjustments and performs recount', function () {

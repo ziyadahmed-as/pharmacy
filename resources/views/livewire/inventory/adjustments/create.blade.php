@@ -111,37 +111,80 @@
             </div>
             <div class="p-5 space-y-4">
 
-                {{-- Product search --}}
-                <div class="relative">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
-                        Product <span class="text-rose-500">*</span>
-                    </label>
+                {{-- Stock Product Selection --}}
+                <div class="space-y-3">
                     <div class="relative">
-                        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
-                        </svg>
-                        <input type="text"
-                               wire:model.live.debounce.300ms="product_search"
-                               placeholder="Search product by name, brand, or barcode…"
-                               class="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
-                    </div>
-                    @if ($this->matchingProducts->isNotEmpty())
-                        <div class="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-auto rounded-xl border border-slate-200 bg-white shadow-xl">
-                            @foreach ($this->matchingProducts as $prod)
-                                <button type="button" wire:click="selectProduct({{ $prod->id }})"
-                                        class="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm hover:bg-teal-50 transition border-b border-slate-100 last:border-0">
-                                    <div>
-                                        <p class="font-semibold text-slate-900">{{ $prod->brand }} {{ $prod->strength }}</p>
-                                        <p class="text-xs text-slate-500">{{ $prod->generic_name }} · {{ $prod->dosage_form }}</p>
-                                    </div>
-                                    @if ($prod->classification === 'controlled')
-                                        <span class="shrink-0 inline-flex items-center rounded-full bg-purple-50 border border-purple-200 px-2 py-0.5 text-xs font-bold text-purple-700">Controlled</span>
-                                    @endif
+                        <div class="flex items-center justify-between mb-1">
+                            <label for="product_search" class="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                                Filter Stock Products
+                            </label>
+                            @if ($product_id || $product_search !== '')
+                                <button type="button" wire:click="clearSelectedProduct" class="text-xs font-semibold text-teal-700 hover:underline">
+                                    Clear Selection
                                 </button>
-                            @endforeach
+                            @endif
                         </div>
-                    @endif
-                    @error('product_id') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+                        <div class="relative">
+                            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+                            </svg>
+                            <input id="product_search"
+                                   type="text"
+                                   wire:model.live.debounce.250ms="product_search"
+                                   placeholder="Search stocked products by brand, generic name, code, or barcode…"
+                                   class="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 transition">
+                        </div>
+                        @if ($this->matchingProducts->isNotEmpty())
+                            <div class="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+                                @foreach ($this->matchingProducts as $prod)
+                                    <button type="button" wire:click="selectProduct({{ $prod->id }})"
+                                            class="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm hover:bg-teal-50 transition border-b border-slate-100 last:border-0">
+                                        <div>
+                                            <p class="font-semibold text-slate-900">{{ $prod->brand }} {{ $prod->strength }}</p>
+                                            <p class="text-xs text-slate-500">{{ $prod->generic_name }} · {{ $prod->dosage_form }}</p>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                                                Stock: {{ number_format((int) ($prod->sellable_stock ?? 0)) }} {{ $prod->unit }}
+                                            </span>
+                                            @if ($prod->classification === 'controlled')
+                                                <span class="inline-flex items-center rounded-full bg-purple-50 border border-purple-200 px-2 py-0.5 text-xs font-bold text-purple-700">Controlled</span>
+                                            @endif
+                                        </div>
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    <div>
+                        <label for="product_id" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+                            Product from Stock <span class="text-rose-500">*</span>
+                        </label>
+                        @if ($this->stockedProducts->isNotEmpty())
+                            <select id="product_id"
+                                    wire:model.live="product_id"
+                                    class="block w-full rounded-xl border border-slate-300 py-2.5 px-3 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20">
+                                <option value="">— Select Product from Stock —</option>
+                                @foreach ($this->stockedProducts as $prod)
+                                    <option value="{{ $prod->id }}">
+                                        {{ trim($prod->brand . ' ' . ($prod->strength ?? '')) }}
+                                        ({{ $prod->generic_name }})
+                                        — In Stock: {{ number_format((int) ($prod->sellable_stock ?? 0)) }} {{ $prod->unit }}
+                                        @if ($prod->classification === 'controlled') [Controlled] @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        @else
+                            <div class="rounded-xl border border-dashed border-amber-300 bg-amber-50/70 px-4 py-3 text-sm text-amber-800">
+                                {{ $this->isAddition ? 'No stocked batches found in inventory yet.' : 'No products with available sellable stock found.' }}
+                                @if (auth()->user()?->hasPermission('stock.receive'))
+                                    <a href="{{ route('inventory.receive') }}" class="ml-1 font-semibold underline hover:text-amber-950">Receive Stock &rarr;</a>
+                                @endif
+                            </div>
+                        @endif
+                        @error('product_id') <p class="mt-1 text-xs text-rose-600 font-medium">{{ $message }}</p> @enderror
+                    </div>
                 </div>
 
                 {{-- Batch selector --}}
