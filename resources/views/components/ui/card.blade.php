@@ -9,7 +9,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
             <div>
                 @if ($title)
-                    <h3 class="text-sm font-semibold text-slate-900">{{ $title }}</h3>
+                    <h3 class="text-sm sm:text-[15px] font-semibold tracking-tight text-slate-900">{{ $title }}</h3>
                 @endif
                 @if ($subtitle)
                     <p class="text-xs text-slate-500 mt-0.5">{{ $subtitle }}</p>

@@ -272,13 +272,13 @@
                 };
                 $rolePeriodLabel = $analytics['period_from'] . ' – ' . $analytics['period_to'];
             @endphp
-            <div class="rounded-xl border border-gray-200 bg-white shadow-xs">
+            <div class="rounded-2xl border border-gray-200 bg-white shadow-xs overflow-hidden">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gray-50/70 px-5 py-3.5">
                     <div class="flex flex-wrap items-center gap-2.5">
-                        <h2 class="text-lg font-bold text-gray-900">{{ $roleLabel }}</h2>
-                        <span class="rounded-full border border-gray-200 bg-white px-3 py-0.5 text-sm font-medium text-gray-600">{{ $rolePeriodLabel }}</span>
+                        <h2 class="text-base sm:text-lg font-bold tracking-tight text-gray-900">{{ $roleLabel }}</h2>
+                        <span class="rounded-full border border-gray-200 bg-white px-3 py-0.5 text-xs font-medium text-gray-600">{{ $rolePeriodLabel }}</span>
                     </div>
-                    <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Live data</span>
+                    <span class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">Live data</span>
                 </div>
                 <div class="grid grid-cols-2 gap-px bg-gray-200 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
                     @foreach ($roleDash['stats'] as $stat)
@@ -310,7 +310,7 @@
                     @foreach (['today' => __('reports.today'), 'yesterday' => __('reports.yesterday'), 'week' => __('reports.this_week'), 'month' => __('reports.this_month'), 'year' => __('reports.this_year'), 'custom' => 'Custom'] as $pKey => $pLabel)
                         <button type="button"
                                 wire:click="setPeriod('{{ $pKey }}')"
-                                class="rounded-md px-3 py-1.5 text-sm font-medium transition {{ $period === $pKey ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                                class="rounded-lg px-3 py-1.5 text-xs sm:text-sm font-semibold transition {{ $period === $pKey ? 'bg-teal-600 text-white shadow-xs' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                             {{ $pLabel }}
                         </button>
                     @endforeach
@@ -398,9 +398,9 @@
                             $sData = $analytics['sales'];
                             $trendLabels = array_map(fn ($r) => $r['label'], $sData['trend'] ?? []);
                             $trendSeries = [
-                                ['name' => 'Gross Sales (ETB)', 'color' => '#4F46E5', 'data' => array_map(fn ($r) => round($r['gross'] / 100, 2), $sData['trend'] ?? [])],
+                                ['name' => 'Gross Sales (ETB)', 'color' => '#0D9488', 'data' => array_map(fn ($r) => round($r['gross'] / 100, 2), $sData['trend'] ?? [])],
                                 ['name' => 'Net Sales (ETB)',   'color' => '#10B981', 'data' => array_map(fn ($r) => round($r['net'] / 100, 2),   $sData['trend'] ?? [])],
-                                ['name' => 'Returns (ETB)',     'color' => '#EF4444', 'data' => array_map(fn ($r) => round($r['refunds'] / 100, 2), $sData['trend'] ?? [])],
+                                ['name' => 'Returns (ETB)',     'color' => '#E11D48', 'data' => array_map(fn ($r) => round($r['refunds'] / 100, 2), $sData['trend'] ?? [])],
                             ];
                             $catDoughnut = array_map(fn ($c) => [
                                 'label'   => $c['label'],
@@ -414,7 +414,7 @@
                                 'value'   => $topMeasure === 'quantity' ? $p['qty'] : round($p['revenue'] / 100, 2),
                                 'display' => $topMeasure === 'quantity' ? (number_format($p['qty']).' units') : $fmtEtb($p['revenue']),
                                 'sub'     => $topMeasure === 'quantity' ? $fmtEtb($p['revenue']) : (number_format($p['qty']).' units'),
-                                'color'   => '#4F46E5',
+                                'color'   => '#0D9488',
                             ], $sData['top_products'] ?? []);
                             $payLabels = array_map(fn ($pm) => $pm['label'], $sData['payment_methods'] ?? []);
                             $paySeries = [[
@@ -424,55 +424,55 @@
                             ]];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-8">
+                            <div class="card p-5 lg:col-span-8">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-base font-semibold text-gray-900">Sales Revenue Trend</h3>
-                                        <p class="text-sm text-gray-500">Gross sales, returns, and net sales grouped {{ $groupBy }}</p>
+                                        <h3 class="text-base font-bold text-gray-900">Sales Revenue Trend</h3>
+                                        <p class="text-xs text-gray-500">Gross sales, returns, and net sales grouped {{ $groupBy }}</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'sales_revenue_analysis']) }}" class="text-sm font-medium text-indigo-600 hover:underline">Open report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'sales_revenue_analysis']) }}" class="text-xs sm:text-sm font-semibold text-teal-600 hover:underline">Open report &rarr;</a>
                                 </div>
                                 <x-charts.line :labels="$trendLabels" :series="$trendSeries" value-suffix=" ETB" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-4">
+                            <div class="card p-5 lg:col-span-4">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-base font-semibold text-gray-900">Sales by Category</h3>
-                                        <p class="text-sm text-gray-500">Revenue share</p>
+                                        <h3 class="text-base font-bold text-gray-900">Sales by Category</h3>
+                                        <p class="text-xs text-gray-500">Revenue share</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'product_category_sales', 'subReport' => 'sales_by_category']) }}" class="text-sm font-medium text-indigo-600 hover:underline">Report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'product_category_sales', 'subReport' => 'sales_by_category']) }}" class="text-xs sm:text-sm font-semibold text-teal-600 hover:underline">Report &rarr;</a>
                                 </div>
                                 <x-charts.doughnut :items="$catDoughnut" center-label="Net / Gross" :center-value="$fmtEtb($sData['gross_sales'])" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
+                            <div class="card p-5 lg:col-span-6">
                                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                        <h3 class="text-base font-semibold text-gray-900">Top-Selling Products</h3>
-                                        <p class="text-sm text-gray-500">Ranked by {{ $topMeasure === 'quantity' ? 'units sold' : 'sales revenue' }}</p>
+                                        <h3 class="text-base font-bold text-gray-900">Top-Selling Products</h3>
+                                        <p class="text-xs text-gray-500">Ranked by {{ $topMeasure === 'quantity' ? 'units sold' : 'sales revenue' }}</p>
                                     </div>
-                                    <div class="inline-flex rounded-md border border-gray-200 bg-gray-50 p-0.5 text-xs sm:text-sm font-medium">
+                                    <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs font-semibold">
                                         <button type="button" wire:click="$set('topMeasure', 'revenue')"
-                                                class="rounded px-2.5 py-1 {{ $topMeasure === 'revenue' ? 'bg-white text-indigo-700 shadow-xs' : 'text-gray-600' }}">Revenue</button>
+                                                class="rounded-md px-2.5 py-1 transition {{ $topMeasure === 'revenue' ? 'bg-white text-teal-700 shadow-xs' : 'text-gray-600' }}">Revenue</button>
                                         <button type="button" wire:click="$set('topMeasure', 'quantity')"
-                                                class="rounded px-2.5 py-1 {{ $topMeasure === 'quantity' ? 'bg-white text-indigo-700 shadow-xs' : 'text-gray-600' }}">Quantity</button>
+                                                class="rounded-md px-2.5 py-1 transition {{ $topMeasure === 'quantity' ? 'bg-white text-teal-700 shadow-xs' : 'text-gray-600' }}">Quantity</button>
                                     </div>
                                 </div>
-                                <x-charts.horizontal-bar :items="$topProdItems" default-color="#4F46E5" />
+                                <x-charts.horizontal-bar :items="$topProdItems" default-color="#0D9488" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
+                            <div class="card p-5 lg:col-span-6">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
-                                        <h3 class="text-base font-semibold text-gray-900">Payment Method Breakdown</h3>
-                                        <p class="text-sm text-gray-500">Tender amounts &amp; transaction counts</p>
+                                        <h3 class="text-base font-bold text-gray-900">Payment Method Breakdown</h3>
+                                        <p class="text-xs text-gray-500">Tender amounts &amp; transaction counts</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'sales_revenue_analysis', 'subReport' => 'sales_by_payment_method']) }}" class="text-sm font-medium text-indigo-600 hover:underline">Report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'sales_revenue_analysis', 'subReport' => 'sales_by_payment_method']) }}" class="text-xs sm:text-sm font-semibold text-teal-600 hover:underline">Report &rarr;</a>
                                 </div>
                                 <x-charts.bar :labels="$payLabels" :series="$paySeries" value-suffix=" ETB" />
                             </div>
 
                             {{-- Sales period summary table --}}
                             @if (!empty($sData['trend']))
-                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-12">
+                            <div class="card overflow-x-auto lg:col-span-12">
                                 <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                                     <h3 class="text-base font-semibold text-gray-800">Period Sales Summary by {{ ucfirst($groupBy) }}</h3>
                                     <a href="{{ route('reports.run', ['type' => 'sales_revenue_analysis']) }}" class="text-sm font-medium text-indigo-600 hover:underline">Full Detailed Report &rarr;</a>
@@ -545,7 +545,7 @@
                             ];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
+                            <div class="card p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Stock Health Distribution</h3>
@@ -555,7 +555,7 @@
                                 </div>
                                 <x-charts.doughnut :items="$statusItems" center-label="Active SKUs" :center-value="number_format($inv['total_products'])" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-7">
+                            <div class="card p-5 lg:col-span-7">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Expiry Exposure Timeline</h3>
@@ -565,7 +565,7 @@
                                 </div>
                                 <x-charts.bar :labels="$expLabels" :series="$expSeries" value-suffix=" units" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
+                            <div class="card p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Stock Movements (Last 30 Days)</h3>
@@ -575,7 +575,7 @@
                                 </div>
                                 <x-charts.horizontal-bar :items="$mvItems" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-7">
+                            <div class="card p-5 lg:col-span-7">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Fast-Moving vs Slow-Moving Inventory</h3>
@@ -688,7 +688,7 @@
                             ];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-7">
+                            <div class="card p-5 lg:col-span-7">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Revenue, Expenses &amp; Operating Position</h3>
@@ -698,7 +698,7 @@
                                 </div>
                                 <x-charts.bar :labels="$finLabels" :series="$finSeries" value-suffix=" ETB" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
+                            <div class="card p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Cash vs Non-Cash Collection</h3>
@@ -708,7 +708,7 @@
                                 </div>
                                 <x-charts.doughnut :items="$cashItems" center-label="Total" :center-value="$fmtEtb(($fin['cash_total'] ?? 0) + ($fin['other_payments_total'] ?? 0))" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-12">
+                            <div class="card p-5 lg:col-span-12">
                                 <div class="mb-3 flex items-center justify-between">
                                     <h3 class="text-base font-semibold text-gray-900">Expenses Breakdown by Category</h3>
                                     <a href="{{ route('reports.run', ['type' => 'expenses_profit_credit', 'subReport' => 'credit_ageing']) }}" class="text-sm font-medium text-emerald-700 hover:underline">View Credit Ageing &rarr;</a>
@@ -717,7 +717,7 @@
                             </div>
 
                             {{-- Finance summary table --}}
-                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-12">
+                            <div class="card overflow-x-auto lg:col-span-12">
                                 <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                                     <h3 class="text-base font-semibold text-gray-800">Financial Position Summary</h3>
                                     <a href="{{ route('reports.run', ['type' => 'cash_payments_reconciliation']) }}" class="text-sm font-medium text-emerald-700 hover:underline">Cash &amp; Shift Report &rarr;</a>
@@ -789,7 +789,7 @@
                             ]];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
+                            <div class="card p-5 lg:col-span-6">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Prescription Dispensing Status</h3>
@@ -799,7 +799,7 @@
                                 </div>
                                 <x-charts.doughnut :items="$rxItems" center-label="Total Rx" :center-value="number_format(array_sum($rx))" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
+                            <div class="card p-5 lg:col-span-6">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Controlled Drug Register Activity</h3>
@@ -809,7 +809,7 @@
                                 </div>
                                 <x-charts.bar :labels="$cdrLabels" :series="$cdrSeries" />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-12">
+                            <div class="card p-5 lg:col-span-12">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Recalls, Quarantine &amp; Disposals</h3>
@@ -830,21 +830,21 @@
                                 'value'   => round($sr['net_sales'] / 100, 2),
                                 'display' => $fmtEtb($sr['net_sales']),
                                 'sub'     => $sr['worked_label'].' · '.$sr['sales_count'].' sales',
-                                'color'   => '#7C3AED',
+                                'color'   => '#0D9488',
                             ], $staffRows);
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
+                            <div class="card p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Net Sales by Staff Member</h3>
                                         <p class="text-sm text-gray-500">Top revenue contributors</p>
                                     </div>
-                                    <a href="{{ route('reports.run', ['type' => 'staff_performance_productivity']) }}" class="text-sm font-medium text-purple-700 hover:underline">Full Staff Report &rarr;</a>
+                                    <a href="{{ route('reports.run', ['type' => 'staff_performance_productivity']) }}" class="text-sm font-medium text-teal-700 hover:underline">Full Staff Report &rarr;</a>
                                 </div>
-                                <x-charts.horizontal-bar :items="$staffBars" default-color="#7C3AED" />
+                                <x-charts.horizontal-bar :items="$staffBars" default-color="#0D9488" />
                             </div>
-                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-7">
+                            <div class="card overflow-x-auto lg:col-span-7">
                                 <table class="min-w-full divide-y divide-gray-200 text-sm">
                                     <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                                         <tr>
@@ -891,7 +891,7 @@
                             $suppItems   = $purch['bySupplier'] ?? [];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-7">
+                            <div class="card p-5 lg:col-span-7">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Purchase Receipt Activity</h3>
@@ -908,7 +908,7 @@
                                     empty-text="No posted stock receipts in the selected period."
                                 />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-5">
+                            <div class="card p-5 lg:col-span-5">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">Purchasing by Supplier</h3>
@@ -918,7 +918,7 @@
                                 <x-charts.horizontal-bar :items="$suppItems" default-color="#f97316" empty-text="No supplier data for the selected period." />
                             </div>
                             {{-- Recent receipts table --}}
-                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-12">
+                            <div class="card overflow-x-auto lg:col-span-12">
                                 <div class="border-b border-gray-100 px-4 py-3">
                                     <h3 class="text-base font-semibold text-gray-800">Recent Posted Receipts</h3>
                                 </div>
@@ -969,7 +969,7 @@
                             ];
                         @endphp
                         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-8">
+                            <div class="card p-5 lg:col-span-8">
                                 <div class="mb-3 flex items-center justify-between">
                                     <div>
                                         <h3 class="text-base font-semibold text-gray-900">System Activity Trend</h3>
@@ -986,7 +986,7 @@
                                     empty-text="No audit events recorded in the selected period."
                                 />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-4">
+                            <div class="card p-5 lg:col-span-4">
                                 <div class="mb-3">
                                     <h3 class="text-base font-semibold text-gray-900">Approval Outcomes</h3>
                                     <p class="text-sm text-gray-500">Approval requests in period</p>
@@ -997,14 +997,14 @@
                                     :center-value="number_format(array_sum(array_column($apItems, 'value')))"
                                 />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
+                            <div class="card p-5 lg:col-span-6">
                                 <div class="mb-3">
                                     <h3 class="text-base font-semibold text-gray-900">Events by Category</h3>
                                     <p class="text-sm text-gray-500">Top 10 audit action categories</p>
                                 </div>
                                 <x-charts.horizontal-bar :items="$aud['byCategory'] ?? []" default-color="#e11d48" empty-text="No categorized events." />
                             </div>
-                            <div class="rounded-lg border border-gray-200 p-4 sm:p-5 lg:col-span-6">
+                            <div class="card p-5 lg:col-span-6">
                                 <div class="mb-3">
                                     <h3 class="text-base font-semibold text-gray-900">Events by User</h3>
                                     <p class="text-sm text-gray-500">Top 10 most active users</p>
@@ -1012,7 +1012,7 @@
                                 <x-charts.horizontal-bar :items="$aud['byUser'] ?? []" default-color="#4f46e5" empty-text="No user activity recorded." />
                             </div>
                             {{-- Recent audit events table --}}
-                            <div class="overflow-x-auto rounded-lg border border-gray-200 lg:col-span-12">
+                            <div class="card overflow-x-auto lg:col-span-12">
                                 <div class="border-b border-gray-100 px-4 py-3">
                                     <h3 class="text-base font-semibold text-gray-800">Recent Audit Events (last 15)</h3>
                                 </div>

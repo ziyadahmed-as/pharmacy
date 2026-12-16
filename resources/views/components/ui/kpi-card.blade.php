@@ -25,15 +25,15 @@
 @endphp
 
 @if ($href)
-    <a href="{{ $href }}" {{ $attributes->merge(['class' => 'card p-4 flex items-start justify-between gap-3 hover:border-teal-300 hover:shadow-sm transition']) }}>
+    <a href="{{ $href }}" {{ $attributes->merge(['class' => 'card p-4 sm:p-5 flex items-start justify-between gap-3 hover:border-teal-400/70 transition']) }}>
 @else
-    <div {{ $attributes->merge(['class' => 'card p-4 flex items-start justify-between gap-3']) }}>
+    <div {{ $attributes->merge(['class' => 'card p-4 sm:p-5 flex items-start justify-between gap-3']) }}>
 @endif
         <div class="min-w-0">
-            <p class="text-xs font-medium text-slate-500 truncate">{{ $title }}</p>
-            <p class="mt-1 text-xl font-bold tracking-tight {{ $valueColor }}">{{ $value }}</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 truncate">{{ $title }}</p>
+            <p class="mt-1.5 text-xl font-bold tracking-tight tabular-nums {{ $valueColor }}">{{ $value }}</p>
             @if ($subtitle)
-                <p class="mt-0.5 text-xs text-slate-400 truncate">{{ $subtitle }}</p>
+                <p class="mt-1 text-xs text-slate-400 truncate">{{ $subtitle }}</p>
             @endif
         </div>
         @isset($icon)

@@ -256,18 +256,18 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {{-- Management Sales Metrics (Owner & PM only) --}}
             @if ($user->hasAnyRole(['owner', 'pharmacy_manager']))
-                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_today_revenue') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold font-mono text-emerald-600">
-                        {{ number_format(($stats['today_sales_revenue'] ?? 0) / 100, 2) }} <span class="text-xs font-sans text-slate-500">ETB</span>
+                <div class="card p-5">
+                    <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_today_revenue') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums text-emerald-600">
+                        {{ number_format(($stats['today_sales_revenue'] ?? 0) / 100, 2) }} <span class="text-xs font-sans font-medium text-slate-500">ETB</span>
                     </dd>
-                    <p class="mt-1 text-xs text-slate-400">{{ $stats['today_sales_count'] ?? 0 }} completed sales today</p>
+                    <p class="mt-1.5 text-xs text-slate-400">{{ $stats['today_sales_count'] ?? 0 }} completed sales today</p>
                 </div>
 
-                <a href="{{ route('shifts.open') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_open_shifts_count') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold text-slate-900 group-hover:text-teal-600 transition">{{ $stats['open_shifts_count'] ?? 0 }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Currently active cashier shifts</p>
+                <a href="{{ route('shifts.open') }}" class="card p-5 hover:border-teal-500 transition group">
+                    <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_open_shifts_count') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-slate-900 group-hover:text-teal-600 transition">{{ $stats['open_shifts_count'] ?? 0 }}</dd>
+                    <p class="mt-1.5 text-xs text-slate-400">Currently active cashier shifts</p>
                 </a>
             @endif
 
@@ -278,51 +278,51 @@
                     $stockOutZero = (int) ($stats['stock_out_zero_count'] ?? 0);
                 @endphp
                 <a href="{{ route('inventory.alerts') }}"
-                   class="rounded-xl border {{ $stockOutZero > 0 ? 'border-rose-300 bg-rose-50/40' : ($stockOutCount > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white') }} p-5 shadow-sm hover:border-rose-500 transition group">
+                   class="rounded-2xl border {{ $stockOutZero > 0 ? 'border-rose-300 bg-rose-50/40' : ($stockOutCount > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white') }} p-5 shadow-xs hover:border-rose-500 transition group">
                     <div class="flex items-center justify-between gap-2">
-                        <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_stock_out_alerts') }}</dt>
+                        <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_stock_out_alerts') }}</dt>
                         @if ($stockOutCount > 0)
-                            <span class="px-2 py-0.5 text-xs font-bold rounded-full {{ $stockOutZero > 0 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800' }}">
+                            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full {{ $stockOutZero > 0 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800' }}">
                                 {{ $stockOutZero > 0 ? $stockOutZero.' out of stock' : $stockOutCount.' < 10 units' }}
                             </span>
                         @endif
                     </div>
-                    <dd class="mt-2 text-2xl font-extrabold {{ $stockOutZero > 0 ? 'text-rose-600' : ($stockOutCount > 0 ? 'text-amber-600' : 'text-emerald-600') }} transition">
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold tabular-nums {{ $stockOutZero > 0 ? 'text-rose-600' : ($stockOutCount > 0 ? 'text-amber-600' : 'text-emerald-600') }} transition">
                         {{ number_format($stockOutCount) }}
                     </dd>
-                    <p class="mt-1 text-xs {{ $stockOutCount > 0 ? 'text-slate-600 truncate' : 'text-slate-400' }}">
+                    <p class="mt-1.5 text-xs {{ $stockOutCount > 0 ? 'text-slate-600 truncate' : 'text-slate-400' }}">
                         {{ $stockOutCount > 0 && ! empty($stats['stock_out_summary']) ? $stats['stock_out_summary'] : __('dashboard.stat_stock_out_subtitle') }}
                     </p>
                 </a>
             @elseif ($user->hasPermission('prescriptions.view'))
-                <a href="{{ route('prescriptions.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
+                <a href="{{ route('prescriptions.index') }}" class="card p-5 hover:border-teal-500 transition group">
                     <div class="flex items-center justify-between">
-                        <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_pending_verification') }}</dt>
+                        <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_pending_verification') }}</dt>
                         @if (($stats['pending_verification_count'] ?? 0) > 0)
-                            <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800">
+                            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800">
                                 {{ $stats['pending_verification_count'] }} pending
                             </span>
                         @endif
                     </div>
-                    <dd class="mt-2 text-2xl font-extrabold text-amber-600 group-hover:text-amber-700 transition">{{ number_format($stats['pending_verification_count'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Awaiting clinical verification</p>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-amber-600 group-hover:text-amber-700 transition">{{ number_format($stats['pending_verification_count'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-slate-400">Awaiting clinical verification</p>
                 </a>
             @endif
 
             @if ($user->hasPermission('prescriptions.view'))
-                <a href="{{ route('prescriptions.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_ready_dispense') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold text-teal-600 group-hover:text-teal-700 transition">{{ number_format($stats['ready_dispense_count'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">{{ $stats['today_dispensed_count'] ?? 0 }} dispensed today</p>
+                <a href="{{ route('prescriptions.index') }}" class="card p-5 hover:border-teal-500 transition group">
+                    <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_ready_dispense') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-teal-600 group-hover:text-teal-700 transition">{{ number_format($stats['ready_dispense_count'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-slate-400">{{ $stats['today_dispensed_count'] ?? 0 }} dispensed today</p>
                 </a>
             @endif
 
             {{-- Inventory: Products --}}
             @if ($user->hasPermission('catalogue.view'))
-                <a href="{{ route('catalogue.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_products') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold text-slate-900 group-hover:text-teal-600 transition">{{ number_format($stats['products_count'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Active catalogue items</p>
+                <a href="{{ route('catalogue.index') }}" class="card p-5 hover:border-teal-500 transition group">
+                    <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_products') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-slate-900 group-hover:text-teal-600 transition">{{ number_format($stats['products_count'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-slate-400">Active catalogue items</p>
                 </a>
             @endif
 
@@ -336,17 +336,17 @@
                             ->count()
                         : 0;
                 @endphp
-                <a href="{{ route('inventory.alerts') }}" class="rounded-xl border {{ ($stats['active_alerts_count'] ?? 0) > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white' }} p-5 shadow-sm hover:border-amber-500 transition group">
+                <a href="{{ route('inventory.alerts') }}" class="rounded-2xl border {{ ($stats['active_alerts_count'] ?? 0) > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white' }} p-5 shadow-xs hover:border-amber-500 transition group">
                     <div class="flex items-center justify-between">
-                        <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_alerts') }}</dt>
+                        <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_alerts') }}</dt>
                         <div class="flex items-center gap-1.5">
                             @if (($stats['critical_alerts_count'] ?? 0) > 0)
-                                <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800">
+                                <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-800">
                                     {{ $stats['critical_alerts_count'] }} critical
                                 </span>
                             @endif
                             @if ($lowQtyAlertCount > 0)
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800" title="{{ $lowQtyAlertCount }} product(s) have 10 or fewer units in stock">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800" title="{{ $lowQtyAlertCount }} product(s) have 10 or fewer units in stock">
                                     <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                     </svg>
@@ -355,60 +355,60 @@
                             @endif
                         </div>
                     </div>
-                    <dd class="mt-2 text-2xl font-extrabold {{ ($stats['active_alerts_count'] ?? 0) > 0 ? 'text-amber-600' : 'text-slate-400' }} group-hover:text-amber-700 transition">{{ number_format($stats['active_alerts_count'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Stock reorder &amp; expiry alerts</p>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold tabular-nums {{ ($stats['active_alerts_count'] ?? 0) > 0 ? 'text-amber-600' : 'text-slate-400' }} group-hover:text-amber-700 transition">{{ number_format($stats['active_alerts_count'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-slate-400">Stock reorder &amp; expiry alerts</p>
                 </a>
 
                 {{-- Quarantine Stock --}}
-                <a href="{{ route('inventory.quarantine') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-amber-500 transition group">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_quarantine') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold text-slate-700 group-hover:text-amber-600 transition">{{ number_format($stats['quarantine_quantity'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Units in isolation</p>
+                <a href="{{ route('inventory.quarantine') }}" class="card p-5 hover:border-amber-500 transition group">
+                    <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_quarantine') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-slate-700 group-hover:text-amber-600 transition">{{ number_format($stats['quarantine_quantity'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-slate-400">Units in isolation</p>
                 </a>
             @endif
 
             {{-- Inventory: Total Left Units, Expiring 90d, Expired/Quarantine & Stock Value --}}
             @if ($user->hasPermission('stock.view'))
-                <a href="{{ route('inventory.stock') }}" class="rounded-xl border border-teal-200 bg-teal-50/60 p-5 shadow-sm hover:border-teal-500 transition group">
-                    <dt class="text-xs font-semibold text-teal-700 capitalize tracking-wide">{{ __('catalogue.total_left_units_kpi') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold font-mono text-teal-900">{{ number_format($stats['total_left_units'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-teal-700/80">{{ __('catalogue.title') }}</p>
+                <a href="{{ route('inventory.stock') }}" class="rounded-2xl border border-teal-200 bg-teal-50/60 p-5 shadow-xs hover:border-teal-500 transition group">
+                    <dt class="text-[11px] font-semibold text-teal-700 uppercase tracking-wider">{{ __('catalogue.total_left_units_kpi') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums text-teal-900">{{ number_format($stats['total_left_units'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-teal-700/80">{{ __('catalogue.title') }}</p>
                 </a>
 
-                <a href="{{ route('inventory.expiry-stock') }}" class="rounded-xl border border-amber-200 bg-amber-50/70 p-5 shadow-sm hover:border-amber-500 transition group">
-                    <dt class="text-xs font-semibold text-amber-800 capitalize tracking-wide">{{ __('catalogue.expiring_90_units_kpi') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold font-mono text-amber-900">{{ number_format($stats['expiring_90_units'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-amber-700/80">{{ __('catalogue.expiry_stock_filter') ?? 'Near expiry' }}</p>
+                <a href="{{ route('inventory.expiry-stock') }}" class="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-xs hover:border-amber-500 transition group">
+                    <dt class="text-[11px] font-semibold text-amber-800 uppercase tracking-wider">{{ __('catalogue.expiring_90_units_kpi') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums text-amber-900">{{ number_format($stats['expiring_90_units'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-amber-700/80">{{ __('catalogue.expiry_stock_filter') ?? 'Near expiry' }}</p>
                 </a>
 
-                <a href="{{ route('inventory.quarantine') }}" class="rounded-xl border border-rose-200 bg-rose-50/70 p-5 shadow-sm hover:border-rose-500 transition group">
-                    <dt class="text-xs font-semibold text-rose-700 capitalize tracking-wide">{{ __('catalogue.card_expired_quarantine') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold font-mono text-rose-900">{{ number_format($stats['expired_quarantine_units'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-rose-700/80">Units in isolation</p>
+                <a href="{{ route('inventory.quarantine') }}" class="rounded-2xl border border-rose-200 bg-rose-50/70 p-5 shadow-xs hover:border-rose-500 transition group">
+                    <dt class="text-[11px] font-semibold text-rose-700 uppercase tracking-wider">{{ __('catalogue.card_expired_quarantine') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums text-rose-900">{{ number_format($stats['expired_quarantine_units'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-rose-700/80">Units in isolation</p>
                 </a>
             @endif
 
             @if ($user->hasPermission('cost.view'))
-                <a href="{{ route('inventory.stock') }}" class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-sm hover:border-indigo-500 transition group">
-                    <dt class="text-xs font-semibold text-indigo-700 capitalize tracking-wide">{{ __('catalogue.card_total_stock_value') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold font-mono text-indigo-900">{{ number_format(($stats['total_stock_value'] ?? 0) / 100, 2) }} <span class="text-xs font-semibold">ETB</span></dd>
-                    <p class="mt-1 text-xs text-indigo-700/80">{{ __('catalogue.card_at_risk_value') }}: {{ number_format(($stats['expiring_90_value'] ?? 0) / 100, 2) }} ETB</p>
+                <a href="{{ route('inventory.stock') }}" class="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-xs hover:border-indigo-500 transition group">
+                    <dt class="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider">{{ __('catalogue.card_total_stock_value') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold font-mono tabular-nums text-indigo-900">{{ number_format(($stats['total_stock_value'] ?? 0) / 100, 2) }} <span class="text-xs font-semibold">ETB</span></dd>
+                    <p class="mt-1.5 text-xs text-indigo-700/80">{{ __('catalogue.card_at_risk_value') }}: {{ number_format(($stats['expiring_90_value'] ?? 0) / 100, 2) }} ETB</p>
                 </a>
             @endif
 
             {{-- Pending Receipts --}}
             @if ($user->hasPermission('stock.receipt.confirm'))
-                <a href="{{ route('inventory.receipts.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
-                    <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_pending_receipts') }}</dt>
-                    <dd class="mt-2 text-2xl font-extrabold text-teal-600 group-hover:text-teal-700 transition">{{ number_format($stats['pending_receipts_count'] ?? 0) }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Goods receipts to confirm</p>
+                <a href="{{ route('inventory.receipts.index') }}" class="card p-5 hover:border-teal-500 transition group">
+                    <dt class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_pending_receipts') }}</dt>
+                    <dd class="mt-2 text-xl sm:text-2xl font-bold tabular-nums text-teal-600 group-hover:text-teal-700 transition">{{ number_format($stats['pending_receipts_count'] ?? 0) }}</dd>
+                    <p class="mt-1.5 text-xs text-slate-400">Goods receipts to confirm</p>
                 </a>
             @endif
         </div>
     @endif
 
     {{-- Quick Action Hub --}}
-    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+    <div class="card p-6 space-y-4">
         {{-- Sales by Shift Summary Card (Owner & Manager) --}}
     @if ($user->canAccessBusinessData() && $user->hasPermission('approvals.process'))
         @php
@@ -487,16 +487,16 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                    <span class="text-xs font-medium text-slate-500">Daily ({{ now()->format('M d') }})</span>
-                    <p class="mt-1 text-xl font-bold font-mono text-slate-900">{{ number_format($revDaily, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span></p>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Daily ({{ now()->format('M d') }})</span>
+                    <p class="mt-1.5 text-xl font-bold font-mono tabular-nums text-slate-900">{{ number_format($revDaily, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span></p>
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                    <span class="text-xs font-medium text-slate-500">Weekly (This Week)</span>
-                    <p class="mt-1 text-xl font-bold font-mono text-brand-700">{{ number_format($revWeekly, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span></p>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Weekly (This Week)</span>
+                    <p class="mt-1.5 text-xl font-bold font-mono tabular-nums text-teal-700">{{ number_format($revWeekly, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span></p>
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                    <span class="text-xs font-medium text-slate-500">Monthly ({{ now()->format('M Y') }})</span>
-                    <p class="mt-1 text-xl font-bold font-mono text-emerald-700">{{ number_format($revMonthly, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span></p>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Monthly ({{ now()->format('M Y') }})</span>
+                    <p class="mt-1.5 text-xl font-bold font-mono tabular-nums text-emerald-700">{{ number_format($revMonthly, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span></p>
                 </div>
             </div>
         </div>
@@ -511,38 +511,27 @@
                 ->groupBy('day')
                 ->pluck('total', 'day');
 
-            $days = collect(range(6, 0))->map(fn ($d) => now()->subDays($d)->toDateString());
-            $values = $days->map(fn ($day) => ($salesByDay[$day] ?? 0) / 100);
-            $yMax = max(1000, ceil(($values->max() ?: 1000) / 500) * 500);
-            $yMid = $yMax / 2;
-
-            $xCoords = [55, 149, 243, 337, 431, 525, 620];
-            $points = $values->values()->map(function ($val, $i) use ($xCoords, $yMax) {
-                $y = 140 - (($val / $yMax) * 110);
-                return $xCoords[$i] . ',' . round($y, 1);
-            })->implode(' ');
+            $days = collect(range(6, 0))->map(fn ($d) => now()->subDays($d));
+            $trendLabels = $days->map(fn ($d) => $d->format('M d'))->all();
+            $values = $days->map(fn ($d) => round((($salesByDay[$d->toDateString()] ?? 0) / 100), 2))->all();
         @endphp
-        <div class="card p-5">
-            <div class="flex items-center justify-between mb-3">
+        <div class="card p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                 <div>
-                    <h2 class="text-sm font-semibold text-slate-900">{{ __('dashboard.stat_today_revenue') }} — 7-Day Trend</h2>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">{{ __('dashboard.stat_today_revenue') }} — 7-Day Trend</h2>
                     <p class="text-xs text-slate-500">{{ now()->subDays(6)->format('M d') }} – {{ now()->format('M d, Y') }}</p>
                 </div>
-                <span class="text-xs font-mono font-bold text-brand-700">{{ number_format($values->sum(), 2) }} ETB</span>
+                <span class="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-3 py-1 text-xs font-mono font-bold text-teal-700 tabular-nums">
+                    {{ number_format(array_sum($values), 2) }} ETB
+                </span>
             </div>
-            <svg class="w-full h-52" viewBox="0 0 640 185" preserveAspectRatio="none">
-                <text x="4" y="34" font-size="10" fill="#64748b">{{ number_format($yMax) }}</text>
-                <text x="4" y="89" font-size="10" fill="#64748b">{{ number_format($yMid) }}</text>
-                <text x="4" y="144" font-size="10" fill="#64748b">0</text>
-                <line x1="48" y1="30" x2="630" y2="30" stroke="#f1f5f9" stroke-width="1"/>
-                <line x1="48" y1="85" x2="630" y2="85" stroke="#f1f5f9" stroke-width="1"/>
-                <line x1="48" y1="140" x2="630" y2="140" stroke="#e2e8f0" stroke-width="1"/>
-                <polyline points="{{ $points }}" fill="none" stroke="#465fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <text x="45" y="168" font-size="10" fill="#64748b">{{ now()->subDays(6)->format('M d') }}</text>
-                <text x="230" y="168" font-size="10" fill="#64748b">{{ now()->subDays(4)->format('M d') }}</text>
-                <text x="415" y="168" font-size="10" fill="#64748b">{{ now()->subDays(2)->format('M d') }}</text>
-                <text x="585" y="168" font-size="10" fill="#64748b">{{ now()->format('M d') }}</text>
-            </svg>
+            <x-charts.line
+                :labels="$trendLabels"
+                :series="[['name' => __('dashboard.stat_today_revenue'), 'color' => '#0d9488', 'data' => $values]]"
+                :height="215"
+                value-suffix=" ETB"
+                :show-zero-baseline="true"
+            />
         </div>
     @endif
     @if ($user->canAccessBusinessData() && $recentSales->isNotEmpty())

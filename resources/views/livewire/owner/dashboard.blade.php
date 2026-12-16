@@ -63,68 +63,100 @@
         <div class="card p-5 flex flex-col justify-between overflow-hidden">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.owner.kpi_revenue') ?? 'Revenue' }}</p>
-                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ __('dashboard.owner.kpi_revenue') ?? 'Revenue' }}</p>
+                    <p class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-mono tabular-nums">
                         {{ number_format(($data['revenue_total'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
                     </p>
                 </div>
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
             </div>
-            <svg class="mt-4 h-9 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
-                <path d="M0 34 Q 40 28, 80 24 T 160 14 T 200 6" fill="none" stroke="#465fff" stroke-width="2" stroke-linecap="round"/>
+            <svg class="mt-3 h-10 w-full overflow-visible" viewBox="0 0 200 42" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="sp-rev" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#0d9488" stop-opacity="0.28"/>
+                        <stop offset="100%" stop-color="#0d9488" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <path d="M0 34 C 35 30, 55 24, 90 22 C 125 20, 155 12, 200 6 L 200 42 L 0 42 Z" fill="url(#sp-rev)"/>
+                <path d="M0 34 C 35 30, 55 24, 90 22 C 125 20, 155 12, 200 6" fill="none" stroke="#0d9488" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="200" cy="6" r="3" fill="#0d9488"/>
             </svg>
         </div>
 
         <div class="card p-5 flex flex-col justify-between overflow-hidden">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.owner.kpi_gross_profit') ?? 'Gross Profit' }}</p>
-                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-emerald-700 font-mono">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ __('dashboard.owner.kpi_gross_profit') ?? 'Gross Profit' }}</p>
+                    <p class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-emerald-700 font-mono tabular-nums">
                         {{ number_format(($data['gross_profit'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
                     </p>
                 </div>
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
                 </div>
             </div>
-            <svg class="mt-4 h-9 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
-                <path d="M0 36 Q 35 20, 75 26 T 145 14 T 200 8" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+            <svg class="mt-3 h-10 w-full overflow-visible" viewBox="0 0 200 42" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="sp-gp" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#10b981" stop-opacity="0.26"/>
+                        <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <path d="M0 36 C 35 22, 60 28, 95 22 C 130 16, 160 12, 200 8 L 200 42 L 0 42 Z" fill="url(#sp-gp)"/>
+                <path d="M0 36 C 35 22, 60 28, 95 22 C 130 16, 160 12, 200 8" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="200" cy="8" r="3" fill="#10b981"/>
             </svg>
         </div>
 
         <div class="card p-5 flex flex-col justify-between overflow-hidden">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.owner.kpi_stock_value') ?? 'Stock Value' }}</p>
-                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 font-mono">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ __('dashboard.owner.kpi_stock_value') ?? 'Stock Value' }}</p>
+                    <p class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-mono tabular-nums">
                         {{ number_format(($data['stock_value'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
                     </p>
                 </div>
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                 </div>
             </div>
-            <svg class="mt-4 h-9 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
-                <path d="M0 30 Q 45 24, 90 22 T 150 16 T 200 10" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-linecap="round"/>
+            <svg class="mt-3 h-10 w-full overflow-visible" viewBox="0 0 200 42" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="sp-sv" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.24"/>
+                        <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <path d="M0 30 C 40 24, 70 25, 110 19 C 145 14, 175 12, 200 10 L 200 42 L 0 42 Z" fill="url(#sp-sv)"/>
+                <path d="M0 30 C 40 24, 70 25, 110 19 C 145 14, 175 12, 200 10" fill="none" stroke="#0ea5e9" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="200" cy="10" r="3" fill="#0ea5e9"/>
             </svg>
         </div>
 
         <div class="card p-5 flex flex-col justify-between overflow-hidden">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <p class="text-xs font-medium text-slate-500">{{ __('dashboard.owner.kpi_expenses') ?? 'Expenses' }}</p>
-                    <p class="mt-1.5 text-2xl font-bold tracking-tight text-amber-700 font-mono">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{{ __('dashboard.owner.kpi_expenses') ?? 'Expenses' }}</p>
+                    <p class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-amber-700 font-mono tabular-nums">
                         {{ number_format(($data['expenses_total'] ?? 0) / 100, 2) }} <span class="text-xs font-normal text-slate-400">ETB</span>
                     </p>
                 </div>
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
             </div>
-            <svg class="mt-4 h-9 w-full" viewBox="0 0 200 40" preserveAspectRatio="none">
-                <path d="M0 32 Q 50 28, 100 22 T 200 12" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+            <svg class="mt-3 h-10 w-full overflow-visible" viewBox="0 0 200 42" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="sp-ex" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.24"/>
+                        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <path d="M0 32 C 45 28, 80 23, 120 19 C 155 15, 178 13, 200 12 L 200 42 L 0 42 Z" fill="url(#sp-ex)"/>
+                <path d="M0 32 C 45 28, 80 23, 120 19 C 155 15, 178 13, 200 12" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="200" cy="12" r="3" fill="#f59e0b"/>
             </svg>
         </div>
     </div>
@@ -362,17 +394,19 @@
                                 {{ __('dashboard.owner.charts.total') }}: {{ number_format(($chart['total'] ?? 0) / 100, 2) }} ETB
                             </p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-1.5">
                             {{-- Table Toggle --}}
                             <button
                                 type="button"
                                 wire:click="toggleTable('{{ $chartKey }}')"
                                 title="{{ !empty($showTable[$chartKey]) ? 'Switch to visual chart' : 'Switch to data table' }}"
-                                class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-xs font-semibold">
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-xs font-semibold">
                                 @if (!empty($showTable[$chartKey]))
-                                    📊 {{ __('dashboard.owner.charts.chart_view') }}
+                                    <svg class="h-3.5 w-3.5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                                    {{ __('dashboard.owner.charts.chart_view') }}
                                 @else
-                                    📋 {{ __('dashboard.owner.charts.table_view') }}
+                                    <svg class="h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M9 4v16"/></svg>
+                                    {{ __('dashboard.owner.charts.table_view') }}
                                 @endif
                             </button>
 
@@ -381,12 +415,13 @@
                                 type="button"
                                 wire:click="exportChartCsv('{{ $chartKey }}')"
                                 title="Download as CSV"
-                                class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-xs font-semibold">
-                                ⬇ CSV
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-xs font-semibold">
+                                <svg class="h-3.5 w-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                CSV
                             </button>
 
                             {{-- Drill-down link --}}
-                            <a href="{{ $chart['drill_url'] }}" class="p-1.5 text-teal-600 hover:text-teal-700 font-bold" title="Open in Report Centre">
+                            <a href="{{ $chart['drill_url'] }}" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-950/40 font-bold transition" title="Open in Report Centre">
                                 &rarr;
                             </a>
                         </div>
@@ -423,27 +458,19 @@
                                 </table>
                             </div>
                         @else
-                            {{-- Visual CSS Bar Chart View --}}
+                            {{-- Visual Horizontal Bar Chart View --}}
                             @if (count($chart['data']) > 0)
-                                <div class="space-y-2.5">
-                                    @foreach ($chart['data'] as $bar)
-                                        <div class="space-y-1">
-                                            <div class="flex items-center justify-between text-xs">
-                                                <span class="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[200px]" title="{{ $bar['label'] }}">
-                                                    {{ $bar['label'] }}
-                                                </span>
-                                                <span class="font-mono font-semibold text-slate-900 dark:text-white">
-                                                    {{ $bar['formatted'] }}
-                                                    <span class="text-slate-400 text-[11px] font-normal font-sans">({{ $bar['count'] }})</span>
-                                                </span>
-                                            </div>
-                                            <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden shadow-inner">
-                                                <div class="h-2.5 rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-500"
-                                                     style="width: {{ max(2, min(100, $bar['percentage'])) }}%"></div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
+                                @php
+                                    $chartMaxPct = max(1.0, (float) collect($chart['data'])->max('percentage'));
+                                    $ownerHBarItems = collect($chart['data'])->map(fn ($b) => [
+                                        'label' => $b['label'],
+                                        'value' => max(0.0, (float) $b['percentage']),
+                                        'display' => $b['formatted'],
+                                        'sub' => $b['count'].' txns',
+                                        'color' => '#0d9488',
+                                    ])->values()->all();
+                                @endphp
+                                <x-charts.horizontal-bar :items="$ownerHBarItems" default-color="#0d9488" />
                             @else
                                 <div class="py-12 text-center text-slate-400 italic text-xs">
                                     {{ __('dashboard.owner.charts.no_data') }}

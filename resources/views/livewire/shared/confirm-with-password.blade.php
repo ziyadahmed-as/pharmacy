@@ -1,7 +1,7 @@
 <div>
     @if ($open)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-labelledby="reauth-title">
-            <form wire:submit="confirm" class="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="reauth-title">
+            <form wire:submit="confirm" class="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
                 <h2 id="reauth-title" class="text-lg font-semibold text-slate-900">{{ __('auth.reauth_title') }}</h2>
                 <p class="mt-1 text-sm text-slate-600">{{ __('auth.reauth_help') }}</p>
                 <label for="reauth-password" class="mt-4 block text-sm font-medium text-slate-700">{{ __('auth.password') }}</label>
