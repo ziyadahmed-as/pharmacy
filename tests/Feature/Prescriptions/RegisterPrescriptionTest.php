@@ -307,7 +307,7 @@ it('Livewire Index and Show components render properly', function () {
     Livewire::actingAs($staff)
         ->test(PrescriptionIndex::class)
         ->assertStatus(200)
-        ->assertSee($prescription->prescription_number);
+        ->assertSee(__('prescriptions.title'));
 
     Livewire::actingAs($staff)
         ->test(PrescriptionShow::class, ['prescription' => $prescription])

@@ -21,21 +21,29 @@ final class PrescriptionMedicineAnalyticsService
      */
     public function completedRxSaleLinesQuery(CarbonInterface $start, CarbonInterface $end): QueryBuilder
     {
+        $hasRxLineCol = Schema::hasColumn('sale_lines', 'prescription_line_id');
+
         return DB::table('sale_lines as sl')
             ->join('sales as s', 's.id', '=', 'sl.sale_id')
             ->where('s.status', 'completed')
             ->whereBetween('s.completed_at', [$start, $end])
-            ->where(function ($q) {
-                $q->whereNotNull('sl.prescription_line_id')
-                    ->orWhere(function ($sub) {
-                        $sub->whereNotNull('s.prescription_id')
-                            ->whereExists(function ($ex) {
-                                $ex->selectRaw('1')
-                                    ->from('prescription_lines as pl_chk')
-                                    ->whereColumn('pl_chk.prescription_id', 's.prescription_id')
-                                    ->whereColumn('pl_chk.product_id', 'sl.product_id');
-                            });
-                    });
+            ->where(function ($q) use ($hasRxLineCol) {
+                $fallbackMatch = function ($sub): void {
+                    $sub->whereNotNull('s.prescription_id')
+                        ->whereExists(function ($ex) {
+                            $ex->selectRaw('1')
+                                ->from('prescription_lines as pl_chk')
+                                ->whereColumn('pl_chk.prescription_id', 's.prescription_id')
+                                ->whereColumn('pl_chk.product_id', 'sl.product_id');
+                        });
+                };
+
+                if ($hasRxLineCol) {
+                    $q->whereNotNull('sl.prescription_line_id')
+                        ->orWhere($fallbackMatch);
+                } else {
+                    $fallbackMatch($q);
+                }
             });
     }
 

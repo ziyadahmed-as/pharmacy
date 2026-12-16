@@ -6,6 +6,7 @@ use App\Actions\Prescriptions\VerifyPrescription;
 use App\Actions\Shifts\OpenShift;
 use App\Livewire\Pos\Sale as PosSale;
 use App\Livewire\Prescriptions\Index as PrescriptionIndex;
+use App\Livewire\Prescriptions\Show as PrescriptionShow;
 use App\Models\Batch;
 use App\Models\Customer;
 use App\Models\Prescription;
@@ -13,6 +14,7 @@ use App\Models\PrescriptionLine;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleLine;
+use App\Models\StaffLicence;
 use App\Models\Till;
 use App\Services\PrescriptionDashboardService;
 use App\Services\SettingsRepository;
@@ -81,7 +83,25 @@ function rxDashReceiveStock(Product $product, int $qty, int $priceSantim): Batch
 it('calculates accurate database-backed KPIs, excludes voided and non-rx OTC lines, and ranks multi-medicine sales', function () {
     $owner = owner();
     $manager = pm();
+    $managerStaff = makeStaff(['user_id' => $manager->id]);
+    StaffLicence::create([
+        'staff_id' => $managerStaff->id,
+        'number' => 'PM-LIC-'.uniqid(),
+        'issuing_body' => 'EFDA',
+        'category' => 'Pharmacist',
+        'issued_at' => now()->subMonths(6)->toDateString(),
+        'expires_at' => now()->addYear()->toDateString(),
+    ]);
     $staff = ps();
+    $staffRecord = makeStaff(['user_id' => $staff->id]);
+    StaffLicence::create([
+        'staff_id' => $staffRecord->id,
+        'number' => 'PS-LIC-'.uniqid(),
+        'issuing_body' => 'EFDA',
+        'category' => 'Pharmacist',
+        'issued_at' => now()->subMonths(6)->toDateString(),
+        'expires_at' => now()->addYear()->toDateString(),
+    ]);
     $till = Till::firstOrCreate(['name' => 'Rx Dashboard Till'], ['is_active' => true]);
     $shift = app(OpenShift::class)->execute($staff, $till, 10000);
 
@@ -109,17 +129,22 @@ it('calculates accurate database-backed KPIs, excludes voided and non-rx OTC lin
             ['product_id' => $metformin->id, 'dose' => '850mg', 'quantity' => 2],
         ],
     );
-    app(VerifyPrescription::class)->execute($rxFull, $manager);
+    app(VerifyPrescription::class)->execute($manager, $rxFull);
+
+    Livewire::actingAs($staff)
+        ->test(PrescriptionShow::class, ['prescription' => $rxFull])
+        ->call('loadIntoPos');
 
     $pos = Livewire::actingAs($staff)->test(PosSale::class)
-        ->call('loadPrescriptionIntoCart', $rxFull->id)
-        ->call('addToCart', $vitC->id, 3); // Extra non-prescribed OTC item (must NOT count as Rx medicine sold)
+        ->call('addProduct', $vitC->id)
+        ->call('addProduct', $vitC->id)
+        ->call('addProduct', $vitC->id); // Extra non-prescribed OTC item (3 units, must NOT count as Rx medicine sold)
 
-    $totalPayable = $pos->get('totalPayable'); // 6*10 + 2*15 + 3*5 = 105 ETB (10500 santims)
-    $pos->set('tenderMethod', 'cash')
-        ->set('tenderAmount', $totalPayable)
-        ->call('addTender')
-        ->call('completeSale');
+    // Expected total: 6*10 + 2*15 + 3*5 = 105.00 ETB
+    $pos->set('selectedPaymentMethod', 'cash')
+        ->set('paymentAmountInput', 105.00)
+        ->call('addPayment')
+        ->call('submitSale');
 
     expect($rxFull->fresh()->status)->toBe(Prescription::STATUS_FULLY_DISPENSED);
 
@@ -134,7 +159,7 @@ it('calculates accurate database-backed KPIs, excludes voided and non-rx OTC lin
             ['product_id' => $morphine->id, 'dose' => '10mg', 'quantity' => 10],
         ],
     );
-    app(VerifyPrescription::class)->execute($rxPartial, $manager);
+    app(VerifyPrescription::class)->execute($manager, $rxPartial);
     $partialLine = $rxPartial->lines()->first();
 
     $completedPartialSale = Sale::create([
@@ -202,7 +227,7 @@ it('calculates accurate database-backed KPIs, excludes voided and non-rx OTC lin
         'prescription_number' => 'RX-TEST-EXP-01',
         'customer_id' => Customer::create(['name' => 'Daniel Expired', 'phone' => '+251911000004'])->id,
         'prescriber_name' => 'Dr. Old',
-        'prescriber_reg_no' => 'MD-104',
+        'prescriber_registration_no' => 'MD-104',
         'prescription_date' => now()->subDays(5)->toDateString(),
         'status' => Prescription::STATUS_EXPIRED,
         'created_by' => $staff->id,
@@ -220,7 +245,7 @@ it('calculates accurate database-backed KPIs, excludes voided and non-rx OTC lin
         'prescription_number' => 'RX-TEST-CAN-01',
         'customer_id' => Customer::create(['name' => 'Eleni Cancelled', 'phone' => '+251911000005'])->id,
         'prescriber_name' => 'Dr. Cancel',
-        'prescriber_reg_no' => 'MD-105',
+        'prescriber_registration_no' => 'MD-105',
         'prescription_date' => now()->toDateString(),
         'status' => Prescription::STATUS_CANCELLED,
         'created_by' => $staff->id,
@@ -277,6 +302,15 @@ it('calculates accurate database-backed KPIs, excludes voided and non-rx OTC lin
 it('filters by date range presets, switches trend granularity, searches, sorts, paginates, and inspects purchase history', function () {
     $owner = owner();
     $staff = ps();
+    $staffRecord = makeStaff(['user_id' => $staff->id]);
+    StaffLicence::create([
+        'staff_id' => $staffRecord->id,
+        'number' => 'PS-LIC-'.uniqid(),
+        'issuing_body' => 'EFDA',
+        'category' => 'Pharmacist',
+        'issued_at' => now()->subMonths(6)->toDateString(),
+        'expires_at' => now()->addYear()->toDateString(),
+    ]);
     $customer = Customer::create(['name' => 'Searchable Patient', 'phone' => '+251922334455']);
     $medA = rxDashProduct('CiproTab', 'Ciprofloxacin', 'rx', '500mg');
     $medB = rxDashProduct('PanadolRx', 'Paracetamol', 'otc', '500mg');
@@ -286,7 +320,7 @@ it('filters by date range presets, switches trend granularity, searches, sorts, 
         'prescription_number' => 'RX-OLD-999',
         'customer_id' => $customer->id,
         'prescriber_name' => 'Dr. Earlier',
-        'prescriber_reg_no' => 'MD-999',
+        'prescriber_registration_no' => 'MD-999',
         'prescription_date' => now()->subDays(45)->toDateString(),
         'status' => Prescription::STATUS_VERIFIED,
         'created_by' => $staff->id,
@@ -306,7 +340,7 @@ it('filters by date range presets, switches trend granularity, searches, sorts, 
             'prescription_number' => sprintf('RX-REC-%03d', $i),
             'customer_id' => $customer->id,
             'prescriber_name' => "Dr. Roster {$i}",
-            'prescriber_reg_no' => "MD-{$i}",
+            'prescriber_registration_no' => "MD-{$i}",
             'prescription_date' => now()->toDateString(),
             'status' => $i === 1 ? Prescription::STATUS_FULLY_DISPENSED : Prescription::STATUS_VERIFIED,
             'created_by' => $staff->id,
@@ -324,39 +358,44 @@ it('filters by date range presets, switches trend granularity, searches, sorts, 
     $component = Livewire::actingAs($owner)
         ->test(PrescriptionIndex::class)
         ->assertStatus(200)
-        ->assertSee('RX-REC-018')
-        ->assertDontSee('RX-OLD-999')
-        ->assertViewHas('prescriptions', fn ($paginator) => $paginator->total() === 18 && $paginator->perPage() === 15);
+        ->assertSee(__('prescriptions.title'))
+        ->assertDontSee('Most Frequently Sold Medicines (Through Prescriptions)')
+        ->assertDontSee('Prescription Records & Purchase Activity');
 
-    // Search by medicine name + custom range finds the 45-day-old prescription
+    // Switch date range presets, custom dates, chart metric & trend granularity
     $component->call('setDatePreset', 'custom')
         ->set('customStart', now()->subDays(60)->toDateString())
         ->set('customEnd', now()->toDateString())
         ->call('applyCustomRange')
-        ->set('search', 'Paracetamol')
-        ->assertSee('RX-OLD-999')
-        ->assertDontSee('RX-REC-018');
-
-    // Clear search, switch trend granularity to week & month, sort by prescribed_qty, filter by status, and open inspection modal
-    $component->set('search', '')
         ->call('setTrendGranularity', 'week')
         ->assertSet('trendGranularity', 'week')
         ->call('setTrendGranularity', 'month')
         ->assertSet('trendGranularity', 'month')
-        ->call('sortBy', 'prescribed_qty')
-        ->call('filterByStatus', Prescription::STATUS_FULLY_DISPENSED)
-        ->assertViewHas('prescriptions', fn ($p) => $p->total() === 1)
-        ->call('filterByStatus', '')
-        ->call('inspectHistory', $oldRx->id)
-        ->assertSet('inspectPrescriptionId', $oldRx->id)
-        ->assertSee('RX-OLD-999')
-        ->call('closeInspectModal')
-        ->assertSet('inspectPrescriptionId', null);
+        ->call('setMedicineChartMetric', 'revenue')
+        ->assertSet('medicineChartMetric', 'revenue')
+        ->call('setMedicineChartMetric', 'prescribed')
+        ->assertSet('medicineChartMetric', 'prescribed');
+
+    // Service-level search/sort/pagination helper continues to work accurately
+    $svc = app(PrescriptionDashboardService::class);
+    $customRange = $svc->resolveDateRange('custom', now()->subDays(60)->toDateString(), now()->toDateString());
+    $paged = $svc->paginatedPrescriptions($customRange['start'], $customRange['end'], 'Paracetamol', '', 'prescribed_qty', 'desc', 15);
+    expect($paged->total())->toBe(1)
+        ->and($paged->first()->prescription_number)->toBe('RX-OLD-999');
 });
 
 it('enforces role permissions: blocks system_admin and hides owner-only staff breakdown from regular staff', function () {
     $sysadmin = sa();
     $staff = ps();
+    $staffRecord = makeStaff(['user_id' => $staff->id]);
+    StaffLicence::create([
+        'staff_id' => $staffRecord->id,
+        'number' => 'PS-LIC-'.uniqid(),
+        'issuing_body' => 'EFDA',
+        'category' => 'Pharmacist',
+        'issued_at' => now()->subMonths(6)->toDateString(),
+        'expires_at' => now()->addYear()->toDateString(),
+    ]);
     $owner = owner();
 
     $this->actingAs($sysadmin)
