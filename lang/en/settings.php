@@ -32,7 +32,7 @@ return [
         'general' => 'Language & Receipts',
         'backup' => 'Backup & Data Retention',
         'pharmacy' => 'Controlled Drugs & Compliance',
-        'shifts' => 'Till & Cash Shifts',
+        'shifts' => 'Cash Shifts & Counters',
         'reports' => 'Reporting & Analytics',
     ],
     'error' => [

@@ -30,7 +30,7 @@ class CashShiftSummaryReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.cash_shift_summary_desc', [], 'en') ?: 'Cash till shifts, drawer floats, payment totals, cash expected vs counted and variances.';
+        return __('reports.cash_shift_summary_desc', [], 'en') ?: 'Cash shifts, drawer floats, payment totals, cash expected vs counted and variances.';
     }
 
     public function canView(User $user): bool
@@ -57,7 +57,7 @@ class CashShiftSummaryReport extends BaseReportDefinition
     {
         return [
             __('reports.col_shift_id', [], 'en') ?: 'Shift #',
-            __('reports.col_till', [], 'en') ?: 'Till',
+            __('reports.col_till', [], 'en') ?: 'Shift Name',
             __('reports.col_cashier', [], 'en') ?: 'Cashier',
             __('reports.col_opened_at', [], 'en') ?: 'Opened At',
             __('reports.col_closed_at', [], 'en') ?: 'Closed At',

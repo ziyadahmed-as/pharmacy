@@ -53,7 +53,7 @@ return [
     'shift_active_title' => 'Active Cash Shift: :till',
     'shift_active_subtitle' => 'Opened at :time · Float: :float ETB',
     'shift_none_title' => 'No Active Cash Shift',
-    'shift_none_subtitle' => 'Open a shift on a till to begin processing sales, prescriptions, and cash receipts.',
+    'shift_none_subtitle' => 'Open a cash shift to begin processing sales, prescriptions, and cash receipts.',
     'btn_pos' => 'Open Point of Sale',
     'btn_open_shift' => 'Open Shift',
     'btn_close_shift' => 'Close Shift',
@@ -73,7 +73,7 @@ return [
     // --- Extended Quick Actions ---
     'action_pos' => 'Point of Sale (POS)',
     'action_open_shift' => 'Open Shift',
-    'action_tills' => 'Tills',
+    'action_tills' => 'Shifts',
     'action_returns' => 'Sales Returns',
     'action_daily_closing' => 'Daily Day Closing',
     'action_prescriptions' => 'Prescriptions',
@@ -167,8 +167,8 @@ return [
             'custom' => 'Custom Range',
         ],
 
-        'filter_till' => 'All Tills',
-        'all_tills' => 'All Tills',
+        'filter_till' => 'All Shifts',
+        'all_tills' => 'All Shifts',
         'filter_staff' => 'All Staff',
         'all_staff' => 'All Staff',
         'filter_from' => 'From',

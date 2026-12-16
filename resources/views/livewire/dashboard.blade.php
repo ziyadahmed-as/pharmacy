@@ -267,7 +267,7 @@
                 <a href="{{ route('shifts.open') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
                     <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_open_shifts_count') }}</dt>
                     <dd class="mt-2 text-2xl font-extrabold text-slate-900 group-hover:text-teal-600 transition">{{ $stats['open_shifts_count'] ?? 0 }}</dd>
-                    <p class="mt-1 text-xs text-slate-400">Currently active cashier tills</p>
+                    <p class="mt-1 text-xs text-slate-400">Currently active cashier shifts</p>
                 </a>
             @endif
 
@@ -442,7 +442,7 @@
                         <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="min-w-0">
-                                    <div class="text-xs font-bold text-slate-900 truncate">{{ $ss->shift?->till?->name ?? 'Till' }}</div>
+                                    <div class="text-xs font-bold text-slate-900 truncate">{{ $ss->shift?->till?->name ?? 'Shift' }}</div>
                                     <div class="text-[11px] text-slate-500 truncate">{{ $ss->shift?->user?->name ?? 'â€”' }} Â· {{ $ss->tx_count }} {{ __('dashboard.stat_shift_sales_count') }}</div>
                                 </div>
                                 <x-ui.badge :variant="$isClosed ? 'neutral' : 'success'">{{ $isClosed ? __('common.inactive') : __('common.active') }}</x-ui.badge>

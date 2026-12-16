@@ -34,7 +34,7 @@ return [
     'close_shift' => 'Close Shift',
     'shift_variances' => 'Shift Cash Variances',
     'shifts' => 'Cash Shifts',
-    'tills' => 'Tills',
+    'tills' => 'Shifts',
     'shift_management' => 'Shift',
     'prescriptions' => 'Prescriptions',
     'prescribers' => 'Prescribers Register',

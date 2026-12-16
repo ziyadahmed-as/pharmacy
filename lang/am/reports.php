@@ -227,7 +227,7 @@ return [
 
     // Report Names & Descriptions
     'cash_shift_summary_name' => 'የጥሬ ገንዘብ እና ሺፍት ማጠቃለያ',
-    'cash_shift_summary_desc' => 'የካዝና ሺፍቶች፣ መነሻ ገንዘብ፣ የክፍያ ድምር፣ የሚጠበቅ እና የተቆጠረ ጥሬ ገንዘብ ልዩነት።',
+    'cash_shift_summary_desc' => 'የፈረቃዎች፣ መነሻ ገንዘብ፣ የክፍያ ድምር፣ የሚጠበቅ እና የተቆጠረ ጥሬ ገንዘብ ልዩነት።',
     'daily_closing_history_name' => 'ዕለታዊ የሂሳብ መዝጊያ ታሪክ',
     'daily_closing_history_desc' => 'የዕለቱ መጨረሻ የካዝና መዝጊያዎች፣ የገንዘብ ማስታረቂያ እና የማኔጀር ማስታወሻዎች።',
     'expenses_by_category_name' => 'ወጪዎች በምድብ',
@@ -255,7 +255,7 @@ return [
 
     // Additional Columns
     'col_shift_id' => 'የሺፍት #',
-    'col_till' => 'ካዝና',
+    'col_till' => 'የፈረቃ ስም',
     'col_opened_at' => 'የተከፈተበት',
     'col_closed_at' => 'የተዘጋበት',
     'col_opening_float' => 'መነሻ ገንዘብ',

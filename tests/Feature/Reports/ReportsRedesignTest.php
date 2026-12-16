@@ -110,7 +110,7 @@ test('report runner displays only report-specific filters for consolidated repor
     Livewire::test(Run::class, ['type' => 'staff_performance_productivity'])
         ->assertOk()
         ->assertSee(__('reports.from_date'))
-        ->assertDontSee('All Tills')
+        ->assertDontSee('All Shifts')
         ->assertDontSee('Expiry Window');
 
     // stock_alerts_expiry: threshold_days comes from inventory_near_expiry constituent
@@ -121,7 +121,7 @@ test('report runner displays only report-specific filters for consolidated repor
     // cash_payments_reconciliation: till_id from cash_shift_summary constituent
     Livewire::test(Run::class, ['type' => 'cash_payments_reconciliation'])
         ->assertOk()
-        ->assertSee('All Tills');
+        ->assertSee('All Shifts');
 });
 
 test('sub-report switching works within consolidated report', function () {

@@ -227,7 +227,7 @@ return [
 
     // Report Names & Descriptions
     'cash_shift_summary_name' => 'Cash & Shift Summary',
-    'cash_shift_summary_desc' => 'Cash till shifts, drawer floats, payment totals, cash expected vs counted and variances.',
+    'cash_shift_summary_desc' => 'Cash shifts, drawer floats, payment totals, cash expected vs counted and variances.',
     'daily_closing_history_name' => 'Daily Closing History',
     'daily_closing_history_desc' => 'History of end-of-day register locks, closing cash reconciliations and manager notes.',
     'expenses_by_category_name' => 'Expenses by Category',
@@ -255,7 +255,7 @@ return [
 
     // Additional Columns
     'col_shift_id' => 'Shift #',
-    'col_till' => 'Till',
+    'col_till' => 'Shift Name',
     'col_opened_at' => 'Opened At',
     'col_closed_at' => 'Closed At',
     'col_opening_float' => 'Opening Float',

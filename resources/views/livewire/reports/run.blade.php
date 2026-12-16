@@ -322,13 +322,13 @@
             @if (! empty($availableFilters['till_id']))
                 <div>
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-                        Till
+                        Shift
                     </label>
                     <select
                         wire:model.live="tillId"
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     >
-                        <option value="">All Tills</option>
+                        <option value="">All Shifts</option>
                         @foreach ($tills as $t)
                             <option value="{{ $t->id }}">{{ $t->name }}</option>
                         @endforeach

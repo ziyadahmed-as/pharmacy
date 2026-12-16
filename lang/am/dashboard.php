@@ -53,7 +53,7 @@ return [
     'shift_active_title' => 'ንቁ የገንዘብ ፈረቃ፦ :till',
     'shift_active_subtitle' => 'የተከፈተበት ሰዓት :time · መነሻ ገንዘብ፦ :float ብር',
     'shift_none_title' => 'ምንም ንቁ ፈረቃ አልተከፈተም',
-    'shift_none_subtitle' => 'ሽያጭ፣ ቀመሮችን እና የገንዘብ ክፍያዎችን ለመፈጸም በካሳ ላይ ፈረቃ ይክፈቱ።',
+    'shift_none_subtitle' => 'ሽያጭ፣ ቀመሮችን እና የገንዘብ ክፍያዎችን ለመፈጸም ፈረቃ ይክፈቱ።',
     'btn_pos' => 'የሽያጭ ቦታ ክፈት (POS)',
     'btn_open_shift' => 'ፈረቃ ክፈት',
     'btn_close_shift' => 'ፈረቃ ዝጋ',
@@ -73,7 +73,7 @@ return [
     // --- Extended Quick Actions ---
     'action_pos' => 'የሽያጭ ቦታ (POS)',
     'action_open_shift' => 'ፈረቃ ክፈት',
-    'action_tills' => 'ካሳዎች',
+    'action_tills' => 'ፈረቃዎች',
     'action_returns' => 'የተመለሱ ሽያጮች',
     'action_daily_closing' => 'የዕለቱ የቀን መዝጊያ',
     'action_prescriptions' => 'ቀመሮች (ማዘዣዎች)',
@@ -167,8 +167,8 @@ return [
             'custom' => 'ብጁ ክልል',
         ],
 
-        'filter_till' => 'ሁሉም ካዝናዎች',
-        'all_tills' => 'ሁሉም ካዝናዎች',
+        'filter_till' => 'ሁሉም ፈረቃዎች',
+        'all_tills' => 'ሁሉም ፈረቃዎች',
         'filter_staff' => 'ሁሉም ሰራተኞች',
         'all_staff' => 'ሁሉም ሰራተኞች',
         'filter_from' => 'ከ',
