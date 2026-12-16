@@ -91,4 +91,23 @@ return [
     'shortage' => 'ጉድለት (-:amount ETB)',
     'no_active_shift_to_close' => 'ለመዝጋት ንቁ ክፍት ፈረቃ የለዎትም።',
     'return_to_pos' => 'ወደ ሽያጭ ተመለስ',
+
+    // --- Shift Closing Outstanding Cash Variances ---
+    'variances_title' => 'የፈረቃ ገንዘብ ልዩነቶች እና የሠራተኛ ሂሳቦች',
+    'variances_subtitle' => 'ያልተወራረዱ የፈረቃ ገንዘብ ጉድለቶችን እና ትርፎችን በተጠያቂው ሠራተኛ ስም ይከታተሉ።',
+    'variance_recorded_unsettled_notice' => 'በልዩነት ፈረቃ መዝጋት በ :name መለያ ላይ ያልተወራረደ ቀሪ ሂሳብ በራስ-ሰር ይመዘግባል።',
+    'variance_outstanding_banner' => 'ያልተወራረደ ቀሪ ሂሳብ፦ :amount ETB (:type) በ :name ስም ተመዝግቦ ይቆያል።',
+    'variance_settled_banner' => 'ተወራርዷል፦ :amount ETB (:type) ሙሉ በሙሉ ተስተካክሏል።',
+    'variance_unauthorized_manage' => 'የፈረቃ ልዩነቶችን ማወራረድ የሚችሉት ባለቤቱ ወይም የፋርማሲ ሥራ አስኪያጅ ብቻ ናቸው።',
+    'variance_self_settlement_forbidden' => 'የፋርማሲ ሥራ አስኪያጅ የራሱን የፈረቃ ልዩነት ማወራረድ አይችልም። የባለቤት ፈቃድ ያስፈልጋል።',
+    'variance_invalid_method' => 'ለዚህ ልዩነት ትክክለኛ ያልሆነ የማወራረጃ ዘዴ።',
+    'variance_settlement_notes_required' => 'እባክዎ የማወራረጃ ማብራሪያ ያስገቡ (ቢያንስ 3 ፊደላት)።',
+    'variance_already_settled' => 'ይህ የፈረቃ ልዩነት ቀድሞውኑ ሙሉ በሙሉ ተወራርዷል።',
+    'variance_exceeds_remaining' => 'የሚከፈለው መጠን ከቀሪው ሂሳብ (:remaining ETB) መብለጥ አይችልም።',
+    'variance_settled_success' => 'የፈረቃ ልዩነት ክፍያ ተመዝግቦ የሠራተኛው ሂሳብ ተዘምኗል።',
+    'variance_method_cash_repayment' => 'በጥሬ ገንዘብ መመለስ',
+    'variance_method_payroll_deduction' => 'ከደመወዝ መቀነስ',
+    'variance_method_surplus_deposit' => 'ትርፍ ገንዘብ ገቢ ማድረግ',
+    'variance_method_receipt_correction' => 'የደረሰኝ ማስተካከያ',
+    'variance_method_management_adjustment' => 'የአስተዳደር ማስተካከያ',
 ];

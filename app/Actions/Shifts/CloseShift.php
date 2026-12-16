@@ -4,11 +4,14 @@ namespace App\Actions\Shifts;
 
 use App\Enums\Role;
 use App\Models\Shift;
+use App\Models\Staff;
+use App\Models\StaffShiftVariance;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\ShiftExpectedCalculator;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -80,7 +83,7 @@ class CloseShift
             throw new InvalidArgumentException(__('shifts.variance_reason_required'));
         }
 
-        return DB::transaction(function () use ($user, $shift, $expectedPerMethod, $normalizedCounted, $variance, $varianceReason) {
+        return DB::transaction(function () use ($user, $shift, $expectedPerMethod, $normalizedCounted, $expectedTotal, $countedTotal, $variance, $varianceReason) {
             /** @var Shift $lockedShift */
             $lockedShift = Shift::where('id', $shift->id)->lockForUpdate()->firstOrFail();
 
@@ -112,6 +115,76 @@ class CloseShift
                 user: $user,
                 description: "Shift #{$lockedShift->id} closed by {$user->username} with variance {$variance} santim"
             );
+
+            // Automatically record non-zero variance as an unsettled outstanding balance
+            // against the responsible staff member's account (never auto-cleared on close).
+            if ($variance !== 0 && Schema::hasTable('staff_shift_variances')) {
+                $existingVariance = StaffShiftVariance::where('shift_id', $lockedShift->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $existingVariance) {
+                    $expectedCash = (int) ($expectedPerMethod['cash'] ?? 0);
+                    $countedCash = (int) ($normalizedCounted['cash'] ?? 0);
+                    $cashVariance = $countedCash - $expectedCash;
+                    $staffId = Schema::hasTable('staff')
+                        ? Staff::where('user_id', $lockedShift->user_id)->value('id')
+                        : null;
+                    $absAmount = abs($variance);
+                    $type = $variance < 0
+                        ? StaffShiftVariance::TYPE_SHORTAGE
+                        : StaffShiftVariance::TYPE_SURPLUS;
+
+                    $payload = [
+                        'shift_id' => $lockedShift->id,
+                        'user_id' => $lockedShift->user_id,
+                        'staff_id' => $staffId,
+                        'recorded_by' => $user->id,
+                        'variance_type' => $type,
+                        'expected_total' => $expectedTotal,
+                        'counted_total' => $countedTotal,
+                        'signed_variance' => $variance,
+                        'cash_variance' => $cashVariance,
+                        'original_amount' => $absAmount,
+                        'settled_amount' => 0,
+                        'remaining_amount' => $absAmount,
+                        'status' => StaffShiftVariance::STATUS_OPEN,
+                        'reason' => trim((string) $varianceReason),
+                        'closed_at' => $lockedShift->closed_at,
+                    ];
+
+                    if (Schema::hasColumn('staff_shift_variances', 'expected_cash')) {
+                        $payload['expected_cash'] = $expectedCash;
+                        $payload['counted_cash'] = $countedCash;
+                    }
+
+                    $varianceRecord = StaffShiftVariance::create($payload);
+
+                    AuditLogger::record(
+                        action: 'shift.variance.recorded',
+                        subject: $varianceRecord,
+                        old: [],
+                        new: [
+                            'shift_id' => $lockedShift->id,
+                            'responsible_user_id' => $lockedShift->user_id,
+                            'variance_type' => $type,
+                            'signed_variance' => $variance,
+                            'original_amount' => $absAmount,
+                            'remaining_amount' => $absAmount,
+                            'status' => StaffShiftVariance::STATUS_OPEN,
+                            'reason' => $varianceRecord->reason,
+                        ],
+                        user: $user,
+                        description: sprintf(
+                            'Recorded unsettled %s variance of %s ETB against user #%d for Shift #%d',
+                            $type,
+                            number_format($absAmount / 100, 2),
+                            $lockedShift->user_id,
+                            $lockedShift->id
+                        )
+                    );
+                }
+            }
 
             return $lockedShift;
         });

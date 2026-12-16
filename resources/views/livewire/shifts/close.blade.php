@@ -157,6 +157,9 @@
                                 @error('varianceReason')
                                     <p class="text-xs font-semibold text-red-600 mt-1">{{ $message }}</p>
                                 @enderror
+                                <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
+                                    {{ __('shifts.variance_recorded_unsettled_notice', ['name' => $shift->user->name]) }}
+                                </p>
                             </div>
                         @endif
 

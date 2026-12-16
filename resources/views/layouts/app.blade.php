@@ -432,6 +432,17 @@
                                         <span class="ml-1.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $availableTillsCount > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
                                             {{ $availableTillsCount }}/{{ $activeTillsCount }}
                                         </span>
+                                    @elseif ($item['route'] === 'shifts.variances' && \Illuminate\Support\Facades\Schema::hasTable('staff_shift_variances'))
+                                        @php
+                                            $openVarBadge = \App\Models\StaffShiftVariance::outstanding()
+                                                ->when(! $authUser->hasAnyRole(['owner', 'pharmacy_manager']), fn ($q) => $q->where('user_id', $authUser->id))
+                                                ->count();
+                                        @endphp
+                                        @if ($openVarBadge > 0)
+                                            <span class="ml-1.5 shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-800">
+                                                {{ $openVarBadge }}
+                                            </span>
+                                        @endif
                                     @endif
                                 </a>
                             @endforeach

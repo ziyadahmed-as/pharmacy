@@ -32,6 +32,7 @@ return [
     'sales_receipts' => 'Sales Receipts',
     'open_shift' => 'Open Shift',
     'close_shift' => 'Close Shift',
+    'shift_variances' => 'Shift Cash Variances',
     'shifts' => 'Cash Shifts',
     'tills' => 'Tills',
     'shift_management' => 'Shift',

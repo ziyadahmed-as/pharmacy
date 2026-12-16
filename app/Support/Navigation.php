@@ -62,6 +62,7 @@ final class Navigation
                 ['label' => 'nav.sales_receipts', 'route' => 'sales.index', 'any' => ['shifts.view', 'shifts.open']],
                 ['label' => 'nav.open_shift', 'route' => 'shifts.open', 'any' => ['shifts.open']],
                 ['label' => 'nav.close_shift', 'route' => 'shifts.close', 'any' => ['shifts.open']],
+                ['label' => 'nav.shift_variances', 'route' => 'shifts.variances', 'any' => ['shifts.view']],
                 ['label' => 'nav.shift_management', 'route' => 'tills.index', 'any' => ['tills.manage']],
             ]],
             // Job Group 2a: Product Management

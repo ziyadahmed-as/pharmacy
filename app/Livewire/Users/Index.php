@@ -462,6 +462,19 @@ class Index extends Component
 
         $users = $usersQuery->paginate(20);
 
+        $openVariancesByUser = ($me->hasAnyRole(['owner', 'pharmacy_manager']) && Schema::hasTable('staff_shift_variances') && $users->isNotEmpty())
+            ? \Illuminate\Support\Facades\DB::table('staff_shift_variances')
+                ->whereIn('user_id', $users->pluck('id')->all())
+                ->whereIn('status', [\App\Models\StaffShiftVariance::STATUS_OPEN, \App\Models\StaffShiftVariance::STATUS_PARTIAL])
+                ->where('remaining_amount', '>', 0)
+                ->groupBy('user_id')
+                ->selectRaw('user_id, SUM(CASE WHEN variance_type = ? THEN -remaining_amount ELSE remaining_amount END) as net_signed, COUNT(*) as cnt', [
+                    \App\Models\StaffShiftVariance::TYPE_SHORTAGE,
+                ])
+                ->get()
+                ->keyBy('user_id')
+            : collect();
+
         // -----------------------------------------------------------------
         // Approval requests that are waiting (to highlight rows)
         // -----------------------------------------------------------------
@@ -478,6 +491,7 @@ class Index extends Component
         return view('livewire.users.index', [
             'users'   => $users,
             'waiting' => $waiting,
+            'openVariancesByUser' => $openVariancesByUser,
 
             'kpi' => compact(
                 'totalUsers',

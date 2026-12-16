@@ -407,6 +407,12 @@
                                         @endif
                                     </div>
                                 @endif
+                                @if (isset($openVariancesByUser) && ($uv = $openVariancesByUser->get($u->id)))
+                                    <a href="{{ route('shifts.variances', ['staff' => $u->id]) }}"
+                                       class="mt-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold font-mono {{ (int) $uv->net_signed < 0 ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' }}">
+                                        Shift Variance: {{ (int) $uv->net_signed > 0 ? '+' : '' }}{{ number_format(((int) $uv->net_signed) / 100, 2) }} ETB ({{ $uv->cnt }})
+                                    </a>
+                                @endif
                             </td>
 
                             {{-- Email (md+) --}}

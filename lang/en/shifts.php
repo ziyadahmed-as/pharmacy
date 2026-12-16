@@ -91,4 +91,23 @@ return [
     'shortage' => 'Shortage (-:amount ETB)',
     'no_active_shift_to_close' => 'You do not have an active open shift to close.',
     'return_to_pos' => 'Return to POS',
+
+    // --- Shift Closing Outstanding Cash Variances ---
+    'variances_title' => 'Shift Cash Variances & Staff Balances',
+    'variances_subtitle' => 'Track unsettled cash shortages and surpluses against responsible staff accounts until authorized settlement.',
+    'variance_recorded_unsettled_notice' => 'Closing with a variance will automatically record an unsettled balance against :name until reviewed and settled by Owner or Pharmacy Manager.',
+    'variance_outstanding_banner' => 'UNSETTLED OUTSTANDING BALANCE: :amount ETB (:type) remains recorded against :name until settled and authorized.',
+    'variance_settled_banner' => 'SETTLED: Original :type variance of :amount ETB has been fully resolved.',
+    'variance_unauthorized_manage' => 'Only the Owner or Pharmacy Manager may settle or adjust staff shift variances.',
+    'variance_self_settlement_forbidden' => 'Pharmacy Managers cannot settle their own shift variance. Please request Owner authorization.',
+    'variance_invalid_method' => 'Invalid settlement method for this variance type.',
+    'variance_settlement_notes_required' => 'Please enter settlement/adjustment notes (at least 3 characters).',
+    'variance_already_settled' => 'This shift variance is already fully settled.',
+    'variance_exceeds_remaining' => 'Settlement amount cannot exceed the remaining outstanding balance of :remaining ETB.',
+    'variance_settled_success' => 'Shift variance settlement recorded and staff balance updated.',
+    'variance_method_cash_repayment' => 'Cash Repayment (Returned to Drawer/Safe)',
+    'variance_method_payroll_deduction' => 'Payroll Deduction',
+    'variance_method_surplus_deposit' => 'Surplus Cash Deposit / Safe Reconciliation',
+    'variance_method_receipt_correction' => 'Receipt / Tender Entry Correction',
+    'variance_method_management_adjustment' => 'Authorized Management Adjustment / Write-off',
 ];

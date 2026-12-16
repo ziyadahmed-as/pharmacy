@@ -33,6 +33,7 @@ return [
     'sales_receipts' => 'የሽያጭ ደረሰኞች',
     'open_shift' => 'ፈረቃ ክፈት',
     'close_shift' => 'ፈረቃ ዝጋ',
+    'shift_variances' => 'የፈረቃ ገንዘብ ልዩነቶች',
     'shifts' => 'የገንዘብ ፈረቃዎች',
     'tills' => 'ካሳዎች',
     'shift_management' => 'ፈረቃ',

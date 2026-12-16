@@ -107,6 +107,53 @@ class User extends Authenticatable
         return $this->belongsTo(User::class, 'suspended_by');
     }
 
+    public function shiftVariances(): HasMany
+    {
+        return $this->hasMany(StaffShiftVariance::class)->orderByDesc('closed_at');
+    }
+
+    public function outstandingShiftVariances(): HasMany
+    {
+        return $this->hasMany(StaffShiftVariance::class)
+            ->whereIn('status', [StaffShiftVariance::STATUS_OPEN, StaffShiftVariance::STATUS_PARTIAL])
+            ->where('remaining_amount', '>', 0)
+            ->orderByDesc('closed_at');
+    }
+
+    /**
+     * Summarize unsettled shift cash variances on this user's account.
+     *
+     * @return array{shortage_santim: int, surplus_santim: int, net_signed_santim: int, open_count: int}
+     */
+    public function outstandingVarianceSummary(): array
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('staff_shift_variances')) {
+            return ['shortage_santim' => 0, 'surplus_santim' => 0, 'net_signed_santim' => 0, 'open_count' => 0];
+        }
+
+        $row = \Illuminate\Support\Facades\DB::table('staff_shift_variances')
+            ->where('user_id', $this->id)
+            ->whereIn('status', [StaffShiftVariance::STATUS_OPEN, StaffShiftVariance::STATUS_PARTIAL])
+            ->where('remaining_amount', '>', 0)
+            ->selectRaw(
+                "COUNT(*) as open_count,
+                 COALESCE(SUM(CASE WHEN variance_type = ? THEN remaining_amount ELSE 0 END), 0) as shortage_santim,
+                 COALESCE(SUM(CASE WHEN variance_type = ? THEN remaining_amount ELSE 0 END), 0) as surplus_santim",
+                [StaffShiftVariance::TYPE_SHORTAGE, StaffShiftVariance::TYPE_SURPLUS]
+            )
+            ->first();
+
+        $shortage = (int) ($row->shortage_santim ?? 0);
+        $surplus = (int) ($row->surplus_santim ?? 0);
+
+        return [
+            'shortage_santim' => $shortage,
+            'surplus_santim' => $surplus,
+            'net_signed_santim' => $surplus - $shortage,
+            'open_count' => (int) ($row->open_count ?? 0),
+        ];
+    }
+
     // ---------------------------------------------------------------------------
     // Status helpers
     // ---------------------------------------------------------------------------

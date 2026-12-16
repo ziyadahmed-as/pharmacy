@@ -183,6 +183,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             // UC-12: Cash Shifts & Tills
             Route::get('/shifts/open', ShiftsUi\Open::class)->middleware('can:shifts.open')->name('shifts.open');
             Route::get('/shifts/close', ShiftsUi\Close::class)->middleware('can:shifts.open')->name('shifts.close');
+            Route::get('/shifts/variances', ShiftsUi\Variances::class)->middleware('can:shifts.view')->name('shifts.variances');
             Route::get('/shifts/{shift}/summary', [ShiftSummaryController::class, 'show'])->middleware('can:shifts.view')->name('shifts.summary');
             Route::get('/tills', TillsUi\Index::class)->middleware('can:tills.manage')->name('tills.index');
 

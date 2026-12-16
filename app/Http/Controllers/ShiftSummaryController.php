@@ -20,7 +20,11 @@ class ShiftSummaryController extends Controller
             abort(403, __('shifts.unauthorized_to_access_other_shift'));
         }
 
-        $shift->load(['till', 'user', 'cashMovements.user', 'sales' => fn ($q) => $q->where('status', 'completed')]);
+        $relations = ['till', 'user', 'cashMovements.user', 'sales' => fn ($q) => $q->where('status', 'completed')];
+        if (\Illuminate\Support\Facades\Schema::hasTable('staff_shift_variances')) {
+            $relations[] = 'varianceRecord.settlements.settledBy';
+        }
+        $shift->load($relations);
 
         return view('shifts.summary', [
             'shift' => $shift,

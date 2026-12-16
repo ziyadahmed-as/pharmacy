@@ -172,6 +172,41 @@
                         <strong>{{ __('shifts.variance_reason') }}:</strong> {{ $shift->variance_reason }}
                     </div>
                 @endif
+                @if (\Illuminate\Support\Facades\Schema::hasTable('staff_shift_variances') && $shift->varianceRecord)
+                    @php $vr = $shift->varianceRecord; @endphp
+                    @if ($vr->isOutstanding())
+                        <div style="margin-top: 10px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #9f1239;">
+                            <strong>{{ __('shifts.variance_outstanding_banner', [
+                                'amount' => $vr->remainingEtb(),
+                                'type' => ucfirst($vr->variance_type),
+                                'name' => $shift->user->name,
+                            ]) }}</strong>
+                            @if ($vr->settled_amount > 0)
+                                <div style="margin-top: 4px; font-size: 11px;">
+                                    Original: {{ $vr->originalEtb() }} ETB · Settled: {{ $vr->settledEtb() }} ETB · Remaining: {{ $vr->remainingEtb() }} ETB
+                                </div>
+                            @endif
+                            <div class="no-print" style="margin-top: 6px;">
+                                <a href="{{ route('shifts.variances') }}" style="color: #be123c; font-weight: 700; text-decoration: underline;">
+                                    View / Manage Staff Variances &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    @else
+                        <div style="margin-top: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #065f46;">
+                            <strong>{{ $vr->statusLabel() }}:</strong>
+                            {{ __('shifts.variance_settled_banner', [
+                                'amount' => $vr->originalEtb(),
+                                'type' => ucfirst($vr->variance_type),
+                            ]) }}
+                            @if ($vr->settlements->isNotEmpty())
+                                <div style="margin-top: 4px; font-size: 11px;">
+                                    Audit Ref: {{ $vr->settlements->pluck('audit_reference')->filter()->implode(', ') ?: ('VAR-SET-'.$vr->settlements->first()->id) }}
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+                @endif
             </div>
 
             {{-- Signatures --}}
