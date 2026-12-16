@@ -126,6 +126,11 @@ class Prescription extends Model
         return $this->hasMany(PrescriptionStatusHistory::class)->orderBy('created_at');
     }
 
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
+
     public function isActive(): bool
     {
         return in_array($this->status, [
