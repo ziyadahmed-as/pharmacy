@@ -157,3 +157,89 @@ it('displays live till status and sidebar shift badges for POS, Open Shift, Clos
         ->assertSee('1/2')
         ->assertSee(__('shifts.manage_tills'));
 });
+
+it('shows Stock Out Alerts for products below 10 sellable units instead of Pending Verification for Owner and Manager', function () {
+    $owner = owner();
+    $manager = pm();
+
+    // 1. Healthy product (>= 10 sellable units) -> must NOT count
+    $healthy = Product::create([
+        'sku' => 'STK-HEALTHY',
+        'brand' => 'HealthyMeds',
+        'generic_name' => 'Paracetamol',
+        'strength' => '500mg',
+        'dosage_form' => 'tablet',
+        'classification' => 'otc',
+        'is_active' => true,
+    ]);
+    \App\Models\Batch::create([
+        'product_id' => $healthy->id,
+        'batch_no' => 'B-HLTH-1',
+        'expiry_date' => now()->addMonths(6)->toDateString(),
+        'unit_cost' => 100,
+        'quantity_on_hand' => 25,
+        'status' => \App\Models\Batch::STATUS_SELLABLE,
+    ]);
+
+    // 2. Low stock product (< 10 sellable units) -> counts
+    $low = Product::create([
+        'sku' => 'STK-LOW',
+        'brand' => 'LowAmox',
+        'generic_name' => 'Amoxicillin',
+        'strength' => '500mg',
+        'dosage_form' => 'capsule',
+        'classification' => 'rx',
+        'is_active' => true,
+    ]);
+    \App\Models\Batch::create([
+        'product_id' => $low->id,
+        'batch_no' => 'B-LOW-1',
+        'expiry_date' => now()->addMonths(6)->toDateString(),
+        'unit_cost' => 100,
+        'quantity_on_hand' => 4,
+        'status' => \App\Models\Batch::STATUS_SELLABLE,
+    ]);
+
+    // 3. Out of stock product (only expired batch -> 0 sellable units) -> counts as out of stock
+    $out = Product::create([
+        'sku' => 'STK-OUT',
+        'brand' => 'ZeroMed',
+        'generic_name' => 'Ciprofloxacin',
+        'strength' => '500mg',
+        'dosage_form' => 'tablet',
+        'classification' => 'rx',
+        'is_active' => true,
+    ]);
+    \App\Models\Batch::create([
+        'product_id' => $out->id,
+        'batch_no' => 'B-OUT-EXP',
+        'expiry_date' => now()->subDay()->toDateString(),
+        'unit_cost' => 100,
+        'quantity_on_hand' => 50,
+        'status' => \App\Models\Batch::STATUS_SELLABLE,
+    ]);
+
+    // 4. Inactive product (0 units) -> ignored
+    Product::create([
+        'sku' => 'STK-INACT',
+        'brand' => 'ArchivedDrug',
+        'generic_name' => 'Ibuprofen',
+        'strength' => '400mg',
+        'dosage_form' => 'tablet',
+        'classification' => 'otc',
+        'is_active' => false,
+    ]);
+
+    foreach ([$owner, $manager] as $leader) {
+        Livewire::actingAs($leader)
+            ->test(Dashboard::class)
+            ->assertStatus(200)
+            ->assertSee('Stock Out Alerts')
+            ->assertDontSee('Pending Verification')
+            ->assertSee('1 out of stock')
+            ->assertSee('ZeroMed (0), LowAmox (4)')
+            ->assertViewHas('stats', fn ($s) => $s['stock_out_alerts_count'] === 2
+                && $s['stock_out_zero_count'] === 1
+                && $s['stock_out_summary'] === 'ZeroMed (0), LowAmox (4)');
+    }
+});

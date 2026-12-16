@@ -65,6 +65,8 @@ return [
     'stat_today_sales_count' => 'የዛሬ ሽያጮች',
     'stat_open_shifts_count' => 'ንቁ ፈረቃዎች',
     'stat_pending_verification' => 'ማረጋገጫ የሚጠብቁ',
+    'stat_stock_out_alerts' => 'የአክሲዮን እጥረት ማንቂያዎች',
+    'stat_stock_out_subtitle' => 'ከ10 በታች ቀሪ ክምችት ያላቸው ምርቶች',
     'stat_ready_dispense' => 'ለመሰጠት ዝግጁ',
     'stat_today_dispensed' => 'ዛሬ የተሰጡ ቀመሮች',
 

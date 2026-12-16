@@ -19,52 +19,40 @@
         return ['text' => '0.0%', 'class' => 'bg-slate-100 text-slate-600'];
     };
 
+    $pendingVal = (int) ($kpis['pending_or_expired']['pending'] ?? 0);
+    $expiredVal = (int) ($kpis['pending_or_expired']['expired'] ?? 0);
+    $activeVal = (int) ($kpis['active_prescriptions']['value'] ?? 0);
+    $fullVal = (int) ($kpis['fully_purchased']['value'] ?? 0);
+    $partialVal = (int) ($kpis['partially_purchased']['value'] ?? 0);
+    $uniqueMedsVal = (int) ($kpis['unique_medicines_sold']['value'] ?? 0);
+
     $kpiCards = [
         [
             'key' => 'total_prescriptions',
             'title' => __('prescriptions.kpi_total_prescriptions'),
             'value' => number_format((int) ($kpis['total_prescriptions']['value'] ?? 0)),
-            'hint' => __('prescriptions.kpi_total_prescriptions_hint'),
+            'hint' => number_format($activeVal).' Active · '.number_format($pendingVal).' Pending · '.number_format($expiredVal).' Expired',
             'delta' => $deltaBadge($kpis['total_prescriptions']['delta_pct'] ?? null),
             'accent' => 'border-l-4 border-l-slate-700',
             'iconBg' => 'bg-slate-100 text-slate-700',
             'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
         ],
         [
-            'key' => 'active_prescriptions',
-            'title' => __('prescriptions.kpi_active_prescriptions'),
-            'value' => number_format((int) ($kpis['active_prescriptions']['value'] ?? 0)),
-            'hint' => __('prescriptions.kpi_active_prescriptions_hint'),
-            'delta' => $deltaBadge($kpis['active_prescriptions']['delta_pct'] ?? null),
+            'key' => 'fulfillment_progress',
+            'title' => __('prescriptions.kpi_fully_purchased'),
+            'value' => number_format($fullVal).' Full',
+            'secondary_value' => number_format($partialVal).' Partial',
+            'hint' => __('prescriptions.kpi_fully_purchased_hint'),
+            'delta' => $deltaBadge($kpis['fully_purchased']['delta_pct'] ?? null),
             'accent' => 'border-l-4 border-l-teal-600',
             'iconBg' => 'bg-teal-50 text-teal-700',
             'icon' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
         ],
         [
-            'key' => 'partially_purchased',
-            'title' => __('prescriptions.kpi_partially_purchased'),
-            'value' => number_format((int) ($kpis['partially_purchased']['value'] ?? 0)),
-            'hint' => __('prescriptions.kpi_partially_purchased_hint'),
-            'delta' => $deltaBadge($kpis['partially_purchased']['delta_pct'] ?? null),
-            'accent' => 'border-l-4 border-l-indigo-600',
-            'iconBg' => 'bg-indigo-50 text-indigo-700',
-            'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
-        ],
-        [
-            'key' => 'fully_purchased',
-            'title' => __('prescriptions.kpi_fully_purchased'),
-            'value' => number_format((int) ($kpis['fully_purchased']['value'] ?? 0)),
-            'hint' => __('prescriptions.kpi_fully_purchased_hint'),
-            'delta' => $deltaBadge($kpis['fully_purchased']['delta_pct'] ?? null),
-            'accent' => 'border-l-4 border-l-emerald-600',
-            'iconBg' => 'bg-emerald-50 text-emerald-700',
-            'icon' => 'M5 13l4 4L19 7',
-        ],
-        [
             'key' => 'medicines_sold_units',
             'title' => __('prescriptions.kpi_medicines_sold'),
             'value' => number_format((int) ($kpis['medicines_sold_units']['value'] ?? 0)).' units',
-            'hint' => __('prescriptions.kpi_medicines_sold_hint'),
+            'hint' => number_format($uniqueMedsVal).' '.strtolower(__('prescriptions.kpi_unique_medicines')),
             'delta' => $deltaBadge($kpis['medicines_sold_units']['delta_pct'] ?? null),
             'accent' => 'border-l-4 border-l-cyan-600',
             'iconBg' => 'bg-cyan-50 text-cyan-700',
@@ -80,21 +68,8 @@
             'iconBg' => 'bg-emerald-50 text-emerald-700',
             'icon' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
         ],
-        [
-            'key' => 'unique_medicines_sold',
-            'title' => __('prescriptions.kpi_unique_medicines'),
-            'value' => number_format((int) ($kpis['unique_medicines_sold']['value'] ?? 0)),
-            'hint' => __('prescriptions.kpi_unique_medicines_hint'),
-            'delta' => $deltaBadge($kpis['unique_medicines_sold']['delta_pct'] ?? null),
-            'accent' => 'border-l-4 border-l-violet-600',
-            'iconBg' => 'bg-violet-50 text-violet-700',
-            'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-        ],
     ];
 
-    $pendingVal = (int) ($kpis['pending_or_expired']['pending'] ?? 0);
-    $expiredVal = (int) ($kpis['pending_or_expired']['expired'] ?? 0);
-    $pendingExpiredDelta = $deltaBadge($kpis['pending_or_expired']['delta_pct'] ?? null);
     $medicineChartItems = match ($medicineChartMetric) {
         'revenue' => $medsData['top_by_revenue'] ?? [],
         'prescribed' => $medsData['top_by_prescribed'] ?? [],
@@ -179,20 +154,26 @@
     </div>
 
     {{-- ══════════════════════════════════════════════════════════════════
-         3. KPI SUMMARY CARDS (8 Cards)
+         3. KPI SUMMARY CARDS (4 Compact Cards)
     ══════════════════════════════════════════════════════════════════ --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" wire:loading.class="opacity-70">
         @foreach ($kpiCards as $card)
-            <div wire:key="rx-kpi-{{ $card['key'] }}" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs {{ $card['accent'] }} flex flex-col justify-between gap-2.5">
+            <div wire:key="rx-kpi-{{ $card['key'] }}" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs {{ $card['accent'] }} flex flex-col justify-between gap-2">
                 <div class="flex items-start justify-between gap-2">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">{{ $card['title'] }}</span>
-                    <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl {{ $card['iconBg'] }}">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {{ $card['iconBg'] }}">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="{{ $card['icon'] }}"/>
                         </svg>
                     </span>
                 </div>
-                <div class="text-xl font-extrabold tracking-tight text-slate-900 tabular-nums">{{ $card['value'] }}</div>
+                <div class="flex items-baseline gap-2.5 tabular-nums">
+                    <span class="text-lg font-bold tracking-tight text-slate-900">{{ $card['value'] }}</span>
+                    @if (! empty($card['secondary_value']))
+                        <span class="text-slate-300">|</span>
+                        <span class="text-sm font-semibold text-indigo-700">{{ $card['secondary_value'] }}</span>
+                    @endif
+                </div>
                 <div class="flex items-center justify-between gap-2 text-[11px]">
                     <span class="text-slate-500 truncate">{{ $card['hint'] }}</span>
                     <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold {{ $card['delta']['class'] }}">
@@ -201,35 +182,6 @@
                 </div>
             </div>
         @endforeach
-
-        {{-- KPI 8: Pending & Expired Prescriptions (shown separately) --}}
-        <div wire:key="rx-kpi-pending-expired" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs border-l-4 border-l-amber-500 flex flex-col justify-between gap-2.5">
-            <div class="flex items-start justify-between gap-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">{{ __('prescriptions.kpi_pending_expired') }}</span>
-                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                    </svg>
-                </span>
-            </div>
-            <div class="flex items-baseline gap-4 tabular-nums">
-                <div>
-                    <span class="text-xl font-extrabold text-amber-700">{{ number_format($pendingVal) }}</span>
-                    <span class="text-[11px] font-medium text-slate-500 ml-1">Pending</span>
-                </div>
-                <span class="text-slate-300">|</span>
-                <div>
-                    <span class="text-xl font-extrabold text-rose-700">{{ number_format($expiredVal) }}</span>
-                    <span class="text-[11px] font-medium text-slate-500 ml-1">Expired</span>
-                </div>
-            </div>
-            <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span class="text-slate-500 truncate">{{ __('prescriptions.kpi_pending_expired_hint') }}</span>
-                <span class="shrink-0 rounded-full px-2 py-0.5 font-semibold {{ $pendingExpiredDelta['class'] }}">
-                    {{ $pendingExpiredDelta['text'] }}
-                </span>
-            </div>
-        </div>
     </div>
 
     {{-- ══════════════════════════════════════════════════════════════════

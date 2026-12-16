@@ -65,6 +65,8 @@ return [
     'stat_today_sales_count' => 'Today\'s Sales',
     'stat_open_shifts_count' => 'Active Shifts',
     'stat_pending_verification' => 'Pending Verification',
+    'stat_stock_out_alerts' => 'Stock Out Alerts',
+    'stat_stock_out_subtitle' => 'Products with < 10 sellable units',
     'stat_ready_dispense' => 'Ready to Dispense',
     'stat_today_dispensed' => 'Dispensed Today',
 

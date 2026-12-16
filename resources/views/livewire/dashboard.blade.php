@@ -271,8 +271,30 @@
                 </a>
             @endif
 
-            {{-- Prescriptions Verification Queue --}}
-            @if ($user->hasPermission('prescriptions.view'))
+            {{-- Owner & Pharmacy Manager: Stock Out Alerts (< 10 sellable units) | Staff: Pending Verification --}}
+            @if ($user->hasAnyRole(['owner', 'pharmacy_manager']))
+                @php
+                    $stockOutCount = (int) ($stats['stock_out_alerts_count'] ?? 0);
+                    $stockOutZero = (int) ($stats['stock_out_zero_count'] ?? 0);
+                @endphp
+                <a href="{{ route('inventory.alerts') }}"
+                   class="rounded-xl border {{ $stockOutZero > 0 ? 'border-rose-300 bg-rose-50/40' : ($stockOutCount > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white') }} p-5 shadow-sm hover:border-rose-500 transition group">
+                    <div class="flex items-center justify-between gap-2">
+                        <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_stock_out_alerts') }}</dt>
+                        @if ($stockOutCount > 0)
+                            <span class="px-2 py-0.5 text-xs font-bold rounded-full {{ $stockOutZero > 0 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800' }}">
+                                {{ $stockOutZero > 0 ? $stockOutZero.' out of stock' : $stockOutCount.' < 10 units' }}
+                            </span>
+                        @endif
+                    </div>
+                    <dd class="mt-2 text-2xl font-extrabold {{ $stockOutZero > 0 ? 'text-rose-600' : ($stockOutCount > 0 ? 'text-amber-600' : 'text-emerald-600') }} transition">
+                        {{ number_format($stockOutCount) }}
+                    </dd>
+                    <p class="mt-1 text-xs {{ $stockOutCount > 0 ? 'text-slate-600 truncate' : 'text-slate-400' }}">
+                        {{ $stockOutCount > 0 && ! empty($stats['stock_out_summary']) ? $stats['stock_out_summary'] : __('dashboard.stat_stock_out_subtitle') }}
+                    </p>
+                </a>
+            @elseif ($user->hasPermission('prescriptions.view'))
                 <a href="{{ route('prescriptions.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
                     <div class="flex items-center justify-between">
                         <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_pending_verification') }}</dt>
@@ -285,7 +307,9 @@
                     <dd class="mt-2 text-2xl font-extrabold text-amber-600 group-hover:text-amber-700 transition">{{ number_format($stats['pending_verification_count'] ?? 0) }}</dd>
                     <p class="mt-1 text-xs text-slate-400">Awaiting clinical verification</p>
                 </a>
+            @endif
 
+            @if ($user->hasPermission('prescriptions.view'))
                 <a href="{{ route('prescriptions.index') }}" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-teal-500 transition group">
                     <dt class="text-xs font-semibold text-slate-500 uppercase tracking-wider">{{ __('dashboard.stat_ready_dispense') }}</dt>
                     <dd class="mt-2 text-2xl font-extrabold text-teal-600 group-hover:text-teal-700 transition">{{ number_format($stats['ready_dispense_count'] ?? 0) }}</dd>

@@ -161,6 +161,56 @@ class Dashboard extends Component
                 }
             }
 
+            // 1c. Live Stock Out / Low Stock Alerts (< 10 sellable unexpired units per active product)
+            $stats['stock_out_alerts_count'] = 0;
+            $stats['stock_out_zero_count'] = 0;
+            $stats['stock_out_summary'] = '';
+            if ($user->hasAnyRole(['owner', 'pharmacy_manager']) && Schema::hasTable('products')) {
+                $todayStr = now()->toDateString();
+                $activeProducts = Product::where('is_active', true)->get(['id', 'brand']);
+                $sellableByProduct = collect();
+
+                if (Schema::hasTable('batches')) {
+                    if (Schema::hasColumn('batches', 'quantity_on_hand')) {
+                        $sellableByProduct = \Illuminate\Support\Facades\DB::table('batches')
+                            ->where('status', \App\Models\Batch::STATUS_SELLABLE)
+                            ->where('expiry_date', '>', $todayStr)
+                            ->groupBy('product_id')
+                            ->selectRaw('product_id, COALESCE(SUM(quantity_on_hand), 0) as qty')
+                            ->pluck('qty', 'product_id');
+                    } elseif (Schema::hasTable('batch_stocks')) {
+                        $sellableByProduct = \Illuminate\Support\Facades\DB::table('batches as b')
+                            ->join('batch_stocks as bs', 'bs.batch_id', '=', 'b.id')
+                            ->where('bs.status', 'sellable')
+                            ->where('b.expiry_date', '>', $todayStr)
+                            ->groupBy('b.product_id')
+                            ->selectRaw('b.product_id, COALESCE(SUM(bs.quantity), 0) as qty')
+                            ->pluck('qty', 'b.product_id');
+                    }
+                }
+
+                $lowItems = [];
+                foreach ($activeProducts as $prod) {
+                    $qty = (int) ($sellableByProduct[$prod->id] ?? 0);
+                    if ($qty < 10) {
+                        $stats['stock_out_alerts_count']++;
+                        if ($qty <= 0) {
+                            $stats['stock_out_zero_count']++;
+                        }
+                        $lowItems[] = ['brand' => $prod->brand, 'qty' => $qty];
+                    }
+                }
+
+                if ($lowItems !== []) {
+                    usort($lowItems, fn ($a, $b) => $a['qty'] <=> $b['qty']);
+                    $preview = array_slice($lowItems, 0, 2);
+                    $stats['stock_out_summary'] = collect($preview)
+                        ->map(fn ($i) => $i['brand'].' ('.$i['qty'].')')
+                        ->implode(', ')
+                        .(count($lowItems) > 2 ? ' +'.(count($lowItems) - 2).' more' : '');
+                }
+            }
+
             // 2. Active Cash Shift for current user
             if ($user->hasPermission('shifts.open') && Schema::hasTable('shifts')) {
                 $activeShift = CurrentShift::forUser($user);
