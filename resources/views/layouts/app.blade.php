@@ -497,7 +497,7 @@
                                                 <button type="button"
                                                         @click.stop="activeCat = (activeCat === '{{ $catKey }}' ? '' : '{{ $catKey }}')"
                                                         class="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[11px] text-slate-500 hover:bg-slate-200/60"
-                                                        title="Toggle {{ $catLabels[$catKey] ?? ucfirst($catKey) }}">
+                                                        title="{{ $catLabels[$catKey] ?? ucfirst($catKey) }}">
                                                     <span class="rounded bg-slate-100 px-1.5 font-semibold text-slate-600">{{ count($catReports) }}</span>
                                                     <svg class="h-3 w-3 transition-transform duration-150" :class="activeCat === '{{ $catKey }}' ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>

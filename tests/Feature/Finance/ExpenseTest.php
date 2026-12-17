@@ -309,3 +309,43 @@ test('Livewire Index component renders, records expense, and executes reversal',
     expect($reversal)->not->toBeNull()
         ->and($reversal->amount)->toBe(-4550);
 });
+
+test('Register Expense dashboard form loads dynamic categories, renders KPIs, and registers expenses in en and am', function () {
+    \App\Models\ExpenseCategory::create([
+        'code' => 'security_services',
+        'name' => 'Security Services',
+        'is_active' => true,
+    ]);
+
+    $owner = owner();
+    actAs($owner);
+
+    Livewire::test(Index::class)
+        ->assertStatus(200)
+        ->assertSee(__('expense.new_expense'))
+        ->assertSee(__('expense.kpi_posted_filtered'))
+        ->assertSee('Security Services')
+        ->set('category', 'security_services')
+        ->set('amount', '250.00')
+        ->set('date', now()->toDateString())
+        ->set('description', 'Night guard security payment')
+        ->call('saveExpense')
+        ->assertHasNoErrors()
+        ->assertSet('amount', '')
+        ->assertSet('description', '')
+        ->assertSee('250.00');
+
+    $saved = Expense::where('description', 'Night guard security payment')->first();
+    expect($saved)->not->toBeNull()
+        ->and($saved->category)->toBe('security_services')
+        ->and($saved->amount)->toBe(25000)
+        ->and($saved->status)->toBe(Expense::STATUS_POSTED);
+
+    $owner->update(['locale' => 'am']);
+    actAs($owner);
+
+    $this->get(route('finance.expenses.index'))
+        ->assertOk()
+        ->assertSee('አዲስ የስራ ማስኬጃ ወጪ መዝግብ')
+        ->assertSee('ወጪ መዝግብ');
+});

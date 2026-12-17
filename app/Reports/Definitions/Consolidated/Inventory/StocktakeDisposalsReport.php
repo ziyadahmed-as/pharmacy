@@ -22,14 +22,14 @@ class StocktakeDisposalsReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.stocktake_disposals_name', [], 'en') ?: 'Stocktake, Disposals & Supplier Returns';
+        return __('reports.stocktake_disposals_name') ?: 'Stocktake, Disposals & Supplier Returns';
     }
 
     public function category(): string { return 'inventory'; }
 
     public function description(): string
     {
-        return __('reports.stocktake_disposals_desc', [], 'en')
+        return __('reports.stocktake_disposals_desc')
             ?: 'Physical stocktake variances, disposal write-offs, supplier returns, and destruction documentation.';
     }
 

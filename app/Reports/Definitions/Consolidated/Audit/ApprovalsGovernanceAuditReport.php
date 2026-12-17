@@ -20,14 +20,14 @@ class ApprovalsGovernanceAuditReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.approvals_governance_audit_name', [], 'en') ?: 'Approvals, Governance & Audit Log';
+        return __('reports.approvals_governance_audit_name') ?: 'Approvals, Governance & Audit Log';
     }
 
     public function category(): string { return 'audit'; }
 
     public function description(): string
     {
-        return __('reports.approvals_governance_audit_desc', [], 'en')
+        return __('reports.approvals_governance_audit_desc')
             ?: 'Maker-checker approval decisions, turnaround times, and dual-control governance records.';
     }
 

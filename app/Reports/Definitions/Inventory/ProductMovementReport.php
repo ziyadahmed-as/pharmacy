@@ -21,7 +21,7 @@ class ProductMovementReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.product_movement_name', [], 'en') ?: 'Product Movement (Fast & Slow Movers)';
+        return __('reports.product_movement_name') ?: 'Product Movement (Fast & Slow Movers)';
     }
 
     public function category(): string
@@ -31,7 +31,7 @@ class ProductMovementReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.product_movement_desc', [], 'en') ?: 'Inventory velocity analysis identifying fast-moving top sellers and slow-moving or dead stock.';
+        return __('reports.product_movement_desc') ?: 'Inventory velocity analysis identifying fast-moving top sellers and slow-moving or dead stock.';
     }
 
     public function availableFilters(): array
@@ -45,12 +45,12 @@ class ProductMovementReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         return [
-            __('reports.col_product', [], 'en') ?: 'Product',
-            __('reports.col_category', [], 'en') ?: 'Category',
-            __('reports.col_qty_sold', [], 'en') ?: 'Units Sold',
-            __('reports.col_sales_revenue', [], 'en') ?: 'Total Revenue',
-            __('reports.col_stock_on_hand', [], 'en') ?: 'Stock on Hand',
-            __('reports.col_velocity', [], 'en') ?: 'Movement Velocity',
+            __('reports.col_product') ?: 'Product',
+            __('reports.col_category') ?: 'Category',
+            __('reports.col_qty_sold') ?: 'Units Sold',
+            __('reports.col_sales_revenue') ?: 'Total Revenue',
+            __('reports.col_stock_on_hand') ?: 'Stock on Hand',
+            __('reports.col_velocity') ?: 'Movement Velocity',
         ];
     }
 

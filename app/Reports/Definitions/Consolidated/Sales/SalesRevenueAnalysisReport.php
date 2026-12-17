@@ -20,14 +20,14 @@ class SalesRevenueAnalysisReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.sales_revenue_analysis_name', [], 'en') ?: 'Sales Summary & Revenue Analysis';
+        return __('reports.sales_revenue_analysis_name') ?: 'Sales Summary & Revenue Analysis';
     }
 
     public function category(): string { return 'sales'; }
 
     public function description(): string
     {
-        return __('reports.sales_revenue_analysis_desc', [], 'en')
+        return __('reports.sales_revenue_analysis_desc')
             ?: 'Gross sales, net sales, payment methods, revenue trends, and customer purchase history.';
     }
 

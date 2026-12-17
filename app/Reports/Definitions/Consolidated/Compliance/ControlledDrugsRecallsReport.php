@@ -19,14 +19,14 @@ class ControlledDrugsRecallsReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.controlled_drugs_recalls_name', [], 'en') ?: 'Controlled Drugs, Recalls & Disposal Compliance';
+        return __('reports.controlled_drugs_recalls_name') ?: 'Controlled Drugs, Recalls & Disposal Compliance';
     }
 
     public function category(): string { return 'compliance'; }
 
     public function description(): string
     {
-        return __('reports.controlled_drugs_recalls_desc', [], 'en')
+        return __('reports.controlled_drugs_recalls_desc')
             ?: 'Controlled drug register entries, second-person verification, recalled batches, and quarantine actions.';
     }
 

@@ -163,18 +163,22 @@ class Expense extends Model
 
     public function categoryLabel(): string
     {
+        $translationKey = 'expense.category_'.$this->category;
+        $translated = __($translationKey);
+
         if ($this->expenseCategory) {
+            if (app()->getLocale() !== 'en' && $translated !== $translationKey) {
+                return $translated;
+            }
+
             return $this->expenseCategory->name;
         }
 
-        return match ($this->category) {
-            self::CATEGORY_RENT => __('expense.category_rent'),
-            self::CATEGORY_SALARIES => __('expense.category_salaries'),
-            self::CATEGORY_UTILITIES => __('expense.category_utilities'),
-            self::CATEGORY_TRANSPORT => __('expense.category_transport'),
-            self::CATEGORY_OTHER => __('expense.category_other'),
-            default => $this->category,
-        };
+        if ($translated !== $translationKey) {
+            return $translated;
+        }
+
+        return $this->category;
     }
 
     public function statusLabel(): string

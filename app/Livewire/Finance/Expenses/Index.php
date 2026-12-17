@@ -6,8 +6,10 @@ use App\Actions\Finance\RecordExpense;
 use App\Enums\Role;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Services\ActingRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -38,7 +40,9 @@ class Index extends Component
     #[Url]
     public string $toDate = '';
 
-    // Create Modal state
+    // Register Expense Dashboard Form & Modal state
+    public bool $showCreateForm = true;
+
     public bool $showCreateModal = false;
 
     public string $category = Expense::CATEGORY_RENT;
@@ -70,6 +74,7 @@ class Index extends Component
         abort_unless($user->hasPermission('finance.expense.view'), 403);
 
         $this->date = now()->toDateString();
+        $this->category = $this->defaultCategoryCode();
     }
 
     public function updatingSearch(): void
@@ -100,13 +105,30 @@ class Index extends Component
     public function openCreateModal(): void
     {
         $this->resetCreateForm();
-        $this->showCreateModal = true;
+        $this->showCreateForm = true;
+        $this->dispatch('focus-expense-form');
     }
 
     public function closeCreateModal(): void
     {
+        $this->showCreateForm = false;
         $this->showCreateModal = false;
         $this->resetCreateForm();
+    }
+
+    public function toggleCreateForm(): void
+    {
+        $this->showCreateForm = ! $this->showCreateForm;
+        $this->resetErrorBag();
+        if ($this->showCreateForm) {
+            $this->dispatch('focus-expense-form');
+        }
+    }
+
+    public function removeProof(): void
+    {
+        $this->proofFile = null;
+        $this->resetErrorBag('proofFile');
     }
 
     public function openReverseModal(int $id): void
@@ -133,7 +155,9 @@ class Index extends Component
         abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
         abort_unless($user->hasPermission('finance.expense.record'), 403);
 
-        $allowedCategoryCodes = ExpenseCategory::pluck('code')->all();
+        $allowedCategoryCodes = Schema::hasTable('expense_categories')
+            ? ExpenseCategory::where('is_active', true)->pluck('code')->all()
+            : [];
         if (empty($allowedCategoryCodes)) {
             $allowedCategoryCodes = Expense::CATEGORIES;
         }
@@ -166,7 +190,8 @@ class Index extends Component
                 ? __('expense.expense_pending_approval')
                 : __('expense.expense_recorded');
 
-            $this->closeCreateModal();
+            $this->resetCreateForm();
+            $this->showCreateModal = false;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -211,12 +236,61 @@ class Index extends Component
 
     private function resetCreateForm(): void
     {
-        $this->category = Expense::CATEGORY_RENT;
+        $this->category = $this->defaultCategoryCode();
         $this->amount = '';
         $this->date = now()->toDateString();
         $this->description = '';
         $this->proofFile = null;
-        $this->errorMessage = null;
+        $this->resetErrorBag(['category', 'amount', 'date', 'description', 'proofFile']);
+    }
+
+    private function defaultCategoryCode(): string
+    {
+        if (Schema::hasTable('expense_categories')) {
+            $activeCodes = ExpenseCategory::where('is_active', true)->orderBy('id')->pluck('code')->all();
+            if (in_array(Expense::CATEGORY_RENT, $activeCodes, true)) {
+                return Expense::CATEGORY_RENT;
+            }
+            if (! empty($activeCodes)) {
+                return (string) $activeCodes[0];
+            }
+        }
+
+        return Expense::CATEGORY_RENT;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function buildCategoryOptions(bool $activeOnly): array
+    {
+        $options = [];
+        $useTranslatedBuiltIns = app()->getLocale() !== 'en';
+
+        if (Schema::hasTable('expense_categories')) {
+            $cats = ExpenseCategory::query()
+                ->when($activeOnly, fn ($q) => $q->where('is_active', true))
+                ->orderBy('id')
+                ->get();
+
+            foreach ($cats as $cat) {
+                $tKey = 'expense.category_'.$cat->code;
+                $translated = __($tKey);
+                $options[$cat->code] = ($useTranslatedBuiltIns && $translated !== $tKey)
+                    ? $translated
+                    : $cat->name;
+            }
+        }
+
+        if (empty($options)) {
+            foreach (Expense::CATEGORIES as $code) {
+                $tKey = 'expense.category_'.$code;
+                $translated = __($tKey);
+                $options[$code] = $translated !== $tKey ? $translated : ucfirst($code);
+            }
+        }
+
+        return $options;
     }
 
     public function render(): View
@@ -253,19 +327,52 @@ class Index extends Component
             });
         }
 
+        $filteredPostedQuery = (clone $query)->where('status', Expense::STATUS_POSTED);
+        $filteredPostedTotal = (int) $filteredPostedQuery->sum('amount');
+        $filteredPostedCount = (int) $filteredPostedQuery->count();
+
+        $thisMonthTotal = (int) Expense::posted()
+            ->forPeriod(now()->startOfMonth()->toDateString(), now()->toDateString())
+            ->sum('amount');
+
+        $pendingQuery = Expense::where('status', Expense::STATUS_PENDING_APPROVAL);
+        $pendingCount = (int) $pendingQuery->count();
+        $pendingTotal = (int) $pendingQuery->sum('amount');
+
         $expenses = $query->orderByDesc('date')
             ->orderByDesc('id')
             ->paginate(15);
 
-        $dbCategories = \Illuminate\Support\Facades\Schema::hasTable('expense_categories')
-            ? ExpenseCategory::where('is_active', true)->pluck('code')->all()
-            : [];
-        $categories = ! empty($dbCategories) ? $dbCategories : Expense::CATEGORIES;
+        $activeCategoryOptions = $this->buildCategoryOptions(activeOnly: true);
+        $allCategoryOptions = $this->buildCategoryOptions(activeOnly: false);
+
+        $user = Auth::user();
+        $isOwnerUser = $user?->hasRole(Role::Owner) ?? false;
+        $rawLimit = setting('finance.expense_approval_limit');
+        $approvalLimitSantim = ($rawLimit !== null && $rawLimit !== '') ? (int) $rawLimit : null;
+
+        $enteredMinor = is_numeric($this->amount) ? (int) round(((float) $this->amount) * 100) : 0;
+        $willRequireApproval = false;
+        if (! $isOwnerUser && $user?->hasRole(Role::PharmacyManager)) {
+            $willRequireApproval = $approvalLimitSantim === null || $enteredMinor > $approvalLimitSantim;
+        }
 
         return view('livewire.finance.expenses.index', [
             'expenses' => $expenses,
-            'categories' => $categories,
+            'categories' => array_keys($activeCategoryOptions),
+            'activeCategoryOptions' => $activeCategoryOptions,
+            'allCategoryOptions' => $allCategoryOptions,
             'statuses' => Expense::STATUSES,
+            'filteredPostedTotal' => $filteredPostedTotal,
+            'filteredPostedCount' => $filteredPostedCount,
+            'thisMonthTotal' => $thisMonthTotal,
+            'pendingCount' => $pendingCount,
+            'pendingTotal' => $pendingTotal,
+            'isOwnerUser' => $isOwnerUser,
+            'approvalLimitSantim' => $approvalLimitSantim,
+            'willRequireApproval' => $willRequireApproval,
+            'actingRoleLabel' => $user ? (ActingRole::for($user)?->label() ?? '') : '',
+            'currency' => setting('profile.currency', 'ETB'),
         ]);
     }
 }

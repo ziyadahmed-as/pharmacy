@@ -20,7 +20,7 @@ class CashShiftSummaryReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.cash_shift_summary_name', [], 'en') ?: 'Cash & Shift Summary';
+        return __('reports.cash_shift_summary_name') ?: 'Cash & Shift Summary';
     }
 
     public function category(): string
@@ -30,7 +30,7 @@ class CashShiftSummaryReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.cash_shift_summary_desc', [], 'en') ?: 'Cash shifts, drawer floats, payment totals, cash expected vs counted and variances.';
+        return __('reports.cash_shift_summary_desc') ?: 'Cash shifts, drawer floats, payment totals, cash expected vs counted and variances.';
     }
 
     public function canView(User $user): bool
@@ -56,17 +56,17 @@ class CashShiftSummaryReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         return [
-            __('reports.col_shift_id', [], 'en') ?: 'Shift #',
-            __('reports.col_till', [], 'en') ?: 'Shift Name',
-            __('reports.col_cashier', [], 'en') ?: 'Cashier',
-            __('reports.col_opened_at', [], 'en') ?: 'Opened At',
-            __('reports.col_closed_at', [], 'en') ?: 'Closed At',
-            __('reports.col_opening_float', [], 'en') ?: 'Opening Float',
-            __('reports.col_cash_sales', [], 'en') ?: 'Cash Sales',
-            __('reports.col_expected_cash', [], 'en') ?: 'Expected Cash',
-            __('reports.col_counted_cash', [], 'en') ?: 'Counted Cash',
-            __('reports.col_variance', [], 'en') ?: 'Variance',
-            __('reports.col_status', [], 'en') ?: 'Status',
+            __('reports.col_shift_id') ?: 'Shift #',
+            __('reports.col_till') ?: 'Shift Name',
+            __('reports.col_cashier') ?: 'Cashier',
+            __('reports.col_opened_at') ?: 'Opened At',
+            __('reports.col_closed_at') ?: 'Closed At',
+            __('reports.col_opening_float') ?: 'Opening Float',
+            __('reports.col_cash_sales') ?: 'Cash Sales',
+            __('reports.col_expected_cash') ?: 'Expected Cash',
+            __('reports.col_counted_cash') ?: 'Counted Cash',
+            __('reports.col_variance') ?: 'Variance',
+            __('reports.col_status') ?: 'Status',
         ];
     }
 

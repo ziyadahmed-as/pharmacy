@@ -20,14 +20,14 @@ class ProductCategorySalesReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.product_category_sales_name', [], 'en') ?: 'Product & Category Sales Performance';
+        return __('reports.product_category_sales_name') ?: 'Product & Category Sales Performance';
     }
 
     public function category(): string { return 'sales'; }
 
     public function description(): string
     {
-        return __('reports.product_category_sales_desc', [], 'en')
+        return __('reports.product_category_sales_desc')
             ?: 'Sales by product, category rankings, gross margins, and staff sales performance.';
     }
 

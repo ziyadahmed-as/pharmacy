@@ -18,7 +18,7 @@ class DailyClosingHistoryReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.daily_closing_history_name', [], 'en') ?: 'Daily Closing History';
+        return __('reports.daily_closing_history_name') ?: 'Daily Closing History';
     }
 
     public function category(): string
@@ -28,7 +28,7 @@ class DailyClosingHistoryReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.daily_closing_history_desc', [], 'en') ?: 'History of end-of-day register locks, closing cash reconciliations and manager notes.';
+        return __('reports.daily_closing_history_desc') ?: 'History of end-of-day register locks, closing cash reconciliations and manager notes.';
     }
 
     public function availableFilters(): array
@@ -42,15 +42,15 @@ class DailyClosingHistoryReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         return [
-            __('reports.col_date', [], 'en') ?: 'Date',
-            __('reports.col_status', [], 'en') ?: 'Status',
-            __('reports.col_total_sales', [], 'en') ?: 'Total Sales',
-            __('reports.col_total_refunds', [], 'en') ?: 'Total Refunds',
-            __('reports.col_net_revenue', [], 'en') ?: 'Net Revenue',
-            __('reports.col_cash_collected', [], 'en') ?: 'Cash Collected',
-            __('reports.col_discrepancy', [], 'en') ?: 'Discrepancy',
-            __('reports.col_closed_by', [], 'en') ?: 'Closed By',
-            __('reports.col_closed_at', [], 'en') ?: 'Closed At',
+            __('reports.col_date') ?: 'Date',
+            __('reports.col_status') ?: 'Status',
+            __('reports.col_total_sales') ?: 'Total Sales',
+            __('reports.col_total_refunds') ?: 'Total Refunds',
+            __('reports.col_net_revenue') ?: 'Net Revenue',
+            __('reports.col_cash_collected') ?: 'Cash Collected',
+            __('reports.col_discrepancy') ?: 'Discrepancy',
+            __('reports.col_closed_by') ?: 'Closed By',
+            __('reports.col_closed_at') ?: 'Closed At',
         ];
     }
 

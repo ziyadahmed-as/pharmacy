@@ -18,14 +18,14 @@ class UserActivitySecurityReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.user_activity_security_name', [], 'en') ?: 'User Activity & Security Audit';
+        return __('reports.user_activity_security_name') ?: 'User Activity & Security Audit';
     }
 
     public function category(): string { return 'audit'; }
 
     public function description(): string
     {
-        return __('reports.user_activity_security_desc', [], 'en')
+        return __('reports.user_activity_security_desc')
             ?: 'Login and authentication events, user activity history, security events, and sensitive action records.';
     }
 

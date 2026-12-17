@@ -19,7 +19,7 @@ class ExpensesByCategoryReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.expenses_by_category_name', [], 'en') ?: 'Expenses by Category';
+        return __('reports.expenses_by_category_name') ?: 'Expenses by Category';
     }
 
     public function category(): string
@@ -29,7 +29,7 @@ class ExpensesByCategoryReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.expenses_by_category_desc', [], 'en') ?: 'Breakdown of operational expenses grouped by category, showing approvals and totals.';
+        return __('reports.expenses_by_category_desc') ?: 'Breakdown of operational expenses grouped by category, showing approvals and totals.';
     }
 
     public function availableFilters(): array
@@ -44,13 +44,13 @@ class ExpensesByCategoryReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         return [
-            __('reports.col_date', [], 'en') ?: 'Date',
-            __('reports.col_category', [], 'en') ?: 'Category',
-            __('reports.col_description', [], 'en') ?: 'Description',
-            __('reports.col_amount', [], 'en') ?: 'Amount',
-            __('reports.col_status', [], 'en') ?: 'Status',
-            __('reports.col_recorded_by', [], 'en') ?: 'Recorded By',
-            __('reports.col_approved_by', [], 'en') ?: 'Approved By',
+            __('reports.col_date') ?: 'Date',
+            __('reports.col_category') ?: 'Category',
+            __('reports.col_description') ?: 'Description',
+            __('reports.col_amount') ?: 'Amount',
+            __('reports.col_status') ?: 'Status',
+            __('reports.col_recorded_by') ?: 'Recorded By',
+            __('reports.col_approved_by') ?: 'Approved By',
         ];
     }
 

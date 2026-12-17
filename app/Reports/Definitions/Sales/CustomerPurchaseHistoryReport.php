@@ -21,7 +21,7 @@ class CustomerPurchaseHistoryReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.customer_purchase_history_name', [], 'en') ?: 'Customer Purchase History';
+        return __('reports.customer_purchase_history_name') ?: 'Customer Purchase History';
     }
 
     public function category(): string
@@ -31,7 +31,7 @@ class CustomerPurchaseHistoryReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.customer_purchase_history_desc', [], 'en') ?: 'Sales, dispensed medications, totals, and return frequency by customer.';
+        return __('reports.customer_purchase_history_desc') ?: 'Sales, dispensed medications, totals, and return frequency by customer.';
     }
 
     public function availableFilters(): array
@@ -45,11 +45,11 @@ class CustomerPurchaseHistoryReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         return [
-            __('reports.col_customer', [], 'en') ?: 'Customer Name',
-            __('reports.col_phone', [], 'en') ?: 'Phone',
-            __('reports.col_total_purchases', [], 'en') ?: 'Total Purchases',
-            __('reports.col_total_spent', [], 'en') ?: 'Total Spent',
-            __('reports.col_last_visit', [], 'en') ?: 'Last Visit Date',
+            __('reports.col_customer') ?: 'Customer Name',
+            __('reports.col_phone') ?: 'Phone',
+            __('reports.col_total_purchases') ?: 'Total Purchases',
+            __('reports.col_total_spent') ?: 'Total Spent',
+            __('reports.col_last_visit') ?: 'Last Visit Date',
         ];
     }
 

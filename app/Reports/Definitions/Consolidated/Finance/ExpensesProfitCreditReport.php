@@ -20,14 +20,14 @@ class ExpensesProfitCreditReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.expenses_profit_credit_name', [], 'en') ?: 'Expenses, Profit & Credit Receivables';
+        return __('reports.expenses_profit_credit_name') ?: 'Expenses, Profit & Credit Receivables';
     }
 
     public function category(): string { return 'finance'; }
 
     public function description(): string
     {
-        return __('reports.expenses_profit_credit_desc', [], 'en')
+        return __('reports.expenses_profit_credit_desc')
             ?: 'Operating expenses by category, outstanding credit receivables ageing, and selling price change history.';
     }
 

@@ -19,14 +19,14 @@ class StaffPerformanceProductivityReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.staff_performance_productivity_name', [], 'en') ?: 'Staff Performance & Productivity';
+        return __('reports.staff_performance_productivity_name') ?: 'Staff Performance & Productivity';
     }
 
     public function category(): string { return 'staff'; }
 
     public function description(): string
     {
-        return __('reports.staff_performance_productivity_desc', [], 'en')
+        return __('reports.staff_performance_productivity_desc')
             ?: 'Sales, transactions, units sold, dispensing activity, shift hours, and individual staff performance summaries.';
     }
 

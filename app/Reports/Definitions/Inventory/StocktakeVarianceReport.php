@@ -21,7 +21,7 @@ class StocktakeVarianceReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.stocktake_variance_name', [], 'en') ?: 'Stocktake Variance';
+        return __('reports.stocktake_variance_name') ?: 'Stocktake Variance';
     }
 
     public function category(): string
@@ -31,7 +31,7 @@ class StocktakeVarianceReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.stocktake_variance_desc', [], 'en') ?: 'Discrepancies between expected system inventory and physical stock counts.';
+        return __('reports.stocktake_variance_desc') ?: 'Discrepancies between expected system inventory and physical stock counts.';
     }
 
     public function availableFilters(): array
@@ -44,12 +44,12 @@ class StocktakeVarianceReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         return [
-            __('reports.col_product', [], 'en') ?: 'Product',
-            __('reports.col_batch_no', [], 'en') ?: 'Batch #',
-            __('reports.col_expected_qty', [], 'en') ?: 'Expected Qty',
-            __('reports.col_counted_qty', [], 'en') ?: 'Counted Qty',
-            __('reports.col_variance_qty', [], 'en') ?: 'Variance Qty',
-            __('reports.col_stocktake_ref', [], 'en') ?: 'Stocktake Ref',
+            __('reports.col_product') ?: 'Product',
+            __('reports.col_batch_no') ?: 'Batch #',
+            __('reports.col_expected_qty') ?: 'Expected Qty',
+            __('reports.col_counted_qty') ?: 'Counted Qty',
+            __('reports.col_variance_qty') ?: 'Variance Qty',
+            __('reports.col_stocktake_ref') ?: 'Stocktake Ref',
         ];
     }
 

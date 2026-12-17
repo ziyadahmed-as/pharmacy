@@ -20,14 +20,14 @@ class StockAlertsExpiryReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.stock_alerts_expiry_name', [], 'en') ?: 'Stock Alerts & Expiry Management';
+        return __('reports.stock_alerts_expiry_name') ?: 'Stock Alerts & Expiry Management';
     }
 
     public function category(): string { return 'inventory'; }
 
     public function description(): string
     {
-        return __('reports.stock_alerts_expiry_desc', [], 'en')
+        return __('reports.stock_alerts_expiry_desc')
             ?: 'Low-stock and out-of-stock items, near-expiry batches, expired and quarantined inventory.';
     }
 

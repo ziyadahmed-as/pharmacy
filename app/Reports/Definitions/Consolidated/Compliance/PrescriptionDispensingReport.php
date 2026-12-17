@@ -19,14 +19,14 @@ class PrescriptionDispensingReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.prescription_dispensing_name', [], 'en') ?: 'Prescription & Dispensing Compliance';
+        return __('reports.prescription_dispensing_name') ?: 'Prescription & Dispensing Compliance';
     }
 
     public function category(): string { return 'compliance'; }
 
     public function description(): string
     {
-        return __('reports.prescription_dispensing_desc', [], 'en')
+        return __('reports.prescription_dispensing_desc')
             ?: 'Prescription records, verification status, dispensing history, and dispensing activity by staff.';
     }
 

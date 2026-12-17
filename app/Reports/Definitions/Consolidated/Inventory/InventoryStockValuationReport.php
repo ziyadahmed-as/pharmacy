@@ -20,14 +20,14 @@ class InventoryStockValuationReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.inventory_stock_valuation_name', [], 'en') ?: 'Inventory Overview & Stock Valuation';
+        return __('reports.inventory_stock_valuation_name') ?: 'Inventory Overview & Stock Valuation';
     }
 
     public function category(): string { return 'inventory'; }
 
     public function description(): string
     {
-        return __('reports.inventory_stock_valuation_desc', [], 'en')
+        return __('reports.inventory_stock_valuation_desc')
             ?: 'Current stock on hand by batch, buying price, inventory valuation at cost and selling price.';
     }
 

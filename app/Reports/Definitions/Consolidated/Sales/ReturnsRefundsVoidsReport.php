@@ -20,14 +20,14 @@ class ReturnsRefundsVoidsReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.returns_refunds_voids_name', [], 'en') ?: 'Returns, Refunds & Voided Sales';
+        return __('reports.returns_refunds_voids_name') ?: 'Returns, Refunds & Voided Sales';
     }
 
     public function category(): string { return 'sales'; }
 
     public function description(): string
     {
-        return __('reports.returns_refunds_voids_desc', [], 'en')
+        return __('reports.returns_refunds_voids_desc')
             ?: 'Customer returns, refund amounts, voided transactions, authorization details, reasons, and responsible users.';
     }
 

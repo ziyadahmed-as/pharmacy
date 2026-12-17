@@ -19,14 +19,14 @@ class BatchFefoTraceabilityReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.batch_fefo_traceability_name', [], 'en') ?: 'Batch Sales & FEFO Traceability';
+        return __('reports.batch_fefo_traceability_name') ?: 'Batch Sales & FEFO Traceability';
     }
 
     public function category(): string { return 'sales'; }
 
     public function description(): string
     {
-        return __('reports.batch_fefo_traceability_desc', [], 'en')
+        return __('reports.batch_fefo_traceability_desc')
             ?: 'Batch-level sales breakdown with buying prices, gross profit, FEFO allocation history, and manual override details.';
     }
 

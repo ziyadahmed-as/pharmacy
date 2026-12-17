@@ -20,14 +20,14 @@ class StockMovementsAdjustmentsReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.stock_movements_adjustments_name', [], 'en') ?: 'Stock Movements, Adjustments & Traceability';
+        return __('reports.stock_movements_adjustments_name') ?: 'Stock Movements, Adjustments & Traceability';
     }
 
     public function category(): string { return 'inventory'; }
 
     public function description(): string
     {
-        return __('reports.stock_movements_adjustments_desc', [], 'en')
+        return __('reports.stock_movements_adjustments_desc')
             ?: 'Complete stock movement ledger, product velocity analysis, and stock adjustment approvals.';
     }
 

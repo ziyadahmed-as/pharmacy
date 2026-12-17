@@ -20,7 +20,7 @@ class ApprovalsLogReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.approvals_log_name', [], 'en') ?: 'Approvals Log & Turnaround';
+        return __('reports.approvals_log_name') ?: 'Approvals Log & Turnaround';
     }
 
     public function category(): string
@@ -30,7 +30,7 @@ class ApprovalsLogReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.approvals_log_desc', [], 'en') ?: 'Audit log of dual-control requests: who approved what, decisions, and turnaround duration.';
+        return __('reports.approvals_log_desc') ?: 'Audit log of dual-control requests: who approved what, decisions, and turnaround duration.';
     }
 
     public function availableFilters(): array
@@ -44,14 +44,14 @@ class ApprovalsLogReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         return [
-            __('reports.col_request_id', [], 'en') ?: 'Req #',
-            __('reports.col_type', [], 'en') ?: 'Type',
-            __('reports.col_summary', [], 'en') ?: 'Summary',
-            __('reports.col_requested_by', [], 'en') ?: 'Requested By',
-            __('reports.col_approved_by', [], 'en') ?: 'Decided By',
-            __('reports.col_status', [], 'en') ?: 'Status',
-            __('reports.col_turnaround', [], 'en') ?: 'Turnaround',
-            __('reports.col_created_at', [], 'en') ?: 'Requested At',
+            __('reports.col_request_id') ?: 'Req #',
+            __('reports.col_type') ?: 'Type',
+            __('reports.col_summary') ?: 'Summary',
+            __('reports.col_requested_by') ?: 'Requested By',
+            __('reports.col_approved_by') ?: 'Decided By',
+            __('reports.col_status') ?: 'Status',
+            __('reports.col_turnaround') ?: 'Turnaround',
+            __('reports.col_created_at') ?: 'Requested At',
         ];
     }
 

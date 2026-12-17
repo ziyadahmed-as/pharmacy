@@ -19,14 +19,14 @@ class CashPaymentsReconciliationReport extends BaseConsolidatedReport
 
     public function name(): string
     {
-        return __('reports.cash_payments_reconciliation_name', [], 'en') ?: 'Cash, Payments & Shift Reconciliation';
+        return __('reports.cash_payments_reconciliation_name') ?: 'Cash, Payments & Shift Reconciliation';
     }
 
     public function category(): string { return 'finance'; }
 
     public function description(): string
     {
-        return __('reports.cash_payments_reconciliation_desc', [], 'en')
+        return __('reports.cash_payments_reconciliation_desc')
             ?: 'Cash shift summaries, expected vs counted cash, variances, and daily closing history.';
     }
 

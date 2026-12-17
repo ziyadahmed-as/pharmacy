@@ -19,7 +19,7 @@ class StockValuationReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.stock_valuation_name', [], 'en') ?: 'Stock Valuation';
+        return __('reports.stock_valuation_name') ?: 'Stock Valuation';
     }
 
     public function category(): string
@@ -29,7 +29,7 @@ class StockValuationReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.stock_valuation_desc', [], 'en') ?: 'Total value of sellable stock on hand at retail selling price and buying price.';
+        return __('reports.stock_valuation_desc') ?: 'Total value of sellable stock on hand at retail selling price and buying price.';
     }
 
     public function availableFilters(): array
@@ -42,15 +42,15 @@ class StockValuationReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         $headers = [
-            __('reports.col_product', [], 'en') ?: 'Product',
-            __('reports.col_category', [], 'en') ?: 'Category',
-            __('reports.col_sellable_qty', [], 'en') ?: 'Sellable Qty',
-            __('reports.col_selling_price', [], 'en') ?: 'Retail Value',
+            __('reports.col_product') ?: 'Product',
+            __('reports.col_category') ?: 'Category',
+            __('reports.col_sellable_qty') ?: 'Sellable Qty',
+            __('reports.col_selling_price') ?: 'Retail Value',
         ];
 
         if ($this->canViewCost($user)) {
-            $headers[] = __('reports.col_cost_value', [], 'en') ?: 'Buying Value (ETB)';
-            $headers[] = __('reports.col_potential_profit', [], 'en') ?: 'Potential Margin';
+            $headers[] = __('reports.col_cost_value') ?: 'Buying Value (ETB)';
+            $headers[] = __('reports.col_potential_profit') ?: 'Potential Margin';
         }
 
         return $headers;

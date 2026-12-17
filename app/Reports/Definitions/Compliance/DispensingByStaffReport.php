@@ -21,7 +21,7 @@ class DispensingByStaffReport extends BaseReportDefinition
 
     public function name(): string
     {
-        return __('reports.dispensing_by_staff_name', [], 'en') ?: 'Dispensing by Staff';
+        return __('reports.dispensing_by_staff_name') ?: 'Dispensing by Staff';
     }
 
     public function category(): string
@@ -31,7 +31,7 @@ class DispensingByStaffReport extends BaseReportDefinition
 
     public function description(): string
     {
-        return __('reports.dispensing_by_staff_desc', [], 'en') ?: 'Audit of prescriptions verified, dispensed, or cancelled by dispenser staff.';
+        return __('reports.dispensing_by_staff_desc') ?: 'Audit of prescriptions verified, dispensed, or cancelled by dispenser staff.';
     }
 
     public function canView(User $user): bool
@@ -55,10 +55,10 @@ class DispensingByStaffReport extends BaseReportDefinition
     public function headers(User $user): array
     {
         return [
-            __('reports.col_dispenser', [], 'en') ?: 'Dispenser',
-            __('reports.col_total_dispensed', [], 'en') ?: 'Prescriptions Dispensed',
-            __('reports.col_controlled_count', [], 'en') ?: 'Controlled Drugs Dispensed',
-            __('reports.col_last_dispensed', [], 'en') ?: 'Last Dispensed Date',
+            __('reports.col_dispenser') ?: 'Dispenser',
+            __('reports.col_total_dispensed') ?: 'Prescriptions Dispensed',
+            __('reports.col_controlled_count') ?: 'Controlled Drugs Dispensed',
+            __('reports.col_last_dispensed') ?: 'Last Dispensed Date',
         ];
     }
 

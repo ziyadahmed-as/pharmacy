@@ -243,3 +243,46 @@ test('audit reports render within user_activity_security consolidated report', f
         ->assertOk()
         ->assertSee('Breakdown by');
 });
+
+test('reports sidebar and all consolidated report names translate into Amharic when locale is am', function () {
+    $owner = owner();
+    $owner->update(['locale' => 'am']);
+
+    actAs($owner);
+
+    $response = $this->get(route('reports.index'));
+    $response->assertOk()
+        ->assertSee('ሪፖርቶች')
+        ->assertSee('ሁሉም ሪፖርቶች')
+        ->assertSee('ሽያጭ እና ገቢ')
+        ->assertSee('ክምችት እና እቃዎች')
+        ->assertSee('ፋይናንስ')
+        ->assertSee('የህግ ተገዢነት እና ቁጥጥር')
+        ->assertSee('ኦዲት እና አስተዳደር')
+        ->assertSee('ሠራተኞች እና የስራ መኖር')
+        ->assertSee('የሽያጭ ማጠቃለያ እና የገቢ ትንተና')
+        ->assertSee('የምርት እና ምድብ የሽያጭ አፈፃፀም')
+        ->assertSee('የባች ሽያጭ እና FEFO ቅደም ተከተል')
+        ->assertSee('የተመለሱ እቃዎች፣ ተመላሽ ገንዘብ እና የተሰረዙ ሽያጮች')
+        ->assertSee('የክምችት አጠቃላይ እይታ እና ዋጋ ግምት')
+        ->assertSee('የክምችት ማስጠንቀቂያ እና የሚያበቃበት ቀን አስተዳደር')
+        ->assertSee('የክምችት እንቅስቃሴዎች፣ ማስተካከያዎች እና ክትትል')
+        ->assertSee('የክምችት ቆጠራ፣ ውድመት እና የአቅራቢ ተመላሾች')
+        ->assertSee('ጥሬ ገንዘብ፣ ክፍያዎች እና የፈረቃ ማስታረቅ')
+        ->assertSee('ወጪዎች፣ ትርፍ እና የብድር ሂሳቦች')
+        ->assertSee('የማዘዣ እና የመድሃኒት እደላ ተገዢነት')
+        ->assertSee('ቁጥጥር ስር መድሃኒቶች፣ የተጠሩ እቃዎች እና የውድመት ተገዢነት')
+        ->assertSee('የሠራተኛ አፈፃፀም እና ምርታማነት')
+        ->assertDontSee('Sales Summary & Revenue Analysis')
+        ->assertDontSee('Inventory Overview & Stock Valuation')
+        ->assertDontSee('Cash, Payments & Shift Reconciliation')
+        ->assertDontSee('Prescription & Dispensing Compliance')
+        ->assertDontSee('Staff Performance & Productivity')
+        ->assertDontSee('reports.category_')
+        ->assertDontSee('Toggle ሽያጭ');
+
+    app()->setLocale('am');
+    $registry = app(ReportRegistry::class);
+    expect($registry->get('user_activity_security')->name())->toBe('የተጠቃሚ እንቅስቃሴ እና የደህንነት ኦዲት');
+    expect($registry->get('approvals_governance_audit')->name())->toBe('ማጽደቂያዎች፣ አስተዳደር እና የኦዲት መዝገብ');
+});
