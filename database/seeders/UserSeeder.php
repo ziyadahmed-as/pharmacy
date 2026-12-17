@@ -68,7 +68,7 @@ class UserSeeder extends Seeder
             if (! Staff::where('user_id', $user->id)->exists()) {
                 Staff::create([
                     'name' => $data['name'],
-                    'phone' => '+251911000000',
+                    'phone' => '+251911173788',
                     'title' => ucwords(str_replace('_', ' ', $data['role'])),
                     'hire_date' => now()->subYear()->format('Y-m-d'),
                     'status' => 'active',
