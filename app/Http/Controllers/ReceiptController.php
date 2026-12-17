@@ -14,16 +14,20 @@ use Symfony\Component\HttpFoundation\Response;
 class ReceiptController extends Controller
 {
     /**
-     * Show the 80mm thermal receipt for a sale.
+     * Show the thermal / A4 receipt preview dashboard for a sale.
      * Reprints are marked COPY, logged in receipt_print_logs, and audited (E4).
      */
     public function show(Request $request, Sale $sale): View
     {
         $isReprint = $this->prepareReceipt($request, $sale);
+        $format = in_array($request->query('format', 'pos'), ['pos', '58mm', 'a4'], true)
+            ? (string) $request->query('format', 'pos')
+            : 'pos';
 
         return view('sales.receipt', [
             'sale' => $sale,
             'isReprint' => $isReprint,
+            'format' => $format,
         ]);
     }
 
@@ -33,12 +37,15 @@ class ReceiptController extends Controller
     public function pdf(Request $request, Sale $sale): Response
     {
         $isReprint = $this->prepareReceipt($request, $sale);
-        $pdf = ReceiptPdfGenerator::render($sale, $isReprint);
+        $format = in_array($request->query('format', 'a4'), ['pos', '58mm', 'a4'], true)
+            ? (string) $request->query('format', 'a4')
+            : 'a4';
+        $pdf = ReceiptPdfGenerator::render($sale, $isReprint, $format);
         $safeFilename = preg_replace('/[^A-Za-z0-9._\-]/', '-', (string) $sale->receipt_no) ?: (string) $sale->id;
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="receipt-'.$safeFilename.'.pdf"',
+            'Content-Disposition' => 'attachment; filename="receipt-'.$safeFilename.'-'.$format.'.pdf"',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'no-store, private',
         ]);
