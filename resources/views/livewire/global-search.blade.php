@@ -7,12 +7,12 @@
     {{-- Trigger button in top header --}}
     <button type="button"
             @click="open = true; $wire.open(); $nextTick(() => $refs.searchInput.focus())"
-            class="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-100 px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700 transition shadow-inner">
-        <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            aria-label="{{ __('search.placeholder') }}"
+            class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-100 p-2 sm:px-3 sm:py-1.5 text-xs text-slate-500 hover:text-slate-700 transition shadow-inner">
+        <svg class="h-4 w-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
         </svg>
-        <span class="hidden sm:inline">{{ __('search.placeholder') }}</span>
-        <span class="sm:hidden">{{ __('common.search') }}</span>
+        <span class="sr-only sm:not-sr-only sm:inline">{{ __('search.placeholder') }}</span>
         <kbd class="hidden md:inline-flex items-center gap-0.5 rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400 shadow-sm">
             <span>Ctrl</span><span>K</span>
         </kbd>

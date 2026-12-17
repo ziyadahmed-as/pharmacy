@@ -127,7 +127,7 @@
         {{ $emptyText }}
     </div>
 @else
-    <div x-data="{ hover: null, rows: @js($hoverPayload) }" class="relative select-none">
+    <div x-data="{ hover: null, rows: @js($hoverPayload) }" @click.outside="hover = null" class="relative select-none">
         @if (count($computedSeries) > 0)
             <div class="mb-3 flex flex-wrap items-center gap-2.5 text-xs">
                 @foreach ($computedSeries as $cs)
@@ -220,14 +220,15 @@
                     <rect x="{{ round($hitX, 2) }}" y="{{ $padTop }}" width="{{ round($hitW, 2) }}" height="{{ $plotH + 14 }}"
                           fill="transparent" class="cursor-pointer"
                           x-on:mouseenter="hover = {{ $i }}"
-                          x-on:mouseleave="if (hover === {{ $i }}) hover = null" />
+                          x-on:mouseleave="if (hover === {{ $i }}) hover = null"
+                          x-on:click="hover = (hover === {{ $i }} ? null : {{ $i }})" />
                 @endfor
             </svg>
 
             {{-- CryptoWatch / Windster Floating Tooltip --}}
             <div x-show="hover !== null" x-cloak
                  style="background-color: var(--pms-chart-tooltip-bg); border-color: var(--pms-chart-tooltip-border)"
-                 class="pointer-events-none absolute right-2 top-1 z-20 min-w-[190px] rounded-xl border px-3.5 py-2.5 text-xs shadow-xl backdrop-blur">
+                 class="pointer-events-none absolute right-2 top-1 z-20 min-w-[165px] max-w-[calc(100%-1rem)] rounded-xl border px-3 py-2 text-[11px] sm:min-w-[190px] sm:px-3.5 sm:py-2.5 sm:text-xs shadow-xl backdrop-blur">
                 <div class="mb-1.5 border-b border-slate-200/70 pb-1 font-semibold text-slate-900" x-text="hover !== null && rows[hover] ? rows[hover].label : ''"></div>
                 <template x-if="hover !== null && rows[hover]">
                     <div class="space-y-1">

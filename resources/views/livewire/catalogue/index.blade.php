@@ -344,7 +344,7 @@
                         @if ($isExpanded && ! empty($meta['batches']))
                             <tr wire:key="prod-batches-{{ $p->id }}" class="bg-slate-50/90">
                                 <td colspan="{{ $canViewCost ? 11 : 9 }}" class="px-6 py-4">
-                                    <div class="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+                                    <div class="rounded-xl border border-slate-200 bg-white overflow-x-auto shadow-xs">
                                         <div class="flex items-center justify-between px-4 py-2.5 bg-slate-50 border-b border-slate-200">
                                             <div class="text-xs font-bold text-slate-800">
                                                 {{ $p->brand }} — {{ __('catalogue.fefo_queue_title') }}

@@ -224,6 +224,7 @@
                     {{ __('cash_revenue.revenue_summary') }}
                 </h3>
             </div>
+            <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-100 text-sm dark:divide-slate-800">
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     <tr>
@@ -264,6 +265,7 @@
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
 
         {{-- Operating Expenses Breakdown Table --}}
@@ -276,6 +278,7 @@
                     {{ number_format($revenue['expenses'] / 100, 2) }} {{ $currency }}
                 </span>
             </div>
+            <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-100 text-sm dark:divide-slate-800">
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @foreach ($revenue['expenses_by_category'] as $cat => $amount)
@@ -296,6 +299,7 @@
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 
@@ -306,6 +310,7 @@
                 {{ __('cash_revenue.cash_summary') }}
             </h3>
         </div>
+        <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
                 <tr>
@@ -348,6 +353,7 @@
                 </tr>
             </tfoot>
         </table>
+        </div>
     </div>
 
     {{-- 4. Daily Reconciliation from Locked Days (FR-6.6, AC-24) --}}
@@ -360,6 +366,7 @@
                 {{ $cash['locked_days_summary']['days_count'] }} locked days
             </span>
         </div>
+        <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
             <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
                 <tr>

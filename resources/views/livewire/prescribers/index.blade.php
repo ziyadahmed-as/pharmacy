@@ -65,7 +65,7 @@
     </div>
 
     {{-- Prescribers Table --}}
-    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-sm">
             <thead class="bg-slate-50 dark:bg-slate-900/50 text-xs font-semibold uppercase text-slate-500">
                 <tr>

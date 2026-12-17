@@ -2,11 +2,11 @@
     {{-- Top Command Bar: Header & Actions --}}
     <div class="card p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('dashboard.owner.title') }}</h1>
                 <x-ui.badge variant="info">{{ __('dashboard.owner.live_command_centre') }}</x-ui.badge>
             </div>
-            <p class="text-xs text-slate-500 mt-1 flex items-center gap-2">
+            <p class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span>{{ __('dashboard.owner.subtitle') }}</span>
                 <span>·</span>
                 <span>{{ $data['period_label'] }}</span>
@@ -193,17 +193,17 @@
 
             {{-- Custom Date Range Picker (shown when custom selected or set) --}}
             @if ($period === 'custom')
-                <div class="flex items-center gap-2 text-xs">
-                    <input type="date" wire:model.live="dateFrom" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                <div class="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
+                    <input type="date" wire:model.live="dateFrom" class="flex-1 sm:flex-initial rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500">
                     <span class="text-slate-400">&rarr;</span>
-                    <input type="date" wire:model.live="dateTo" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                    <input type="date" wire:model.live="dateTo" class="flex-1 sm:flex-initial rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500">
                 </div>
             @endif
 
             {{-- Filter by Till --}}
-            <div class="flex items-center gap-1.5 text-xs">
-                <label for="filter_till" class="font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{{ __('dashboard.owner.filter_till') }}:</label>
-                <select id="filter_till" wire:model.live="tillId" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500">
+            <div class="flex items-center gap-1.5 text-xs w-full sm:w-auto">
+                <label for="filter_till" class="font-semibold text-slate-500 uppercase tracking-wider text-[11px] shrink-0">{{ __('dashboard.owner.filter_till') }}:</label>
+                <select id="filter_till" wire:model.live="tillId" class="flex-1 sm:flex-initial rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500">
                     <option value="">{{ __('dashboard.owner.all_tills') }}</option>
                     @foreach ($tills as $t)
                         <option value="{{ $t->id }}">{{ $t->name }}</option>
@@ -212,9 +212,9 @@
             </div>
 
             {{-- Filter by Staff --}}
-            <div class="flex items-center gap-1.5 text-xs">
-                <label for="filter_staff" class="font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{{ __('dashboard.owner.filter_staff') }}:</label>
-                <select id="filter_staff" wire:model.live="staffId" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500">
+            <div class="flex items-center gap-1.5 text-xs w-full sm:w-auto">
+                <label for="filter_staff" class="font-semibold text-slate-500 uppercase tracking-wider text-[11px] shrink-0">{{ __('dashboard.owner.filter_staff') }}:</label>
+                <select id="filter_staff" wire:model.live="staffId" class="flex-1 sm:flex-initial rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 px-3 text-xs focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-500">
                     <option value="">{{ __('dashboard.owner.all_staff') }}</option>
                     @foreach ($staffMembers as $s)
                         <option value="{{ $s->id }}">{{ $s->name }}</option>

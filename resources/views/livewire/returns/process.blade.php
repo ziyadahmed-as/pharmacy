@@ -61,8 +61,8 @@
                         </span>
                     </div>
 
-                    <div class="p-6">
-                        <table class="w-full text-sm">
+                    <div class="p-4 sm:p-6 overflow-x-auto">
+                        <table class="min-w-full text-sm">
                             <thead>
                                 <tr class="text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
                                     <th class="pb-3 text-left w-10"></th>

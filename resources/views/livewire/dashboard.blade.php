@@ -93,16 +93,16 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-6">
-                        <div class="text-right">
+                    <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-6">
+                        <div class="text-left sm:text-right">
                             <p class="text-xs uppercase font-semibold text-emerald-800">{{ __('dashboard.stat_shift_sales_count') }}</p>
                             <p class="text-lg font-bold font-mono text-emerald-950">{{ $activeShiftStats['sales_count'] ?? 0 }}</p>
                         </div>
-                        <div class="text-right">
+                        <div class="text-left sm:text-right">
                             <p class="text-xs uppercase font-semibold text-emerald-800">{{ __('dashboard.stat_shift_sales_total') }}</p>
                             <p class="text-lg font-bold font-mono text-emerald-950">{{ number_format(($activeShiftStats['sales_total'] ?? 0) / 100, 2) }} ETB</p>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                             <a href="{{ route('pos.sale') }}" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
                                 {{ __('dashboard.btn_pos') }}
                             </a>
@@ -230,7 +230,7 @@
                 {{-- Target Progress when shift is not open --}}
                 @if ($salesTargetProgress)
                     <div class="pt-3 border-t border-slate-100">
-                        <div class="flex items-center justify-between text-xs mb-1.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs mb-1.5">
                             <span class="font-semibold text-slate-800">
                                 {{ $salesTargetProgress['is_personal'] ? __('sales.targets.my_monthly_target') : __('sales.targets.pharmacy_monthly_target') }}
                                 <span class="font-normal text-slate-500">({{ $salesTargetProgress['period_label'] }})</span>

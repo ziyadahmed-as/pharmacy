@@ -93,7 +93,7 @@
             </div>
 
             <!-- Rows Table -->
-            <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="rounded-xl border border-slate-200 overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-xs">
                     <thead class="bg-slate-50/75 text-slate-500 uppercase tracking-wider font-semibold">
                         <tr>

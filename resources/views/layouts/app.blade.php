@@ -262,19 +262,29 @@
       x-data="{ sidebarOpen: false, sidebarCollapsed: localStorage.getItem('sidebarCollapsed') === 'true', toggleSidebar() { this.sidebarCollapsed = !this.sidebarCollapsed; localStorage.setItem('sidebarCollapsed', this.sidebarCollapsed); }, userMenuOpen: false, ...idleGuard({{ $idleMinutes * 60 }}, 60) }"
       x-init="start()"
       @click.window="touch(); userMenuOpen = false"
-      @keydown.window="touch()">
+      @keydown.window="touch()"
+      @keydown.escape.window="sidebarOpen = false; userMenuOpen = false">
 
-<div class="flex h-full">
+<div class="flex h-[100dvh] w-full overflow-hidden">
     {{-- ========== SIDEBAR ========== --}}
     {{-- Mobile overlay --}}
-    <div x-show="sidebarOpen" x-cloak class="fixed inset-0 z-40 bg-slate-900/50 md:hidden" @click="sidebarOpen = false"></div>
+    <div x-show="sidebarOpen"
+         x-transition:enter="transition-opacity ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition-opacity ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         x-cloak
+         class="fixed inset-0 z-40 bg-slate-900/55 backdrop-blur-[1px] md:hidden"
+         @click="sidebarOpen = false"></div>
 
     <aside
         :class="[
-            sidebarOpen ? 'translate-x-0 w-72' : '-translate-x-full md:translate-x-0',
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
             sidebarCollapsed ? 'md:w-14' : 'md:w-64'
         ]"
-        class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-200 bg-white shadow-xl transition-all duration-200 ease-in-out md:static md:z-auto md:flex md:shadow-none"
+        class="fixed inset-y-0 left-0 z-50 flex h-[100dvh] w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-200 ease-in-out md:static md:z-auto md:h-auto md:max-w-none md:shadow-none md:transition-all"
         aria-label="{{ __('nav.main') }}">
 
         {{-- Brand --}}
@@ -304,18 +314,19 @@
                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
             </button>
             {{-- Close btn (mobile) --}}
-            <button @click="sidebarOpen = false" class="rounded-md p-1 text-slate-400 hover:bg-slate-100 md:hidden" aria-label="Close menu">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button type="button" @click="sidebarOpen = false" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 md:hidden" aria-label="Close menu">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
         {{-- Navigation --}}
-        <nav class="flex-1 space-y-1 overflow-y-auto px-2.5 py-3 text-sm">
+        <nav class="flex-1 min-h-0 space-y-1 overflow-y-auto overscroll-contain px-2.5 py-3 text-sm">
             {{-- Dashboard link (business roles; System Admin lands on User Management) --}}
             @if (! auth()->user()?->isSystemAdmin())
                 <a href="{{ route('dashboard') }}"
+                   @click="if (window.innerWidth < 768) sidebarOpen = false"
                    title="{{ __('nav.dashboard') }}"
-                   :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2'"
+                   :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2.5 md:py-2'"
                    @class([
                        'flex items-center rounded-lg text-sm font-medium transition',
                        'bg-teal-50 text-teal-700 border-l-2 border-teal-600 font-semibold' => request()->routeIs('dashboard'),
@@ -345,7 +356,7 @@
                     <button type="button"
                             title="{{ $groupTitle }}"
                             @click="if (sidebarCollapsed && !sidebarOpen) { sidebarCollapsed = false; localStorage.setItem('sidebarCollapsed', 'false'); open = true; } else { open = !open; }"
-                            :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2.5' : 'justify-between px-3 py-2'"
+                            :class="sidebarCollapsed && !sidebarOpen ? 'justify-center px-0 py-2.5' : 'justify-between px-3 py-2.5 md:py-2'"
                             class="relative w-full flex items-center gap-2.5 rounded-lg text-sm font-semibold tracking-tight transition cursor-pointer select-none {{ $isGroupActive ? 'text-teal-900 bg-teal-50/80' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50' }}">
                         <div class="flex items-center gap-2.5 min-w-0">
                             @switch($group['key'])
@@ -444,8 +455,9 @@
                             <div x-data="{ activeCat: '{{ $activeReportCat }}' }" class="space-y-0.5">
                                 {{-- All Reports --}}
                                 <a href="{{ route('reports.index') }}"
+                                   @click="if (window.innerWidth < 768) sidebarOpen = false"
                                    @class([
-                                       'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] leading-5 font-medium transition',
+                                       'flex items-center gap-2 rounded-md px-2.5 py-2 md:py-1.5 text-[13px] leading-5 font-medium transition',
                                        'bg-teal-50 font-semibold text-teal-800' => $isOverviewActive,
                                        'text-slate-600 hover:bg-slate-50 hover:text-slate-900' => ! $isOverviewActive,
                                    ])>
@@ -468,7 +480,8 @@
                                             'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' => ! $isCatSelected,
                                         ])>
                                             <a href="{{ route('reports.index', ['category' => $catKey]) }}"
-                                               class="flex min-w-0 flex-1 items-center gap-2 truncate">
+                                               @click="if (window.innerWidth < 768) sidebarOpen = false"
+                                               class="flex min-w-0 flex-1 items-center gap-2 py-1 truncate">
                                                 @switch($catKey)
                                                     @case('sales')
                                                         <svg class="h-3.5 w-3.5 shrink-0 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
@@ -496,8 +509,9 @@
                                             @else
                                                 <button type="button"
                                                         @click.stop="activeCat = (activeCat === '{{ $catKey }}' ? '' : '{{ $catKey }}')"
-                                                        class="flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[11px] text-slate-500 hover:bg-slate-200/60"
-                                                        title="{{ $catLabels[$catKey] ?? ucfirst($catKey) }}">
+                                                        class="flex shrink-0 min-h-[32px] min-w-[36px] items-center justify-center gap-0.5 rounded-md px-1.5 py-1 text-[11px] text-slate-500 hover:bg-slate-200/60"
+                                                        title="{{ $catLabels[$catKey] ?? ucfirst($catKey) }}"
+                                                        :aria-expanded="activeCat === '{{ $catKey }}'">
                                                     <span class="rounded bg-slate-100 px-1.5 font-semibold text-slate-600">{{ count($catReports) }}</span>
                                                     <svg class="h-3 w-3 transition-transform duration-150" :class="activeCat === '{{ $catKey }}' ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
@@ -519,8 +533,9 @@
                                                 @foreach ($catReports as $rep)
                                                     @php $isRepActive = $activeReportType === $rep->key(); @endphp
                                                     <a href="{{ route('reports.run', ['type' => $rep->key()]) }}"
+                                                       @click="if (window.innerWidth < 768) sidebarOpen = false"
                                                        @class([
-                                                           'block truncate rounded px-2.5 py-1 text-xs leading-5 transition',
+                                                           'block truncate rounded px-2.5 py-1.5 md:py-1 text-xs leading-5 transition',
                                                            'bg-teal-50 font-semibold text-teal-800' => $isRepActive,
                                                            'text-slate-500 hover:bg-slate-50 hover:text-slate-900' => ! $isRepActive,
                                                        ])>
@@ -538,8 +553,9 @@
                                     @continue
                                 @endif
                                 <a href="{{ route($item['route']) }}"
+                                   @click="if (window.innerWidth < 768) sidebarOpen = false"
                                    @class([
-                                       'group flex items-center justify-between rounded-md px-2.5 py-1.5 transition text-[13px] leading-5',
+                                       'group flex items-center justify-between rounded-md px-2.5 py-2 md:py-1.5 transition text-[13px] leading-5',
                                        'bg-teal-50 font-semibold text-teal-800 border-l-2 border-teal-600' => request()->routeIs($item['route'].'*'),
                                        'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium border-l-2 border-transparent' => ! request()->routeIs($item['route'].'*'),
                                    ])>
@@ -588,14 +604,40 @@
             @endforeach
         </nav>
 
-        {{-- Sidebar footer --}}
+        {{-- Sidebar footer: User info + Mobile quick account/logout actions --}}
         @if ($authUser)
-        <div class="border-t border-slate-100 p-2.5">
-            <div class="flex items-center gap-2.5 rounded-md px-2 py-1.5" :class="sidebarCollapsed && !sidebarOpen ? 'justify-center' : ''">
-                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-semibold text-teal-700" title="{{ $authUser->name }}">{{ $initials }}</div>
+        <div class="shrink-0 border-t border-slate-100 p-2.5 space-y-2">
+            <div class="flex items-center gap-2.5 rounded-md px-2 py-1" :class="sidebarCollapsed && !sidebarOpen ? 'justify-center' : ''">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-semibold text-white shadow-xs" title="{{ $authUser->name }}">{{ $initials }}</div>
                 <div x-show="!sidebarCollapsed || sidebarOpen" class="min-w-0 flex-1">
                     <div class="truncate text-sm font-semibold text-slate-900">{{ $authUser->name }}</div>
-                    <div class="truncate text-xs text-slate-400">{{ $actingRole?->label() ?? __('roles.none') }}</div>
+                    <div class="truncate text-xs text-slate-500">{{ $actingRole?->label() ?? __('roles.none') }}</div>
+                </div>
+            </div>
+            <div x-show="!sidebarCollapsed || sidebarOpen" class="space-y-1.5 md:hidden">
+                @if (count($authUser->roleEnums()) > 1)
+                    <a href="{{ route('acting-role') }}"
+                       @click="sidebarOpen = false"
+                       class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+                        <svg class="h-3.5 w-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                        <span class="truncate">{{ __('auth.switch_role') }}</span>
+                    </a>
+                @endif
+                <div class="grid grid-cols-2 gap-1.5">
+                    <a href="{{ route('security') }}"
+                       @click="sidebarOpen = false"
+                       class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+                        <svg class="h-3.5 w-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <span class="truncate">{{ __('nav.security') }}</span>
+                    </a>
+                    <form method="POST" action="{{ route('logout') }}" class="w-full">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition">
+                            <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                            <span class="truncate">{{ __('auth.logout') }}</span>
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -606,42 +648,51 @@
     <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
 
         {{-- ---- HEADER ---- --}}
-        <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/90 bg-white/95 backdrop-blur-sm px-4 sm:px-6">
+        <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm px-2.5 sm:px-6">
 
-            {{-- Left: hamburger + desktop sidebar toggle + page title + global search --}}
-            <div class="flex items-center gap-3">
-                <button @click.stop="sidebarOpen = !sidebarOpen" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden" aria-label="Menu">
+            {{-- Left: hamburger + desktop sidebar toggle + brand + global search --}}
+            <div class="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
+                <button type="button"
+                        @click.stop="sidebarOpen = !sidebarOpen"
+                        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 md:hidden"
+                        aria-label="Menu"
+                        :aria-expanded="sidebarOpen">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
                 </button>
-                <button @click="toggleSidebar()" class="hidden md:inline-flex rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition" aria-label="Toggle Sidebar">
+                <button type="button"
+                        @click="toggleSidebar()"
+                        class="hidden md:inline-flex rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+                        aria-label="Toggle Sidebar">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
                 </button>
-                <a href="{{ auth()->user()?->isSystemAdmin() ? route('users.index') : route('dashboard') }}" class="flex items-center gap-2.5 min-w-0">
+                <a href="{{ auth()->user()?->isSystemAdmin() ? route('users.index') : route('dashboard') }}" class="flex items-center gap-2 min-w-0">
                     @if ($brandLogoUrl)
                         <img src="{{ $brandLogoUrl }}" alt="{{ $brandName }}" class="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shadow-xs">
                     @else
                         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-teal-500 to-teal-700 text-white font-bold text-xs shadow-xs lg:hidden">Rx</div>
                     @endif
-                    <span class="truncate text-sm font-semibold text-slate-900 max-w-[180px] sm:max-w-[280px] lg:max-w-none">
+                    <span class="hidden min-[360px]:inline truncate text-xs sm:text-sm font-semibold text-slate-900 max-w-[95px] sm:max-w-[220px] lg:max-w-none">
                         {{ $brandName }}
                     </span>
                 </a>
                 {{-- Global Search Bar trigger --}}
                 @if ($authUser)
-                    <livewire:global-search />
+                    <div class="shrink-0">
+                        <livewire:global-search />
+                    </div>
                 @endif
             </div>
 
             {{-- Right: actions --}}
             @if ($authUser)
-            <div class="flex items-center gap-2">
+            <div class="flex shrink-0 items-center gap-1 sm:gap-2">
                 @if ($currentShift)
                     <a href="{{ route('shifts.close') }}"
-                       class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 transition shadow-sm"
+                       class="hidden md:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 transition shadow-sm"
                        title="{{ __('shifts.shift_open') }}: {{ $currentShift->till->name }} - {{ __('shifts.close_shift_button') }}">
                         <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span class="font-semibold">{{ $currentShift->till->name }}</span>
@@ -650,7 +701,7 @@
                     </a>
                 @elseif ($authUser->hasPermission('shifts.open'))
                     <a href="{{ route('shifts.open') }}"
-                       class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 transition shadow-sm"
+                       class="hidden md:inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 transition shadow-sm"
                        title="{{ __('shifts.no_open_shift') }}">
                         <span class="h-2 w-2 rounded-full bg-amber-400"></span>
                         <span>{{ __('shifts.no_open_shift') }}</span>
@@ -664,7 +715,7 @@
                 <button type="button"
                         x-data="{ dark: document.documentElement.classList.contains('dark') }"
                         @click="dark = !dark; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('darkMode', dark)"
-                        class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition"
+                        class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition"
                         aria-label="Toggle Night Mode">
                     <svg x-show="!dark" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
                     <svg x-show="dark" x-cloak class="h-5 w-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
@@ -672,31 +723,35 @@
 
                 {{-- Notification Bell --}}
                 <a href="{{ route('notifications') }}"
-                   class="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
+                   class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition"
                    aria-label="{{ __('nav.notifications') }}">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                     </svg>
                     @if ($unread > 0)
-                        <span class="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-xs font-bold text-white leading-none">{{ $unread > 9 ? '9+' : $unread }}</span>
+                        <span class="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white leading-none">{{ $unread > 9 ? '9+' : $unread }}</span>
                     @endif
                 </a>
 
-                {{-- User menu --}}
+                {{-- User Profile & Logout Menu --}}
                 <div class="relative" @click.stop>
-                    <button @click="userMenuOpen = !userMenuOpen"
-                            class="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-slate-100 transition text-left">
-                        <div class="flex h-8 w-8 items-center justify-center rounded-full bg-teal-600 text-sm font-semibold text-white shadow-sm">{{ $initials }}</div>
-                        <div class="hidden sm:block">
-                            <div class="text-sm font-semibold text-slate-900 leading-tight">{{ $authUser->name }}</div>
-                            <div class="text-xs text-slate-500 leading-tight">{{ $actingRole?->label() ?? __('roles.none') }}</div>
+                    <button type="button"
+                            @click="userMenuOpen = !userMenuOpen"
+                            :aria-expanded="userMenuOpen"
+                            aria-haspopup="true"
+                            aria-label="{{ $authUser->name }}"
+                            class="flex items-center gap-1.5 sm:gap-2 rounded-lg px-1.5 sm:px-2 py-1.5 hover:bg-slate-100 transition text-left">
+                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs sm:text-sm font-semibold text-white shadow-sm ring-2 ring-teal-500/20">{{ $initials }}</div>
+                        <div class="hidden sm:block max-w-[130px]">
+                            <div class="truncate text-sm font-semibold text-slate-900 leading-tight">{{ $authUser->name }}</div>
+                            <div class="truncate text-xs text-slate-500 leading-tight">{{ $actingRole?->label() ?? __('roles.none') }}</div>
                         </div>
-                        <svg class="h-4 w-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-400 shrink-0 transition-transform duration-150" :class="userMenuOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </button>
 
-                    {{-- Dropdown --}}
+                    {{-- Responsive Dropdown (never clipped on narrow mobile viewports) --}}
                     <div x-show="userMenuOpen" x-cloak
                          x-transition:enter="transition ease-out duration-100"
                          x-transition:enter-start="opacity-0 scale-95"
@@ -704,30 +759,75 @@
                          x-transition:leave="transition ease-in duration-75"
                          x-transition:leave-start="opacity-100 scale-100"
                          x-transition:leave-end="opacity-0 scale-95"
-                         class="absolute right-0 top-full mt-1.5 w-52 origin-top-right rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl ring-1 ring-slate-100">
+                         class="fixed inset-x-3 top-16 z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-64 origin-top-right rounded-2xl border border-slate-200 bg-white py-2 shadow-2xl ring-1 ring-slate-900/5 dark:border-slate-700 dark:bg-slate-800">
 
-                        <div class="border-b border-slate-100 px-4 py-2.5">
-                            <div class="text-sm font-semibold text-slate-900">{{ $authUser->name }}</div>
-                            <div class="text-xs text-slate-500">{{ $authUser->username }}</div>
+                        {{-- Profile Summary --}}
+                        <div class="flex items-center gap-3 border-b border-slate-100 px-4 py-2.5 dark:border-slate-700">
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-600 text-sm font-bold text-white shadow-xs">{{ $initials }}</div>
+                            <div class="min-w-0 flex-1">
+                                <div class="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{{ $authUser->name }}</div>
+                                <div class="truncate text-xs text-slate-500 dark:text-slate-400">{{ $authUser->username }}</div>
+                                <span class="mt-1 inline-flex items-center rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">
+                                    {{ $actingRole?->label() ?? __('roles.none') }}
+                                </span>
+                            </div>
                         </div>
 
-                        @if (count($authUser->roleEnums()) > 1)
-                        <a href="{{ route('acting-role') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition">
-                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                            {{ __('auth.switch_role') }}
-                        </a>
+                        {{-- Mobile Shift Quick Status --}}
+                        @if ($currentShift)
+                            <a href="{{ route('shifts.close') }}" @click="userMenuOpen = false" class="flex md:hidden items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-xs font-medium text-emerald-800 bg-emerald-50/70 hover:bg-emerald-100/80 transition dark:border-slate-700 dark:bg-emerald-950/30 dark:text-emerald-300">
+                                <span class="flex items-center gap-2 min-w-0">
+                                    <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                                    <span class="truncate font-semibold">{{ $currentShift->till->name }}</span>
+                                </span>
+                                <span class="shrink-0 underline font-semibold">{{ __('shifts.close_shift_button') }}</span>
+                            </a>
+                        @elseif ($authUser->hasPermission('shifts.open'))
+                            <a href="{{ route('shifts.open') }}" @click="userMenuOpen = false" class="flex md:hidden items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-xs font-medium text-amber-800 bg-amber-50/70 hover:bg-amber-100/80 transition dark:border-slate-700 dark:bg-amber-950/30 dark:text-amber-300">
+                                <span class="flex items-center gap-2 min-w-0">
+                                    <span class="h-2 w-2 rounded-full bg-amber-500 shrink-0"></span>
+                                    <span class="truncate">{{ __('shifts.no_open_shift') }}</span>
+                                </span>
+                                <span class="shrink-0 underline font-semibold">{{ __('shifts.open_shift') }}</span>
+                            </a>
                         @endif
 
-                        <a href="{{ route('security') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition">
-                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                            {{ __('nav.security') }}
-                        </a>
+                        <div class="py-1">
+                            @if (count($authUser->roleEnums()) > 1)
+                            <a href="{{ route('acting-role') }}" @click="userMenuOpen = false" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition dark:text-slate-200 dark:hover:bg-slate-700/60">
+                                <svg class="h-4 w-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                                {{ __('auth.switch_role') }}
+                            </a>
+                            @endif
 
-                        <div class="border-t border-slate-100 mt-1 pt-1">
+                            <a href="{{ route('security') }}" @click="userMenuOpen = false" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition dark:text-slate-200 dark:hover:bg-slate-700/60">
+                                <svg class="h-4 w-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                {{ __('nav.security') }}
+                            </a>
+
+                            <a href="{{ route('notifications') }}" @click="userMenuOpen = false" class="flex items-center justify-between gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition dark:text-slate-200 dark:hover:bg-slate-700/60">
+                                <span class="flex items-center gap-2.5">
+                                    <svg class="h-4 w-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                                    {{ __('nav.notifications') }}
+                                </span>
+                                @if ($unread > 0)
+                                    <span class="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white leading-none">{{ $unread > 99 ? '99+' : $unread }}</span>
+                                @endif
+                            </a>
+
+                            @if ($authUser->hasPermission('settings.view'))
+                            <a href="{{ route('settings.index') }}" @click="userMenuOpen = false" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition dark:text-slate-200 dark:hover:bg-slate-700/60">
+                                <svg class="h-4 w-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                {{ __('nav.settings') }}
+                            </a>
+                            @endif
+                        </div>
+
+                        <div class="border-t border-slate-100 mt-1 pt-1 dark:border-slate-700">
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button type="submit" class="flex w-full items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 transition">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                                <button type="submit" class="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 transition dark:text-rose-400 dark:hover:bg-rose-950/40">
+                                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                                     {{ __('auth.logout') }}
                                 </button>
                             </form>
@@ -739,8 +839,8 @@
         </header>
 
         {{-- ---- PAGE CONTENT ---- --}}
-        <main class="flex-1 overflow-y-auto">
-            <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <main class="flex-1 overflow-x-hidden overflow-y-auto">
+            <div class="mx-auto w-full max-w-7xl px-3.5 py-4 sm:px-6 sm:py-6 lg:px-8">
                 @if (session('status'))
                     <div class="mb-5 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
                         <svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>

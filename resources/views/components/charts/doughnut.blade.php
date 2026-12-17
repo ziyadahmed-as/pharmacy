@@ -45,7 +45,7 @@
         {{ $emptyText }}
     </div>
 @else
-    <div x-data="{ active: null, segs: @js($segmentLookup) }" class="grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
+    <div x-data="{ active: null, segs: @js($segmentLookup) }" @click.outside="active = null" class="grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
         {{-- Ring Visualization with Dynamic Center Readout --}}
         <div class="relative mx-auto flex h-44 w-44 items-center justify-center sm:col-span-5">
             <svg viewBox="0 0 140 140" class="h-full w-full -rotate-90 transform overflow-visible" role="img" aria-label="Distribution doughnut chart">
@@ -61,7 +61,8 @@
                             x-bind:stroke-width="active === {{ $seg['idx'] }} ? 19.5 : 15.5"
                             x-bind:opacity="active === null || active === {{ $seg['idx'] }} ? 1 : 0.35"
                             x-on:mouseenter="active = {{ $seg['idx'] }}"
-                            x-on:mouseleave="active = null" />
+                            x-on:mouseleave="active = null"
+                            x-on:click="active = (active === {{ $seg['idx'] }} ? null : {{ $seg['idx'] }})" />
                 @endforeach
             </svg>
             <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
@@ -81,7 +82,8 @@
                 <div class="cursor-pointer rounded-xl border border-transparent px-3 py-2 text-xs sm:text-sm transition"
                      x-bind:class="active === {{ $seg['idx'] }} ? 'bg-slate-100 border-slate-200' : 'hover:bg-slate-50'"
                      x-on:mouseenter="active = {{ $seg['idx'] }}"
-                     x-on:mouseleave="active = null">
+                     x-on:mouseleave="active = null"
+                     x-on:click="active = (active === {{ $seg['idx'] }} ? null : {{ $seg['idx'] }})">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex min-w-0 items-center gap-2">
                             <span class="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/50" style="background-color: {{ $seg['color'] }}"></span>

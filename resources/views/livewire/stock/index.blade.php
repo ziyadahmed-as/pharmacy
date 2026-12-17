@@ -255,7 +255,7 @@
                         @if ($isExpanded)
                             <tr class="bg-slate-50/75">
                                 <td colspan="{{ $canViewCost ? 9 : 8 }}" class="px-6 py-4">
-                                    <div class="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+                                    <div class="rounded-xl border border-slate-200 bg-white overflow-x-auto shadow-xs">
                                         <div class="px-4 py-2.5 bg-slate-100/70 border-b border-slate-200 text-xs font-semibold text-slate-600 flex items-center justify-between">
                                             <span>{{ __('catalogue.batches_for_product', ['brand' => $p->brand]) }}</span>
                                             <span class="text-slate-400 font-medium">{{ $p->batches->count() }} {{ __('catalogue.batches_count') }}</span>

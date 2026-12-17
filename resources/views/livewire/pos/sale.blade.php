@@ -5,7 +5,7 @@
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ __('sales.pos_title') }}</h1>
             <p class="text-sm text-slate-500">{{ __('sales.pos_subtitle') }}</p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             @if ($currentShift)
                 <div class="inline-flex items-center gap-2 rounded-xl bg-teal-50 border border-teal-200 px-3.5 py-1.5 text-xs font-semibold text-teal-800 shadow-sm">
                     <span class="h-2.5 w-2.5 rounded-full bg-teal-500 animate-pulse"></span>
@@ -1168,7 +1168,7 @@
 
         {{-- Drawer header --}}
         <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4 shrink-0">
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                 <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-100 text-teal-700">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>

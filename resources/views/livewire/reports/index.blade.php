@@ -318,19 +318,21 @@
 
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($period === 'custom')
-                        <input type="date" wire:model.live="startDate" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
-                        <span class="text-sm text-gray-400">to</span>
-                        <input type="date" wire:model.live="endDate" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
+                        <div class="flex w-full sm:w-auto items-center gap-2">
+                            <input type="date" wire:model.live="startDate" class="flex-1 sm:flex-initial rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 focus:border-teal-500 focus:outline-none">
+                            <span class="text-sm text-gray-400">to</span>
+                            <input type="date" wire:model.live="endDate" class="flex-1 sm:flex-initial rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 focus:border-teal-500 focus:outline-none">
+                        </div>
                     @endif
 
-                    <select wire:model.live="categoryId" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
+                    <select wire:model.live="categoryId" class="w-full sm:w-auto rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-teal-500 focus:outline-none">
                         <option value="">{{ __('reports.all_categories') }}</option>
                         @foreach ($categoriesList as $cat)
                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                         @endforeach
                     </select>
 
-                    <select wire:model.live="groupBy" class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none">
+                    <select wire:model.live="groupBy" class="w-full sm:w-auto rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 focus:border-teal-500 focus:outline-none">
                         <option value="day">{{ __('reports.group_day') }}</option>
                         <option value="week">{{ __('reports.group_week') }}</option>
                         <option value="month">{{ __('reports.group_month') }}</option>

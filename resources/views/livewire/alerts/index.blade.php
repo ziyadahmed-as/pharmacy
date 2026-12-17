@@ -284,7 +284,7 @@
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $sec['badge'] }}">{{ $items->count() }} batches</span>
                             </h2>
                         </div>
-                        <div class="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+                        <div class="rounded-xl border border-slate-200 bg-white overflow-x-auto shadow-xs">
                             <table class="min-w-full divide-y divide-slate-200 text-xs">
                                 <thead class="bg-slate-50/75 text-slate-500 uppercase tracking-wider font-semibold">
                                     <tr>
