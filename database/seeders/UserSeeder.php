@@ -22,58 +22,23 @@ class UserSeeder extends Seeder
 
         $users = [
             [
-                'name' => 'System Admin',
-                'username' => 'admin',
-                'email' => 'admin@pms.local',
-                'password' => 'password',
-                'role' => RoleEnum::SystemAdmin->value,
-            ],
-            [
-                'name' => 'System Administrator',
-                'username' => 'sysadmin',
-                'email' => 'sysadmin@pms.local',
-                'password' => 'password',
-                'role' => RoleEnum::SystemAdmin->value,
-            ],
-            [
                 'name' => 'Pharmacy Owner',
                 'username' => 'owner',
-                'email' => 'owner@pms.local',
-                'password' => 'password',
-                'role' => RoleEnum::Owner->value,
-            ],
-            [
-                'name' => 'Pharmacy Owner',
-                'username' => 'owner_user',
-                'email' => 'owner_user@pms.local',
+                'email' => 'owner@pms.com',
                 'password' => 'password',
                 'role' => RoleEnum::Owner->value,
             ],
             [
                 'name' => 'Pharmacy Manager',
                 'username' => 'manager',
-                'email' => 'manager@pms.local',
-                'password' => 'password',
-                'role' => RoleEnum::PharmacyManager->value,
-            ],
-            [
-                'name' => 'Pharmacy Manager',
-                'username' => 'manager_user',
-                'email' => 'manager_user@pms.local',
+                'email' => 'manager@pms.com',
                 'password' => 'password',
                 'role' => RoleEnum::PharmacyManager->value,
             ],
             [
                 'name' => 'Pharmacy Staff',
                 'username' => 'staff',
-                'email' => 'staff@pms.local',
-                'password' => 'password',
-                'role' => RoleEnum::PharmacyStaff->value,
-            ],
-            [
-                'name' => 'Pharmacy Staff',
-                'username' => 'staff_user',
-                'email' => 'staff_user@pms.local',
+                'email' => 'staff@pms.com',
                 'password' => 'password',
                 'role' => RoleEnum::PharmacyStaff->value,
             ],
@@ -99,8 +64,8 @@ class UserSeeder extends Seeder
                 }
             }
 
-            // Create Staff record for non-admin accounts if not already linked
-            if ($data['role'] !== RoleEnum::SystemAdmin->value && ! Staff::where('user_id', $user->id)->exists()) {
+            // Create Staff record for operational accounts if not already linked
+            if (! Staff::where('user_id', $user->id)->exists()) {
                 Staff::create([
                     'name' => $data['name'],
                     'phone' => '+251911000000',

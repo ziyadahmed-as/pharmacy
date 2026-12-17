@@ -6,12 +6,10 @@ use App\Enums\Role as RoleEnum;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 /**
- * Creates the first SA, Owner and Pharmacy Manager from .env values.
- * No password is ever hard-coded: if a password variable is empty a random one is
- * generated and printed once on the console. Accounts must change it on first login.
+ * Creates the initial Owner and Pharmacy Manager from .env values (defaulting to password 'password').
+ * System Admin is intentionally omitted from seeders.
  * Safe to run again: existing usernames are left untouched.
  */
 class BootstrapSeeder extends Seeder
@@ -21,7 +19,6 @@ class BootstrapSeeder extends Seeder
         $this->call(RolePermissionSeeder::class);
 
         $accounts = [
-            [RoleEnum::SystemAdmin, 'sa'],
             [RoleEnum::Owner, 'owner'],
             [RoleEnum::PharmacyManager, 'pm'],
         ];
@@ -32,12 +29,7 @@ class BootstrapSeeder extends Seeder
                 continue;
             }
 
-            $password = config("pms.bootstrap.{$prefix}_password");
-            $generated = false;
-            if (! $password) {
-                $password = Str::password(16, symbols: false);
-                $generated = true;
-            }
+            $password = config("pms.bootstrap.{$prefix}_password") ?: 'password';
 
             $user = User::create([
                 'name' => config("pms.bootstrap.{$prefix}_name"),
@@ -45,13 +37,9 @@ class BootstrapSeeder extends Seeder
                 'password' => $password,           // hashed by the model cast
                 'is_active' => true,
                 'account_status' => User::STATUS_ACTIVE,
-                'must_change_password' => true,
+                'must_change_password' => false,
             ]);
             $user->roles()->attach(Role::where('slug', $role->value)->value('id'));
-
-            if ($generated && $this->command) {
-                $this->command->warn("Generated password for {$role->value} '{$username}': {$password}  (shown once)");
-            }
         }
     }
 }
