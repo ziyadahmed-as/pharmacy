@@ -341,4 +341,23 @@
         @endif
     </div>
 
+    {{-- ══════════════════════════════════════════════════════════════════
+         6. PAGINATED PRESCRIPTION RECORDS (11 COLUMNS, ROLE-SCOPED)
+    ══════════════════════════════════════════════════════════════════ --}}
+    <x-prescriptions.paginated-table
+        :prescriptions="$prescriptions"
+        title="Prescription Records"
+        subtitle="Most recent prescriptions first — scoped by your role permissions"
+        search-model="search"
+        status-model="statusFilter"
+        per-page-model="perPage"
+        creator-model="createdByFilter"
+        :creators="$creators"
+        :can-filter-creator="$canFilterCreator"
+        clear-action="clearTableFilters"
+        :search="$search"
+        :status-value="$statusFilter"
+        :per-page="$perPage"
+    />
+
 </div>

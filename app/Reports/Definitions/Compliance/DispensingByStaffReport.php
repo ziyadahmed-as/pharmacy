@@ -40,7 +40,7 @@ class DispensingByStaffReport extends BaseReportDefinition
             return false;
         }
 
-        return $user->hasAnyRole([Role::Owner, Role::PharmacyManager, Role::PharmacyStaff]);
+        return $user->hasAnyRole([Role::Owner, Role::PharmacyManager]);
     }
 
     public function availableFilters(): array

@@ -137,7 +137,8 @@ test('Pharmacy staff is denied access to sensitive compliance and audit reports 
     // Access to index is allowed for staff (operational scope)
     $this->get(route('reports.index'))->assertStatus(200);
 
-    // Restricted compliance/audit reports — these constituents are inside PM/OW-only consolidated reports
+    // Restricted compliance/audit reports — these are PM/Owner-only reports
+    $this->get(route('reports.run', ['type' => 'prescription_dispensing']))->assertStatus(403);
     $this->get(route('reports.run', ['type' => 'controlled_drugs_recalls']))->assertStatus(403);
     $this->get(route('reports.run', ['type' => 'stocktake_disposals']))->assertStatus(403);
     $this->get(route('reports.run', ['type' => 'user_activity_security']))->assertStatus(403);
@@ -145,14 +146,13 @@ test('Pharmacy staff is denied access to sensitive compliance and audit reports 
     $this->get(route('reports.run', ['type' => 'expenses_profit_credit']))->assertStatus(403);
 });
 
-test('Pharmacy staff is allowed access to operational stock, sales, and prescription reports (A1)', function () {
+test('Pharmacy staff is allowed access to operational stock and sales reports (A1)', function () {
     $staff = ps();
     actAs($staff);
 
     $this->get(route('reports.run', ['type' => 'inventory_stock_valuation']))->assertStatus(200);
     $this->get(route('reports.run', ['type' => 'stock_alerts_expiry']))->assertStatus(200);
     $this->get(route('reports.run', ['type' => 'stock_movements_adjustments']))->assertStatus(200);
-    $this->get(route('reports.run', ['type' => 'prescription_dispensing']))->assertStatus(200);
     $this->get(route('reports.run', ['type' => 'sales_revenue_analysis']))->assertStatus(200);
     $this->get(route('reports.run', ['type' => 'product_category_sales']))->assertStatus(200);
 });

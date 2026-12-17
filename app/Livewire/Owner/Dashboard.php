@@ -33,6 +33,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 #[Title('Owner Command Centre')]
 class Dashboard extends Component
 {
+    use \Livewire\WithPagination;
+
     #[Url]
     public string $period = 'today'; // 'today', 'yesterday', '7_days', 'this_month', 'custom'
 
@@ -56,7 +58,28 @@ class Dashboard extends Component
 
     public string $productSearch = '';
 
+    public string $rxSearch = '';
+
+    public string $rxStatus = '';
+
+    public string $rxCreator = '';
+
+    public int $rxPerPage = 10;
+
     public bool $forceFresh = false;
+
+    public function updating(string $property): void
+    {
+        if (in_array($property, ['rxSearch', 'rxStatus', 'rxCreator', 'rxPerPage'], true)) {
+            $this->resetPage('rxPage');
+        }
+    }
+
+    public function clearRxFilters(): void
+    {
+        $this->reset(['rxSearch', 'rxStatus', 'rxCreator']);
+        $this->resetPage('rxPage');
+    }
 
     public function mount(OwnerCommandCentreService $service): void
     {
@@ -221,11 +244,32 @@ class Dashboard extends Component
                 ->get()
             : collect();
 
+        $prescriptions = Schema::hasTable('prescriptions')
+            ? app(\App\Services\PrescriptionDashboardService::class)->paginatedPrescriptions(
+                search: $this->rxSearch,
+                statusFilter: $this->rxStatus,
+                perPage: $this->rxPerPage,
+                viewer: Auth::user(),
+                createdBy: $this->rxCreator !== '' ? (int) $this->rxCreator : null,
+                pageName: 'rxPage',
+            )
+            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 10);
+
+        $rxCreators = Schema::hasTable('users')
+            ? \App\Models\User::whereHas('roles', fn ($q) => $q->whereIn('slug', [
+                Role::Owner->value,
+                Role::PharmacyManager->value,
+                Role::PharmacyStaff->value,
+            ]))->orderBy('name')->get(['id', 'name'])
+            : collect();
+
         return view('livewire.owner.dashboard', [
             'data' => $data,
             'tills' => $tills,
             'staffMembers' => $staffMembers,
             'managedProducts' => $managedProducts,
+            'prescriptions' => $prescriptions,
+            'rxCreators' => $rxCreators,
         ]);
     }
 }

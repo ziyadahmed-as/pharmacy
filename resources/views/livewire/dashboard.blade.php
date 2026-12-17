@@ -712,6 +712,26 @@
         </div>
     @endif
 
+    {{-- Recent Prescriptions (Role-Scoped & Paginated) --}}
+    @if ($prescriptions !== null)
+        <x-prescriptions.paginated-table
+            :prescriptions="$prescriptions"
+            title="{{ $canFilterRxCreator ? 'Recent Prescriptions' : 'My POS Prescriptions' }}"
+            subtitle="{{ $canFilterRxCreator ? 'Latest prescriptions across the pharmacy' : 'Prescriptions you created during your POS sales' }}"
+            search-model="rxSearch"
+            status-model="rxStatus"
+            per-page-model="rxPerPage"
+            creator-model="rxCreator"
+            :creators="$rxCreators"
+            :can-filter-creator="$canFilterRxCreator"
+            clear-action="clearRxFilters"
+            :search="$rxSearch"
+            :status-value="$rxStatus"
+            :per-page="$rxPerPage"
+            :show-header-link="true"
+        />
+    @endif
+
     {{-- On Duty Today (Staff Roster) --}}
     @if ($user->canAccessBusinessData())
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">

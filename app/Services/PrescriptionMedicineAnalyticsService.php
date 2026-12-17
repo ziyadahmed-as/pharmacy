@@ -19,11 +19,11 @@ final class PrescriptionMedicineAnalyticsService
     /**
      * Completed prescription-linked sale-lines query (each SaleLine counted at most once).
      */
-    public function completedRxSaleLinesQuery(CarbonInterface $start, CarbonInterface $end): QueryBuilder
+    public function completedRxSaleLinesQuery(CarbonInterface $start, CarbonInterface $end, ?int $creatorId = null): QueryBuilder
     {
         $hasRxLineCol = Schema::hasColumn('sale_lines', 'prescription_line_id');
 
-        return DB::table('sale_lines as sl')
+        $query = DB::table('sale_lines as sl')
             ->join('sales as s', 's.id', '=', 'sl.sale_id')
             ->where('s.status', 'completed')
             ->whereBetween('s.completed_at', [$start, $end])
@@ -45,6 +45,37 @@ final class PrescriptionMedicineAnalyticsService
                     $fallbackMatch($q);
                 }
             });
+
+        if ($creatorId !== null) {
+            $query->where(function ($q) use ($creatorId, $hasRxLineCol) {
+                if ($hasRxLineCol) {
+                    $q->whereExists(function ($ex) use ($creatorId) {
+                        $ex->selectRaw('1')
+                            ->from('prescription_lines as pl_own')
+                            ->join('prescriptions as p_own', 'p_own.id', '=', 'pl_own.prescription_id')
+                            ->whereColumn('pl_own.id', 'sl.prescription_line_id')
+                            ->where('p_own.created_by', $creatorId);
+                    })->orWhere(function ($sub) use ($creatorId) {
+                        $sub->whereNull('sl.prescription_line_id')
+                            ->whereExists(function ($ex) use ($creatorId) {
+                                $ex->selectRaw('1')
+                                    ->from('prescriptions as p_own2')
+                                    ->whereColumn('p_own2.id', 's.prescription_id')
+                                    ->where('p_own2.created_by', $creatorId);
+                            });
+                    });
+                } else {
+                    $q->whereExists(function ($ex) use ($creatorId) {
+                        $ex->selectRaw('1')
+                            ->from('prescriptions as p_own2')
+                            ->whereColumn('p_own2.id', 's.prescription_id')
+                            ->where('p_own2.created_by', $creatorId);
+                    });
+                }
+            });
+        }
+
+        return $query;
     }
 
     /**
@@ -52,7 +83,7 @@ final class PrescriptionMedicineAnalyticsService
      *
      * @return array<string, mixed>
      */
-    public function buildMedicineAnalytics(Carbon $start, Carbon $end, string $sortBy, string $sortDir): array
+    public function buildMedicineAnalytics(Carbon $start, Carbon $end, string $sortBy, string $sortDir, ?int $creatorId = null): array
     {
         if (! Schema::hasTable('prescription_lines') || ! Schema::hasTable('products')) {
             return [
@@ -75,6 +106,7 @@ final class PrescriptionMedicineAnalyticsService
 
         $prescribedRows = DB::table('prescription_lines as pl')
             ->join('prescriptions as p', 'p.id', '=', 'pl.prescription_id')
+            ->when($creatorId !== null, fn ($q) => $q->where('p.created_by', $creatorId))
             ->whereDate('p.prescription_date', '>=', $sDate)
             ->whereDate('p.prescription_date', '<=', $eDate)
             ->whereNotIn('p.status', [Prescription::STATUS_CANCELLED, Prescription::STATUS_REJECTED])
@@ -90,7 +122,7 @@ final class PrescriptionMedicineAnalyticsService
             ->keyBy('product_id');
 
         $soldRows = (Schema::hasTable('sale_lines') && Schema::hasTable('sales'))
-            ? $this->completedRxSaleLinesQuery($start, $end)
+            ? $this->completedRxSaleLinesQuery($start, $end, $creatorId)
                 ->groupBy('sl.product_id')
                 ->selectRaw('sl.product_id, COALESCE(SUM(sl.quantity), 0) as purchased_qty, COALESCE(SUM(sl.subtotal), 0) as revenue_santim')
                 ->get()
@@ -210,14 +242,14 @@ final class PrescriptionMedicineAnalyticsService
      *
      * @return array<string, mixed>
      */
-    public function buildRoleBreakdowns(Carbon $start, Carbon $end, User $viewer): array
+    public function buildRoleBreakdowns(Carbon $start, Carbon $end, User $viewer, ?int $creatorId = null): array
     {
         $canViewStaff = $viewer->hasAnyRole(['owner', 'pharmacy_manager']) || $viewer->hasPermission('staff.manage');
         $canViewCustomers = $viewer->hasPermission('customers.view');
 
         $staffActivity = [];
         if ($canViewStaff && Schema::hasTable('users') && Schema::hasTable('sales') && Schema::hasTable('sale_lines')) {
-            $staffRows = $this->completedRxSaleLinesQuery($start, $end)
+            $staffRows = $this->completedRxSaleLinesQuery($start, $end, $creatorId)
                 ->join('users as u', 'u.id', '=', 's.user_id')
                 ->groupBy('u.id', 'u.name')
                 ->selectRaw('u.id, u.name, COUNT(DISTINCT s.id) as sales_count, COALESCE(SUM(sl.quantity), 0) as units_sold, COALESCE(SUM(sl.subtotal), 0) as revenue_santim')
@@ -238,7 +270,7 @@ final class PrescriptionMedicineAnalyticsService
 
         $customerActivity = [];
         if ($canViewCustomers && Schema::hasTable('customers') && Schema::hasTable('sales') && Schema::hasTable('sale_lines')) {
-            $custRows = $this->completedRxSaleLinesQuery($start, $end)
+            $custRows = $this->completedRxSaleLinesQuery($start, $end, $creatorId)
                 ->join('customers as c', 'c.id', '=', 's.customer_id')
                 ->groupBy('c.id', 'c.name')
                 ->selectRaw('c.id, c.name, COUNT(DISTINCT s.id) as purchases_count, COALESCE(SUM(sl.quantity), 0) as units_sold, COALESCE(SUM(sl.subtotal), 0) as revenue_santim')
@@ -270,12 +302,13 @@ final class PrescriptionMedicineAnalyticsService
      *
      * @return array<string, mixed>
      */
-    public function buildTrends(Carbon $start, Carbon $end, string $granularity): array
+    public function buildTrends(Carbon $start, Carbon $end, string $granularity, ?int $creatorId = null): array
     {
         $granularity = in_array($granularity, ['day', 'week', 'month'], true) ? $granularity : 'day';
 
         $rxDaily = Schema::hasTable('prescriptions')
             ? DB::table('prescriptions')
+                ->when($creatorId !== null, fn ($q) => $q->where('created_by', $creatorId))
                 ->whereDate('prescription_date', '>=', $start->toDateString())
                 ->whereDate('prescription_date', '<=', $end->toDateString())
                 ->selectRaw('DATE(prescription_date) as d, COUNT(*) as cnt')
@@ -285,7 +318,7 @@ final class PrescriptionMedicineAnalyticsService
             : [];
 
         $saleDaily = (Schema::hasTable('sale_lines') && Schema::hasTable('sales'))
-            ? $this->completedRxSaleLinesQuery($start, $end)
+            ? $this->completedRxSaleLinesQuery($start, $end, $creatorId)
                 ->selectRaw('DATE(s.completed_at) as d, COUNT(DISTINCT s.id) as purchases_cnt, COALESCE(SUM(sl.quantity), 0) as units_cnt, COALESCE(SUM(sl.subtotal), 0) as rev_santim')
                 ->groupBy('d')
                 ->get()

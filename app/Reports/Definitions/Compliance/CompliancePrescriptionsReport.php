@@ -40,7 +40,7 @@ class CompliancePrescriptionsReport extends BaseReportDefinition
             return false;
         }
 
-        return $user->hasAnyRole([Role::Owner, Role::PharmacyManager, Role::PharmacyStaff]);
+        return $user->hasAnyRole([Role::Owner, Role::PharmacyManager]);
     }
 
     public function availableFilters(): array
@@ -53,9 +53,11 @@ class CompliancePrescriptionsReport extends BaseReportDefinition
                 Prescription::STATUS_VERIFIED,
                 Prescription::STATUS_PARTIALLY_DISPENSED,
                 Prescription::STATUS_FULLY_DISPENSED,
+                Prescription::STATUS_EXPIRED,
                 Prescription::STATUS_REJECTED,
                 Prescription::STATUS_CANCELLED,
             ],
+            'user_id' => true,
             'search' => true,
         ];
     }
@@ -67,8 +69,11 @@ class CompliancePrescriptionsReport extends BaseReportDefinition
             __('reports.col_prescription_date'),
             __('reports.col_patient_name'),
             __('reports.col_prescriber_name'),
-            __('reports.col_status'),
             __('reports.col_items_count'),
+            'Prescribed Qty',
+            'Purchased Qty',
+            'Remaining Qty',
+            __('reports.col_status'),
             __('reports.col_created_by'),
             __('reports.col_registered_at'),
         ];
@@ -78,19 +83,22 @@ class CompliancePrescriptionsReport extends BaseReportDefinition
     {
         [$start, $end] = $this->parseDateRange($filters);
 
-        $query = Prescription::query()
-            ->with(['customer', 'creator', 'lines', 'prescriber'])
+        $baseQuery = Prescription::query()
+            ->visibleTo($user)
             ->whereDate('prescription_date', '>=', $start)
-            ->whereDate('prescription_date', '<=', $end)
-            ->orderByDesc('id');
+            ->whereDate('prescription_date', '<=', $end);
 
         if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
+            $baseQuery->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['user_id'])) {
+            $baseQuery->where('created_by', (int) $filters['user_id']);
         }
 
         if (! empty($filters['search'])) {
             $term = '%'.$filters['search'].'%';
-            $query->where(function ($q) use ($term) {
+            $baseQuery->where(function ($q) use ($term) {
                 $q->where('prescription_number', 'like', $term)
                     ->orWhere('prescriber_name', 'like', $term)
                     ->orWhere('prescriber_registration_no', 'like', $term)
@@ -99,50 +107,139 @@ class CompliancePrescriptionsReport extends BaseReportDefinition
             });
         }
 
-        $prescriptions = $query->get();
+        // Compute aggregate summary directly in DB across all filtered rows
+        $statusAgg = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status')
+            ->all();
+
+        $totalPrescriptions = array_sum(array_map('intval', $statusAgg));
+        $filteredIdsQuery = (clone $baseQuery)->select('id');
+
+        $totalPrescribedUnits = (int) \Illuminate\Support\Facades\DB::table('prescription_lines')
+            ->whereIn('prescription_id', $filteredIdsQuery)
+            ->sum('quantity_prescribed');
+
+        $hasLineId = \Illuminate\Support\Facades\Schema::hasColumn('sale_lines', 'prescription_line_id');
+        if ($hasLineId) {
+            $totalPurchasedUnits = (int) \Illuminate\Support\Facades\DB::table('sale_lines as sl')
+                ->join('sales as s', 's.id', '=', 'sl.sale_id')
+                ->leftJoin('prescription_lines as pl', 'pl.id', '=', 'sl.prescription_line_id')
+                ->where('s.status', 'completed')
+                ->where(function ($q) use ($filteredIdsQuery) {
+                    $q->whereIn('pl.prescription_id', $filteredIdsQuery)
+                        ->orWhere(function ($sub) use ($filteredIdsQuery) {
+                            $sub->whereNull('sl.prescription_line_id')
+                                ->whereIn('s.prescription_id', $filteredIdsQuery)
+                                ->whereExists(function ($ex) {
+                                    $ex->selectRaw('1')
+                                        ->from('prescription_lines as pl_chk')
+                                        ->whereColumn('pl_chk.prescription_id', 's.prescription_id')
+                                        ->whereColumn('pl_chk.product_id', 'sl.product_id');
+                                });
+                        });
+                })
+                ->sum('sl.quantity');
+        } else {
+            $totalPurchasedUnits = (int) \Illuminate\Support\Facades\DB::table('sale_lines as sl')
+                ->join('sales as s', 's.id', '=', 'sl.sale_id')
+                ->where('s.status', 'completed')
+                ->whereIn('s.prescription_id', $filteredIdsQuery)
+                ->whereExists(function ($ex) {
+                    $ex->selectRaw('1')
+                        ->from('prescription_lines as pl_chk')
+                        ->whereColumn('pl_chk.prescription_id', 's.prescription_id')
+                        ->whereColumn('pl_chk.product_id', 'sl.product_id');
+                })
+                ->sum('sl.quantity');
+        }
+
+        $totalRemainingUnits = max(0, $totalPrescribedUnits - $totalPurchasedUnits);
+
+        $dataQuery = (clone $baseQuery)
+            ->with(['customer', 'creator', 'lines', 'prescriber'])
+            ->withCount('lines')
+            ->withSum('lines as prescribed_qty_sum', 'quantity_prescribed')
+            ->withSum('lines as purchased_qty_sum', 'quantity_dispensed')
+            ->withSum('lines as remaining_qty_sum', 'remaining_quantity');
+
+        // Apply optional SQL sort from Reports\Run so pagination remains server-side
+        $sortCol = $filters['sort_col'] ?? null;
+        $sortDir = strtolower((string) ($filters['sort_dir'] ?? 'desc')) === 'asc' ? 'asc' : 'desc';
+        match ($sortCol) {
+            0 => $dataQuery->orderBy('prescription_number', $sortDir),
+            1 => $dataQuery->orderBy('prescription_date', $sortDir)->orderBy('id', 'desc'),
+            4 => $dataQuery->orderBy('lines_count', $sortDir),
+            5 => $dataQuery->orderBy('prescribed_qty_sum', $sortDir),
+            8 => $dataQuery->orderBy('status', $sortDir),
+            10 => $dataQuery->orderBy('created_at', $sortDir),
+            default => $dataQuery->orderByDesc('id'),
+        };
+
+        $perPage = isset($filters['per_page']) ? (int) $filters['per_page'] : 0;
+        $isServerPaginated = $perPage > 0;
+        if ($isServerPaginated) {
+            $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 10;
+            $page = max(1, (int) ($filters['page'] ?? 1));
+            $paginator = $dataQuery->paginate($perPage, ['*'], 'page', $page);
+            $prescriptions = $paginator->getCollection();
+        } else {
+            $prescriptions = $dataQuery->get();
+        }
+
+        $dashboardSvc = app(\App\Services\PrescriptionDashboardService::class);
+        $dashboardSvc->hydrateCompletedPurchaseCounts($prescriptions);
 
         $rows = [];
-        $statusCounts = [];
-
         foreach ($prescriptions as $p) {
-            $statusCounts[$p->status] = ($statusCounts[$p->status] ?? 0) + 1;
-
             $prescriberText = $p->prescriber?->licence_number
                 ? "{$p->prescriber_name} ({$p->prescriber->licence_number})"
                 : $p->prescriber_name;
 
+            $prescribedQty = (int) $p->getAttribute('computed_prescribed_qty');
+            $purchasedQty = (int) $p->getAttribute('computed_purchased_qty');
+            $remainingQty = (int) $p->getAttribute('computed_remaining_qty');
+
             $rows[] = [
                 $p->prescription_number,
                 $this->formatDate($p->prescription_date, 'Y-m-d'),
-                $p->customer?->name ?? 'Guest',
+                $p->customer?->name ?? 'Walk-in Patient',
                 $prescriberText,
+                (string) ($p->lines_count ?? $p->lines->count()),
+                (string) $prescribedQty,
+                (string) $purchasedQty,
+                (string) $remainingQty,
                 ucfirst(str_replace('_', ' ', $p->status)),
-                (string) $p->lines->count(),
                 $p->creator?->name ?? 'User #'.$p->created_by,
                 $this->formatDate($p->created_at),
             ];
         }
 
+        $pendingVer = ($statusAgg[Prescription::STATUS_PENDING_VERIFICATION] ?? 0)
+            + ($statusAgg[Prescription::STATUS_REGISTERED] ?? 0);
+        $verified = $statusAgg[Prescription::STATUS_VERIFIED] ?? 0;
+        $partial = $statusAgg[Prescription::STATUS_PARTIALLY_DISPENSED] ?? 0;
+        $full = $statusAgg[Prescription::STATUS_FULLY_DISPENSED] ?? 0;
+
         $summary = [
-            'total_prescriptions'   => count($rows),
-            'pending_verification'  => ($statusCounts[Prescription::STATUS_PENDING_VERIFICATION] ?? 0)
-                                     + ($statusCounts[Prescription::STATUS_REGISTERED] ?? 0),
-            'verified'              => $statusCounts[Prescription::STATUS_VERIFIED] ?? 0,
-            'partially_dispensed'   => $statusCounts[Prescription::STATUS_PARTIALLY_DISPENSED] ?? 0,
-            'fully_dispensed'       => $statusCounts[Prescription::STATUS_FULLY_DISPENSED] ?? 0,
-            'cancelled_or_other'    => max(0, count($rows)
-                - ($statusCounts[Prescription::STATUS_PENDING_VERIFICATION] ?? 0)
-                - ($statusCounts[Prescription::STATUS_REGISTERED] ?? 0)
-                - ($statusCounts[Prescription::STATUS_VERIFIED] ?? 0)
-                - ($statusCounts[Prescription::STATUS_PARTIALLY_DISPENSED] ?? 0)
-                - ($statusCounts[Prescription::STATUS_FULLY_DISPENSED] ?? 0)),
+            'total_prescriptions'   => $totalPrescriptions,
+            'pending_verification'  => $pendingVer,
+            'verified'              => $verified,
+            'partially_dispensed'   => $partial,
+            'fully_dispensed'       => $full,
+            'total_prescribed_units'=> $totalPrescribedUnits,
+            'total_purchased_units' => $totalPurchasedUnits,
+            'total_remaining_units' => $totalRemainingUnits,
+            'cancelled_or_other'    => max(0, $totalPrescriptions - $pendingVer - $verified - $partial - $full),
         ];
 
         return [
             'headers' => $this->headers($user),
             'rows' => $rows,
             'summary' => $summary,
-            'row_count' => count($rows),
+            'row_count' => $isServerPaginated ? $paginator->total() : count($rows),
+            'server_paginated' => $isServerPaginated,
         ];
     }
 }

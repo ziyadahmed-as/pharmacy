@@ -253,8 +253,11 @@ class Index extends Component
             }
         }
 
-        // Staff cannot see Finance or Staff Performance analytics tabs
-        if ($isStaff && in_array($this->analyticsTab, ['finance', 'staff', 'purchasing', 'audit'], true)) {
+        // Staff cannot see Finance, Compliance, Purchasing, Audit or Staff Performance analytics tabs
+        if ($isStaff && $this->selectedCategory === 'compliance') {
+            $this->selectedCategory = 'all';
+        }
+        if ($isStaff && in_array($this->analyticsTab, ['finance', 'compliance', 'staff', 'purchasing', 'audit'], true)) {
             $this->analyticsTab = 'sales';
         }
 

@@ -684,7 +684,7 @@
             <div class="flex items-center gap-1.5">
                 <span class="text-slate-500">Rows:</span>
                 <select wire:model.live="pageSize" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm dark:border-slate-700 dark:bg-slate-800">
-                    <option value="15">15</option>
+                    <option value="10">10</option>
                     <option value="25">25</option>
                     <option value="50">50</option>
                     <option value="100">100</option>

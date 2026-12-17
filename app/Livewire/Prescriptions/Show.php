@@ -7,23 +7,30 @@ use App\Actions\Prescriptions\RejectPrescription;
 use App\Actions\Prescriptions\VerifyPrescription;
 use App\Enums\Role;
 use App\Models\Prescription;
+use App\Models\Sale;
 use App\Services\AuditLogger;
 use App\Services\FefoBatchResolver;
 use App\Services\PriceResolver;
 use App\Services\ProductImageService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.app')]
 #[Title('Prescription Details')]
 class Show extends Component
 {
+    use WithPagination;
+
     #[Locked]
     public Prescription $prescription;
+
+    public int $salesPerPage = 10;
 
     // Patient health fields state
     public bool $viewingHealth = false;
@@ -55,6 +62,7 @@ class Show extends Component
         $user = Auth::user();
         abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
         abort_unless($user->hasPermission('prescriptions.view'), 403);
+        abort_unless($prescription->isVisibleTo($user), 403);
 
         $this->prescription = $prescription;
         $this->prescription->loadMissing(['customer', 'prescriber', 'lines.product', 'creator', 'verifier', 'rejecter']);
@@ -163,11 +171,16 @@ class Show extends Component
         }
     }
 
+    public function updatedSalesPerPage(): void
+    {
+        $this->resetPage('salesPage');
+    }
+
     public function loadIntoPos(): void
     {
         $this->errorMessage = null;
         $user = Auth::user();
-        if (! $user || $user->hasRole(Role::SystemAdmin)) {
+        if (! $user || $user->hasRole(Role::SystemAdmin) || ! $this->prescription->isVisibleTo($user)) {
             abort(403);
         }
 
@@ -278,12 +291,24 @@ class Show extends Component
         ]);
 
         $user = Auth::user();
+        abort_unless($user && $this->prescription->isVisibleTo($user), 403);
+
+        $salesPerPage = in_array($this->salesPerPage, [10, 25, 50, 100], true) ? $this->salesPerPage : 10;
+        $linkedSales = Schema::hasTable('sales')
+            ? Sale::query()
+                ->where('prescription_id', $this->prescription->id)
+                ->with(['user:id,name', 'payments'])
+                ->withCount('lines')
+                ->latest('id')
+                ->paginate($salesPerPage, ['*'], 'salesPage')
+            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, $salesPerPage);
 
         return view('livewire.prescriptions.show', [
             'statusBadgeClass' => $this->statusBadgeClass(),
             'statusLabel' => $this->statusLabel(),
-            'canVerify' => $user?->hasPermission('prescriptions.verify') && $this->prescription->isPendingVerification(),
-            'canViewHealth' => $user?->hasPermission('customers.health.view') && $this->prescription->customer?->consent_given,
+            'canVerify' => $user->hasPermission('prescriptions.verify') && $this->prescription->isPendingVerification(),
+            'canViewHealth' => $user->hasPermission('customers.health.view') && $this->prescription->customer?->consent_given,
+            'linkedSales' => $linkedSales,
         ]);
     }
 }

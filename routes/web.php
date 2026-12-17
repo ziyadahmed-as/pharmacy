@@ -231,6 +231,7 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/prescriptions/{prescription}/scan', function (Prescription $prescription) {
                 abort_unless(auth()->user()?->hasPermission('prescriptions.view'), 403);
                 abort_if(auth()->user()->hasRole(Role::SystemAdmin), 403);
+                abort_unless($prescription->isVisibleTo(auth()->user()), 403);
                 $path = (string) $prescription->scan_path;
                 abort_if($path === '' || str_contains($path, '..') || ! Storage::disk('private')->exists($path), 404);
 

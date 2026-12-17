@@ -582,6 +582,26 @@
         </div>
     </section>
 
+    {{-- STEP 5B: Paginated Prescriptions Overview --}}
+    <section>
+        <x-prescriptions.paginated-table
+            :prescriptions="$prescriptions"
+            title="Prescriptions Overview"
+            subtitle="Most recent prescriptions, dispensed units, and remaining quantities"
+            search-model="rxSearch"
+            status-model="rxStatus"
+            per-page-model="rxPerPage"
+            creator-model="rxCreator"
+            :creators="$rxCreators"
+            :can-filter-creator="true"
+            clear-action="clearRxFilters"
+            :search="$rxSearch"
+            :status-value="$rxStatus"
+            :per-page="$rxPerPage"
+            :show-header-link="true"
+        />
+    </section>
+
     {{-- STEP 6: Live Activity Feed (Last 20 Audited Events in Plain Language) --}}
     <section class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">

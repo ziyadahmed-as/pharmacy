@@ -654,7 +654,9 @@ class Sale extends Component
             return;
         }
 
-        $prescription = \App\Models\Prescription::with(['customer', 'lines.product'])->find($rxId);
+        $prescription = \App\Models\Prescription::visibleTo(Auth::user())
+            ->with(['customer', 'lines.product'])
+            ->find($rxId);
         if (! $prescription || ! $prescription->isDispensable()) {
             $this->selectedPrescriptionId = null;
 
@@ -676,7 +678,9 @@ class Sale extends Component
             return;
         }
 
-        $prescription = \App\Models\Prescription::with(['customer', 'lines.product'])->find((int) $this->selectedPrescriptionId);
+        $prescription = \App\Models\Prescription::visibleTo(Auth::user())
+            ->with(['customer', 'lines.product'])
+            ->find((int) $this->selectedPrescriptionId);
         if (! $prescription || ! $prescription->isDispensable()) {
             return;
         }
@@ -1641,7 +1645,8 @@ class Sale extends Component
         );
         $hasPrescriptionTable = \Illuminate\Support\Facades\Schema::hasTable('prescriptions');
         $dispensablePrescriptions = $hasPrescriptionTable
-            ? \App\Models\Prescription::whereIn('status', [
+            ? \App\Models\Prescription::visibleTo(Auth::user())
+                ->whereIn('status', [
                     \App\Models\Prescription::STATUS_VERIFIED,
                     \App\Models\Prescription::STATUS_PARTIALLY_DISPENSED,
                     \App\Models\Prescription::STATUS_REGISTERED,         // created at POS, awaiting full verification
@@ -1656,7 +1661,7 @@ class Sale extends Component
             : collect();
 
         $selectedPrescription = $this->selectedPrescriptionId && $hasPrescriptionTable
-            ? \App\Models\Prescription::with(['customer', 'lines.product'])->find((int) $this->selectedPrescriptionId)
+            ? \App\Models\Prescription::visibleTo(Auth::user())->with(['customer', 'lines.product'])->find((int) $this->selectedPrescriptionId)
             : null;
 
         // Also compute prescription status for the selected one to pass to view

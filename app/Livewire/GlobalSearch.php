@@ -99,14 +99,17 @@ class GlobalSearch extends Component
                 }
             }
 
-            // 4. Prescriptions (by prescription_number, patient/customer name, prescriber) - requires prescriptions.view
+            // 4. Prescriptions (by prescription_number, patient/customer name, prescriber) - requires prescriptions.view & creator scope for staff
             if ($user->canAccessBusinessData() && $user->hasPermission('prescriptions.view')) {
                 $prescriptions = Prescription::query()
+                    ->visibleTo($user)
                     ->with('customer')
-                    ->where('prescription_number', 'like', $term)
-                    ->orWhere('prescriber_name', 'like', $term)
-                    ->orWhereHas('customer', function ($cq) use ($term) {
-                        $cq->where('name', 'like', $term);
+                    ->where(function ($pq) use ($term) {
+                        $pq->where('prescription_number', 'like', $term)
+                            ->orWhere('prescriber_name', 'like', $term)
+                            ->orWhereHas('customer', function ($cq) use ($term) {
+                                $cq->where('name', 'like', $term);
+                            });
                     })
                     ->limit(5)
                     ->get();

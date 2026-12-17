@@ -83,6 +83,7 @@ class Show extends Component
         $user = Auth::user();
         abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
         abort_unless($user->hasPermission('prescriptions.dispense'), 403);
+        abort_unless($prescription->isVisibleTo($user), 403);
 
         $this->prescription = $prescription->load(['lines.product', 'customer', 'prescriber']);
         // Pre-select first dispensable line
@@ -167,6 +168,7 @@ class Show extends Component
         $user = Auth::user();
         abort_if(! $user || $user->hasRole(Role::SystemAdmin), 403);
         abort_unless($user->hasPermission('prescriptions.dispense'), 403);
+        abort_unless($prescription->isVisibleTo($user), 403);
 
         $this->validate();
         $this->errorMessage = '';

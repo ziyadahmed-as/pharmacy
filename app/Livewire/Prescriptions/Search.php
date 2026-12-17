@@ -52,6 +52,8 @@ class Search extends Component
     #[Url(as: 'suspect')]
     public bool $suspectOnly = false;
 
+    public int $perPage = 10;
+
     public function mount(): void
     {
         $user = Auth::user();
@@ -99,6 +101,11 @@ class Search extends Component
         $this->resetPage();
     }
 
+    public function updatingPerPage(): void
+    {
+        $this->resetPage();
+    }
+
     public function resetFilters(): void
     {
         $this->reset(['search', 'patient', 'prescriber', 'drug', 'dateFrom', 'dateTo', 'status', 'suspectOnly']);
@@ -118,9 +125,11 @@ class Search extends Component
             'suspect_only' => $this->suspectOnly,
         ];
 
-        $prescriptions = PrescriptionSearch::build($filters)->paginate(15);
-
         $user = Auth::user();
+        $perPage = in_array($this->perPage, [10, 25, 50, 100], true) ? $this->perPage : 10;
+        $prescriptions = PrescriptionSearch::build($filters, $user)->paginate($perPage);
+        app(\App\Services\PrescriptionDashboardService::class)->hydrateCompletedPurchaseCounts($prescriptions->getCollection());
+
         $canExport = $user && $user->hasAnyRole([Role::PharmacyManager, Role::Owner]);
 
         return view('livewire.prescriptions.search', [

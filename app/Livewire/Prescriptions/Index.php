@@ -20,6 +20,8 @@ use Livewire\Component;
 #[Title('Prescriptions')]
 class Index extends Component
 {
+    use \Livewire\WithPagination;
+
     #[Url(as: 'range')]
     public string $datePreset = 'last_30_days';
 
@@ -28,6 +30,21 @@ class Index extends Component
 
     #[Url(as: 'to')]
     public string $customEnd = '';
+
+    #[Url(as: 'q')]
+    public string $search = '';
+
+    #[Url(as: 'status')]
+    public string $statusFilter = '';
+
+    #[Url(as: 'creator')]
+    public string $createdByFilter = '';
+
+    public int $perPage = 10;
+
+    public string $sortField = 'id';
+
+    public string $sortDirection = 'desc';
 
     public string $trendGranularity = 'day';
 
@@ -55,11 +72,26 @@ class Index extends Component
             $this->customStart = $range['start_date'];
             $this->customEnd = $range['end_date'];
         }
+        $this->resetPage();
     }
 
     public function applyCustomRange(): void
     {
         $this->datePreset = 'custom';
+        $this->resetPage();
+    }
+
+    public function updating(string $property): void
+    {
+        if (in_array($property, ['search', 'statusFilter', 'createdByFilter', 'perPage', 'customStart', 'customEnd'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function clearTableFilters(): void
+    {
+        $this->reset(['search', 'statusFilter', 'createdByFilter']);
+        $this->resetPage();
     }
 
     public function setTrendGranularity(string $granularity): void
@@ -76,6 +108,7 @@ class Index extends Component
     {
         $user = Auth::user();
         $range = $service->resolveDateRange($this->datePreset, $this->customStart, $this->customEnd);
+        $canFilterCreator = $user->hasAnyRole([Role::Owner, Role::PharmacyManager]);
 
         $analytics = $service->buildAnalytics(
             viewer: $user,
@@ -83,9 +116,32 @@ class Index extends Component
             trendGranularity: $this->trendGranularity,
         );
 
+        $prescriptions = $service->paginatedPrescriptions(
+            start: $range['start'],
+            end: $range['end'],
+            search: $this->search,
+            statusFilter: $this->statusFilter,
+            sortField: $this->sortField,
+            sortDirection: $this->sortDirection,
+            perPage: $this->perPage,
+            viewer: $user,
+            createdBy: ($canFilterCreator && $this->createdByFilter !== '') ? (int) $this->createdByFilter : null,
+        );
+
+        $creators = $canFilterCreator && \Illuminate\Support\Facades\Schema::hasTable('users')
+            ? \App\Models\User::whereHas('roles', fn ($q) => $q->whereIn('slug', [
+                Role::Owner->value,
+                Role::PharmacyManager->value,
+                Role::PharmacyStaff->value,
+            ]))->orderBy('name')->get(['id', 'name'])
+            : collect();
+
         return view('livewire.prescriptions.index', [
             'range' => $range,
             'analytics' => $analytics,
+            'prescriptions' => $prescriptions,
+            'canFilterCreator' => $canFilterCreator,
+            'creators' => $creators,
             'canRegister' => $user->hasPermission('prescriptions.register'),
         ]);
     }

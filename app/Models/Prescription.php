@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use App\Services\ActingRole;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -203,6 +205,37 @@ class Prescription extends Model
             self::STATUS_EXPIRED => __('prescriptions.status_expired'),
             default => $this->status,
         };
+    }
+
+    /**
+     * Restrict prescription visibility by role:
+     * - Owner & Pharmacy Manager: all prescriptions
+     * - Pharmacy Staff: only prescriptions they personally created (created_by = $user->id)
+     */
+    public function scopeVisibleTo(Builder $query, ?User $user): Builder
+    {
+        if (! $user || $user->isSystemAdmin() || ! $user->canAccessBusinessData()) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->hasAnyRole([Role::Owner, Role::PharmacyManager])) {
+            return $query;
+        }
+
+        return $query->where('created_by', $user->id);
+    }
+
+    public function isVisibleTo(?User $user): bool
+    {
+        if (! $user || $user->isSystemAdmin() || ! $user->canAccessBusinessData()) {
+            return false;
+        }
+
+        if ($user->hasAnyRole([Role::Owner, Role::PharmacyManager])) {
+            return true;
+        }
+
+        return (int) $this->created_by === (int) $user->id;
     }
 
     public function transitionStatus(string $to, User $actor, ?string $notes = null): void

@@ -100,14 +100,15 @@ final class PrescriptionDashboardService
         $end = $range['end'];
         $prevStart = $range['prev_start'];
         $prevEnd = $range['prev_end'];
+        $creatorId = $this->isStaffOnly($viewer) ? (int) $viewer->id : null;
 
-        $breakdowns = $this->medicineAnalytics->buildRoleBreakdowns($start, $end, $viewer);
+        $breakdowns = $this->medicineAnalytics->buildRoleBreakdowns($start, $end, $viewer, $creatorId);
 
         return [
-            'kpis' => $this->buildKpis($start, $end, $prevStart, $prevEnd),
-            'status' => $this->buildStatusBreakdown($start, $end),
-            'medicines' => $this->medicineAnalytics->buildMedicineAnalytics($start, $end, $medicineSort, $medicineDir),
-            'trends' => $this->medicineAnalytics->buildTrends($start, $end, $trendGranularity),
+            'kpis' => $this->buildKpis($start, $end, $prevStart, $prevEnd, $creatorId),
+            'status' => $this->buildStatusBreakdown($start, $end, $creatorId),
+            'medicines' => $this->medicineAnalytics->buildMedicineAnalytics($start, $end, $medicineSort, $medicineDir, $creatorId),
+            'trends' => $this->medicineAnalytics->buildTrends($start, $end, $trendGranularity, $creatorId),
             'staff_activity' => $breakdowns['staff_activity'],
             'customer_activity' => $breakdowns['customer_activity'],
             'can_view_staff' => $breakdowns['can_view_staff'],
@@ -115,13 +116,19 @@ final class PrescriptionDashboardService
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function buildKpis(Carbon $start, Carbon $end, Carbon $prevStart, Carbon $prevEnd): array
+    public function isStaffOnly(?User $viewer): bool
     {
-        $curRx = $this->prescriptionPeriodSummary($start, $end);
-        $prevRx = $this->prescriptionPeriodSummary($prevStart, $prevEnd);
-        $curSales = $this->completedRxSalesSummary($start, $end);
-        $prevSales = $this->completedRxSalesSummary($prevStart, $prevEnd);
+        return $viewer !== null
+            && ! $viewer->hasAnyRole([\App\Enums\Role::Owner, \App\Enums\Role::PharmacyManager]);
+    }
+
+    /** @return array<string, mixed> */
+    private function buildKpis(Carbon $start, Carbon $end, Carbon $prevStart, Carbon $prevEnd, ?int $creatorId = null): array
+    {
+        $curRx = $this->prescriptionPeriodSummary($start, $end, $creatorId);
+        $prevRx = $this->prescriptionPeriodSummary($prevStart, $prevEnd, $creatorId);
+        $curSales = $this->completedRxSalesSummary($start, $end, $creatorId);
+        $prevSales = $this->completedRxSalesSummary($prevStart, $prevEnd, $creatorId);
 
         return [
             'total_prescriptions' => [
@@ -163,7 +170,7 @@ final class PrescriptionDashboardService
     }
 
     /** @return array<string, int> */
-    private function prescriptionPeriodSummary(Carbon $start, Carbon $end): array
+    private function prescriptionPeriodSummary(Carbon $start, Carbon $end, ?int $creatorId = null): array
     {
         if (! Schema::hasTable('prescriptions')) {
             return array_fill_keys(['total', 'active', 'pending', 'verified', 'partially_purchased', 'fully_purchased', 'expired', 'cancelled'], 0);
@@ -180,6 +187,7 @@ final class PrescriptionDashboardService
         $pendingList = "'".Prescription::STATUS_REGISTERED."','".Prescription::STATUS_PENDING_VERIFICATION."'";
 
         $q = DB::table('prescriptions')
+            ->when($creatorId !== null, fn ($query) => $query->where('created_by', $creatorId))
             ->whereDate('prescription_date', '>=', $start->toDateString())
             ->whereDate('prescription_date', '<=', $end->toDateString());
 
@@ -233,13 +241,13 @@ final class PrescriptionDashboardService
     }
 
     /** @return array{units_sold: int, revenue_santim: int, unique_medicines: int, completed_sales: int} */
-    private function completedRxSalesSummary(Carbon $start, Carbon $end): array
+    private function completedRxSalesSummary(Carbon $start, Carbon $end, ?int $creatorId = null): array
     {
         if (! Schema::hasTable('sale_lines') || ! Schema::hasTable('sales')) {
             return ['units_sold' => 0, 'revenue_santim' => 0, 'unique_medicines' => 0, 'completed_sales' => 0];
         }
 
-        $row = $this->medicineAnalytics->completedRxSaleLinesQuery($start, $end)
+        $row = $this->medicineAnalytics->completedRxSaleLinesQuery($start, $end, $creatorId)
             ->selectRaw('COALESCE(SUM(sl.quantity), 0) as units_sold, COALESCE(SUM(sl.subtotal), 0) as revenue_santim, COUNT(DISTINCT sl.product_id) as unique_meds, COUNT(DISTINCT s.id) as sales_cnt')
             ->first();
 
@@ -252,9 +260,9 @@ final class PrescriptionDashboardService
     }
 
     /** @return array<string, mixed> */
-    private function buildStatusBreakdown(Carbon $start, Carbon $end): array
+    private function buildStatusBreakdown(Carbon $start, Carbon $end, ?int $creatorId = null): array
     {
-        $s = $this->prescriptionPeriodSummary($start, $end);
+        $s = $this->prescriptionPeriodSummary($start, $end, $creatorId);
         $total = max(0, $s['total']);
         $activeUnpurchased = max(0, $s['pending'] + $s['verified']);
 
@@ -283,14 +291,18 @@ final class PrescriptionDashboardService
 
     /** Paginated, searchable, sortable Prescription Records table with zero N+1 queries. */
     public function paginatedPrescriptions(
-        Carbon $start,
-        Carbon $end,
+        ?Carbon $start = null,
+        ?Carbon $end = null,
         string $search = '',
         string $statusFilter = '',
         string $sortField = 'id',
         string $sortDirection = 'desc',
-        int $perPage = 15,
+        int $perPage = 10,
+        ?\App\Models\User $viewer = null,
+        ?int $createdBy = null,
+        string $pageName = 'page',
     ): LengthAwarePaginator {
+        $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 10;
         $cutoffDate = $this->expiryCutoffDateString();
         $openStatuses = [
             Prescription::STATUS_REGISTERED,
@@ -300,25 +312,34 @@ final class PrescriptionDashboardService
         ];
 
         $query = Prescription::query()
+            ->when($viewer !== null, fn ($q) => $q->visibleTo($viewer))
+            ->when($createdBy !== null && (! $viewer || $viewer->hasAnyRole([\App\Enums\Role::Owner, \App\Enums\Role::PharmacyManager])), fn ($q) => $q->where('created_by', $createdBy))
             ->with([
                 'customer:id,name,phone',
                 'creator:id,name',
+                'prescriber:id,name,licence_number',
                 'lines:id,prescription_id,product_id,quantity_prescribed,quantity_dispensed,remaining_quantity',
-                'lines.product:id,brand,strength',
+                'lines.product:id,brand,generic_name,strength',
                 'sales' => fn ($q) => $q->where('status', 'completed')->select('id', 'prescription_id', 'receipt_no', 'total', 'completed_at')->latest('completed_at'),
             ])
             ->withCount('lines')
             ->withSum('lines as prescribed_qty_sum', 'quantity_prescribed')
             ->withSum('lines as purchased_qty_sum', 'quantity_dispensed')
-            ->withSum('lines as remaining_qty_sum', 'remaining_quantity')
-            ->whereDate('prescription_date', '>=', $start->toDateString())
-            ->whereDate('prescription_date', '<=', $end->toDateString());
+            ->withSum('lines as remaining_qty_sum', 'remaining_quantity');
+
+        if ($start !== null) {
+            $query->whereDate('prescription_date', '>=', $start->toDateString());
+        }
+        if ($end !== null) {
+            $query->whereDate('prescription_date', '<=', $end->toDateString());
+        }
 
         $term = trim($search);
         if ($term !== '') {
             $query->where(function ($inner) use ($term) {
                 $inner->where('prescription_number', 'like', "%{$term}%")
                     ->orWhere('prescriber_name', 'like', "%{$term}%")
+                    ->orWhere('prescriber_registration_no', 'like', "%{$term}%")
                     ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%"))
                     ->orWhereHas('lines.product', fn ($p) => $p->where('brand', 'like', "%{$term}%")->orWhere('generic_name', 'like', "%{$term}%"));
             });
@@ -352,7 +373,94 @@ final class PrescriptionDashboardService
             default => $query->orderBy('id', $dir),
         };
 
-        return $query->paginate($perPage);
+        $paginator = $query->paginate($perPage, ['*'], $pageName);
+        $this->hydrateCompletedPurchaseCounts($paginator->getCollection());
+
+        return $paginator;
+    }
+
+    /**
+     * Attach real completed-sale purchased quantities and remaining quantities to a collection of Prescriptions.
+     *
+     * @param  \Illuminate\Support\Collection<int, Prescription>  $prescriptions
+     */
+    public function hydrateCompletedPurchaseCounts(\Illuminate\Support\Collection $prescriptions): void
+    {
+        $ids = $prescriptions->pluck('id')->filter()->values()->all();
+        $completedMap = $this->completedPurchasedQuantitiesByPrescription($ids);
+
+        foreach ($prescriptions as $rx) {
+            $prescribed = (int) ($rx->prescribed_qty_sum ?? $rx->lines->sum('quantity_prescribed'));
+            $completedSaleQty = $completedMap[(int) $rx->id] ?? null;
+            $dispensedFallback = (int) ($rx->purchased_qty_sum ?? $rx->lines->sum('quantity_dispensed'));
+            $purchased = $completedSaleQty !== null ? (int) $completedSaleQty : $dispensedFallback;
+            $remaining = max(0, $prescribed - $purchased);
+
+            $rx->setAttribute('computed_prescribed_qty', $prescribed);
+            $rx->setAttribute('computed_purchased_qty', $purchased);
+            $rx->setAttribute('computed_remaining_qty', $remaining);
+        }
+    }
+
+    /**
+     * Aggregate actual purchased units per prescription from completed sales only (excludes voided/cancelled).
+     *
+     * @param  list<int|string>  $prescriptionIds
+     * @return array<int, int>
+     */
+    public function completedPurchasedQuantitiesByPrescription(array $prescriptionIds): array
+    {
+        if (empty($prescriptionIds) || ! \Illuminate\Support\Facades\Schema::hasTable('sale_lines') || ! \Illuminate\Support\Facades\Schema::hasTable('sales')) {
+            return [];
+        }
+
+        $hasLineId = \Illuminate\Support\Facades\Schema::hasColumn('sale_lines', 'prescription_line_id');
+
+        if ($hasLineId) {
+            $rows = \Illuminate\Support\Facades\DB::table('sale_lines as sl')
+                ->join('sales as s', 's.id', '=', 'sl.sale_id')
+                ->leftJoin('prescription_lines as pl', 'pl.id', '=', 'sl.prescription_line_id')
+                ->where('s.status', 'completed')
+                ->where(function ($q) use ($prescriptionIds) {
+                    $q->whereIn('pl.prescription_id', $prescriptionIds)
+                        ->orWhere(function ($sub) use ($prescriptionIds) {
+                            $sub->whereNull('sl.prescription_line_id')
+                                ->whereIn('s.prescription_id', $prescriptionIds)
+                                ->whereExists(function ($ex) {
+                                    $ex->selectRaw('1')
+                                        ->from('prescription_lines as pl_chk')
+                                        ->whereColumn('pl_chk.prescription_id', 's.prescription_id')
+                                        ->whereColumn('pl_chk.product_id', 'sl.product_id');
+                                });
+                        });
+                })
+                ->selectRaw('COALESCE(pl.prescription_id, s.prescription_id) as rx_id, COALESCE(SUM(sl.quantity), 0) as qty_sum')
+                ->groupBy('rx_id')
+                ->get();
+        } else {
+            $rows = \Illuminate\Support\Facades\DB::table('sale_lines as sl')
+                ->join('sales as s', 's.id', '=', 'sl.sale_id')
+                ->where('s.status', 'completed')
+                ->whereIn('s.prescription_id', $prescriptionIds)
+                ->whereExists(function ($ex) {
+                    $ex->selectRaw('1')
+                        ->from('prescription_lines as pl_chk')
+                        ->whereColumn('pl_chk.prescription_id', 's.prescription_id')
+                        ->whereColumn('pl_chk.product_id', 'sl.product_id');
+                })
+                ->selectRaw('s.prescription_id as rx_id, COALESCE(SUM(sl.quantity), 0) as qty_sum')
+                ->groupBy('s.prescription_id')
+                ->get();
+        }
+
+        $map = [];
+        foreach ($rows as $row) {
+            if ($row->rx_id !== null) {
+                $map[(int) $row->rx_id] = (int) $row->qty_sum;
+            }
+        }
+
+        return $map;
     }
 
     private function expiryCutoffDateString(): ?string

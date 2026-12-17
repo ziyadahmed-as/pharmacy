@@ -204,7 +204,16 @@ it('system admin cannot verify or reject prescriptions', function () {
 
 it('Livewire Show component handles verification checklist and verifies prescription', function () {
     $registrar = ps();
-    $verifier = createLicensedUser('Pharmacist');
+    $verifier = pm();
+    $staffRec = makeStaff(['user_id' => $verifier->id]);
+    StaffLicence::create([
+        'staff_id' => $staffRec->id,
+        'number' => 'LIC-PM-'.uniqid(),
+        'issuing_body' => 'EFDA',
+        'category' => 'Pharmacist',
+        'issued_at' => now()->subMonths(6)->toDateString(),
+        'expires_at' => now()->addYear()->toDateString(),
+    ]);
     $prescription = createPendingPrescription($registrar);
 
     Livewire::actingAs($verifier)
@@ -228,7 +237,16 @@ it('Livewire Show component handles verification checklist and verifies prescrip
 
 it('Livewire Show component handles rejection modal and rejects prescription', function () {
     $registrar = ps();
-    $verifier = createLicensedUser('Pharmacist');
+    $verifier = pm();
+    $staffRec = makeStaff(['user_id' => $verifier->id]);
+    StaffLicence::create([
+        'staff_id' => $staffRec->id,
+        'number' => 'LIC-PM-'.uniqid(),
+        'issuing_body' => 'EFDA',
+        'category' => 'Pharmacist',
+        'issued_at' => now()->subMonths(6)->toDateString(),
+        'expires_at' => now()->addYear()->toDateString(),
+    ]);
     $prescription = createPendingPrescription($registrar);
 
     Livewire::actingAs($verifier)

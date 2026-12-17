@@ -409,6 +409,73 @@
         </div>
     @endif
 
+    {{-- Paginated Prescription Purchase / Linked Sales History --}}
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Prescription Purchase History</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">POS sales receipts linked to this prescription</p>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                Rows:
+                <select wire:model.live="salesPerPage"
+                        class="rounded-md border border-slate-300 bg-white py-0.5 pl-2 pr-6 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+            </label>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-medium text-xs uppercase tracking-wider">
+                    <tr>
+                        <th class="px-6 py-3">Receipt #</th>
+                        <th class="px-6 py-3">Date / Time</th>
+                        <th class="px-6 py-3">Cashier</th>
+                        <th class="px-6 py-3 text-right">Items</th>
+                        <th class="px-6 py-3 text-right">Total (ETB)</th>
+                        <th class="px-6 py-3">Status</th>
+                        <th class="px-6 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                    @forelse ($linkedSales as $sale)
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition">
+                            <td class="px-6 py-3 font-mono font-semibold text-slate-900 dark:text-white">{{ $sale->receipt_no }}</td>
+                            <td class="px-6 py-3 font-mono text-xs text-slate-600 dark:text-slate-400">
+                                {{ ($sale->completed_at ?? $sale->created_at)?->format('Y-m-d H:i') }}
+                            </td>
+                            <td class="px-6 py-3 text-xs text-slate-700 dark:text-slate-300">{{ $sale->user?->name ?? '—' }}</td>
+                            <td class="px-6 py-3 text-right font-mono text-xs text-slate-600 dark:text-slate-400">{{ $sale->lines_count }}</td>
+                            <td class="px-6 py-3 text-right font-mono font-semibold text-slate-900 dark:text-white">{{ number_format($sale->total / 100, 2) }}</td>
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $sale->status === 'voided' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                    {{ ucfirst($sale->status) }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-3 text-right whitespace-nowrap text-xs">
+                                <a href="{{ route('sales.show', $sale) }}" class="font-semibold text-teal-600 hover:underline dark:text-teal-400">
+                                    {{ __('common.details') }} &rarr;
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-6 py-6 text-center text-xs text-slate-400">No sales recorded for this prescription yet.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if ($linkedSales->hasPages())
+            <div class="border-t border-slate-200 dark:border-slate-700 px-6 py-3">
+                {{ $linkedSales->links() }}
+            </div>
+        @endif
+    </div>
+
     {{-- Status History --}}
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
         <h2 class="text-base font-semibold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-2 mb-4">

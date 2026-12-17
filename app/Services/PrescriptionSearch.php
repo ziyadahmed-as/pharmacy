@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Prescription;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Query object for searching prescriptions and patient history.
@@ -32,10 +34,21 @@ class PrescriptionSearch
      * }  $filters
      * @return Builder<Prescription>
      */
-    public static function build(array $filters = []): Builder
+    public static function build(array $filters = [], ?User $viewer = null): Builder
     {
+        $viewer ??= Auth::user();
+
         $query = Prescription::query()
-            ->with(['customer', 'creator', 'lines.product', 'lines.dispensingEvents']);
+            ->when($viewer !== null, fn (Builder $q) => $q->visibleTo($viewer))
+            ->with(['customer', 'creator', 'lines.product', 'lines.dispensingEvents'])
+            ->withCount('lines')
+            ->withSum('lines as prescribed_qty_sum', 'quantity_prescribed')
+            ->withSum('lines as purchased_qty_sum', 'quantity_dispensed')
+            ->withSum('lines as remaining_qty_sum', 'remaining_quantity');
+
+        if (! empty($filters['created_by']) && (! $viewer || $viewer->hasAnyRole([\App\Enums\Role::Owner, \App\Enums\Role::PharmacyManager]))) {
+            $query->where('created_by', (int) $filters['created_by']);
+        }
 
         // General keyword search
         if (! empty($filters['q'])) {

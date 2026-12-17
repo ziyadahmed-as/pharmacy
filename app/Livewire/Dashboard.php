@@ -17,18 +17,45 @@ use App\Models\Staff;
 use App\Models\StockAlert;
 use App\Models\StockReceipt;
 use App\Models\Till;
+use App\Enums\Role;
+use App\Models\User;
 use App\Services\ActingRole;
 use App\Services\CurrentShift;
+use App\Services\PrescriptionDashboardService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 /**
  * Role-aware Dashboard cooperating with user activity, cash shifts, sales, clinical queues, inventory, and system status.
  */
 class Dashboard extends Component
 {
+    use WithPagination;
+
     public string $productSearch = '';
+
+    public string $rxSearch = '';
+
+    public string $rxStatus = '';
+
+    public string $rxCreator = '';
+
+    public int $rxPerPage = 10;
+
+    public function updating(string $property): void
+    {
+        if (in_array($property, ['rxSearch', 'rxStatus', 'rxCreator', 'rxPerPage'], true)) {
+            $this->resetPage('rxPage');
+        }
+    }
+
+    public function clearRxFilters(): void
+    {
+        $this->reset(['rxSearch', 'rxStatus', 'rxCreator']);
+        $this->resetPage('rxPage');
+    }
 
     public function mount(): void
     {
@@ -268,15 +295,21 @@ class Dashboard extends Component
                 }
             }
 
-            // 3. Clinical & Prescription Activities
+            // 3. Clinical & Prescription Activities (creator-scoped for Pharmacy Staff)
             if ($user->hasPermission('prescriptions.view') && Schema::hasTable('prescriptions')) {
-                $stats['pending_verification_count'] = Prescription::where('status', Prescription::STATUS_PENDING_VERIFICATION)->count();
-                $stats['ready_dispense_count'] = Prescription::whereIn('status', [
-                    Prescription::STATUS_VERIFIED,
-                    Prescription::STATUS_PARTIALLY_DISPENSED,
-                ])->count();
+                $stats['pending_verification_count'] = Prescription::visibleTo($user)
+                    ->where('status', Prescription::STATUS_PENDING_VERIFICATION)
+                    ->count();
+                $stats['ready_dispense_count'] = Prescription::visibleTo($user)
+                    ->whereIn('status', [
+                        Prescription::STATUS_VERIFIED,
+                        Prescription::STATUS_PARTIALLY_DISPENSED,
+                    ])
+                    ->count();
                 $stats['today_dispensed_count'] = Schema::hasTable('dispensing_events')
-                    ? DispensingEvent::whereDate('dispensed_at', business_date())->count()
+                    ? DispensingEvent::whereDate('dispensed_at', business_date())
+                        ->when(! $user->hasAnyRole([Role::Owner->value, Role::PharmacyManager->value]), fn ($q) => $q->where('user_id', $user->id))
+                        ->count()
                     : 0;
             }
 
@@ -347,6 +380,30 @@ class Dashboard extends Component
                 ->get()
             : collect();
 
+        $canViewRxList = $user->canAccessBusinessData()
+            && $user->hasPermission('prescriptions.view')
+            && Schema::hasTable('prescriptions');
+        $canFilterRxCreator = $user->hasAnyRole([Role::Owner->value, Role::PharmacyManager->value]);
+
+        $prescriptions = $canViewRxList
+            ? app(PrescriptionDashboardService::class)->paginatedPrescriptions(
+                search: $this->rxSearch,
+                statusFilter: $this->rxStatus,
+                perPage: $this->rxPerPage,
+                viewer: $user,
+                createdBy: ($canFilterRxCreator && $this->rxCreator !== '') ? (int) $this->rxCreator : null,
+                pageName: 'rxPage',
+            )
+            : null;
+
+        $rxCreators = ($canViewRxList && $canFilterRxCreator && Schema::hasTable('users'))
+            ? User::whereHas('roles', fn ($q) => $q->whereIn('slug', [
+                Role::Owner->value,
+                Role::PharmacyManager->value,
+                Role::PharmacyStaff->value,
+            ]))->orderBy('name')->get(['id', 'name'])
+            : collect();
+
         return view('livewire.dashboard', [
             'user' => $user,
             'actingRole' => ActingRole::for($user),
@@ -359,6 +416,9 @@ class Dashboard extends Component
             'onDutyToday' => $onDutyToday,
             'tills' => $tills,
             'managedProducts' => $managedProducts,
+            'prescriptions' => $prescriptions,
+            'rxCreators' => $rxCreators,
+            'canFilterRxCreator' => $canFilterRxCreator,
             'handlesControlledDrugs' => (bool) setting('pharmacy.handles_controlled_drugs', true),
         ])->layout('layouts.app', ['title' => __('nav.dashboard')]);
     }

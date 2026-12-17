@@ -39,7 +39,7 @@ class Index extends Component
     #[Url]
     public string $toDate = '';
 
-    public int $perPage = 20;
+    public int $perPage = 10;
 
     public function mount(): void
     {
@@ -68,9 +68,11 @@ class Index extends Component
 
         $isManagerOrOwner = $viewer->hasAnyRole([Role::Owner->value, Role::PharmacyManager->value]);
 
+        $perPage = in_array($this->perPage, [10, 25, 50, 100], true) ? $this->perPage : 10;
+
         if (! Schema::hasTable('sales')) {
             return view('livewire.sales.index', [
-                'sales' => new \Illuminate\Pagination\LengthAwarePaginator([], 0, $this->perPage),
+                'sales' => new \Illuminate\Pagination\LengthAwarePaginator([], 0, $perPage),
                 'summary' => ['count' => 0, 'completed_total' => 0, 'voided_count' => 0, 'reprints_count' => 0],
                 'cashiers' => collect(),
                 'isManagerOrOwner' => $isManagerOrOwner,

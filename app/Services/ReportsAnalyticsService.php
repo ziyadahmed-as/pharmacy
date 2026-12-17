@@ -73,7 +73,18 @@ final class ReportsAnalyticsService
         $salesStats = $this->computeSalesAndTrends($utcStart, $utcEnd, $dateFrom, $dateTo, $groupBy, $staffScopeUserId, $categoryId, $topMeasure, $canViewCost);
         $inventoryStats = $this->computeInventoryAnalytics($categoryId, $canViewCost);
         $financeStats = (! $isStaffOnly) ? $this->computeFinanceAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo, $salesStats, $canViewCost) : [];
-        $complianceStats = $this->computeComplianceAnalytics($utcStart, $utcEnd, $staffScopeUserId);
+        $complianceStats = $isStaffOnly
+            ? [
+                'rx_status' => ['verified' => 0, 'partial' => 0, 'full' => 0, 'pending' => 0],
+                'rx_units_sold' => 0,
+                'cdr_total' => 0,
+                'cdr_receipts' => 0,
+                'cdr_sales' => 0,
+                'recalled_batches' => 0,
+                'open_quarantine_qty' => 0,
+                'disposals_qty' => 0,
+            ]
+            : $this->computeComplianceAnalytics($utcStart, $utcEnd, $staffScopeUserId);
         $staffStats = (! $isStaffOnly) ? $this->computeStaffAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo, $isOwner || $canViewCost) : [];
         $purchasingStats = (! $isStaffOnly) ? $this->computePurchasingAnalytics($utcStart, $utcEnd, $dateFrom, $dateTo) : [];
         $auditStats = (! $isStaffOnly && ($isOwner || $viewer->hasPermission('audit.access'))) ? $this->computeAuditAnalytics($utcStart, $utcEnd) : [];

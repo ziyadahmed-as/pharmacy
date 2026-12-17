@@ -102,7 +102,7 @@ class Run extends Component
     #[Url(except: '')]
     public string $subReport = '';
 
-    public int $pageSize = 25;
+    public int $pageSize = 10;
 
     public int $page = 1;
 
@@ -431,7 +431,13 @@ class Run extends Component
         }
 
         $startTime = microtime(true);
-        $result = $definition->query($filters, $user);
+        $queryFilters = array_merge($filters, [
+            'page' => $this->page,
+            'per_page' => $this->pageSize,
+            'sort_col' => $this->sortCol,
+            'sort_dir' => $this->sortDir,
+        ]);
+        $result = $definition->query($queryFilters, $user);
         $this->renderDurationMs = round((microtime(true) - $startTime) * 1000, 2);
 
         // Record execution in log once per distinct report/filter combination (avoid duplicate logs on sort/paginate/toggle)
@@ -448,30 +454,38 @@ class Run extends Component
             ]);
         }
 
+        $isServerPaginated = (bool) ($result['server_paginated'] ?? false);
         $allRows = $result['rows'];
 
-        // Apply client-side sorting if requested
-        if ($this->sortCol !== null && ! empty($allRows)) {
-            usort($allRows, function ($a, $b) {
-                $valA = $a[$this->sortCol] ?? '';
-                $valB = $b[$this->sortCol] ?? '';
+        if ($isServerPaginated) {
+            $totalRows = (int) ($result['row_count'] ?? count($allRows));
+            $totalPages = max(1, (int) ceil($totalRows / max(1, $this->pageSize)));
+            $this->page = max(1, min($this->page, $totalPages));
+            $paginatedRows = $allRows;
+        } else {
+            // Apply client-side sorting if requested
+            if ($this->sortCol !== null && ! empty($allRows)) {
+                usort($allRows, function ($a, $b) {
+                    $valA = $a[$this->sortCol] ?? '';
+                    $valB = $b[$this->sortCol] ?? '';
 
-                $numA = is_string($valA) ? str_replace(',', '', $valA) : $valA;
-                $numB = is_string($valB) ? str_replace(',', '', $valB) : $valB;
+                    $numA = is_string($valA) ? str_replace(',', '', $valA) : $valA;
+                    $numB = is_string($valB) ? str_replace(',', '', $valB) : $valB;
 
-                if (is_numeric($numA) && is_numeric($numB)) {
-                    return $this->sortDir === 'asc' ? $numA <=> $numB : $numB <=> $numA;
-                }
+                    if (is_numeric($numA) && is_numeric($numB)) {
+                        return $this->sortDir === 'asc' ? $numA <=> $numB : $numB <=> $numA;
+                    }
 
-                return $this->sortDir === 'asc' ? strcmp((string) $valA, (string) $valB) : strcmp((string) $valB, (string) $valA);
-            });
+                    return $this->sortDir === 'asc' ? strcmp((string) $valA, (string) $valB) : strcmp((string) $valB, (string) $valA);
+                });
+            }
+
+            // Pagination
+            $totalRows = count($allRows);
+            $totalPages = max(1, (int) ceil($totalRows / $this->pageSize));
+            $this->page = max(1, min($this->page, $totalPages));
+            $paginatedRows = array_slice($allRows, ($this->page - 1) * $this->pageSize, $this->pageSize);
         }
-
-        // Pagination
-        $totalRows = count($allRows);
-        $totalPages = max(1, (int) ceil($totalRows / $this->pageSize));
-        $this->page = max(1, min($this->page, $totalPages));
-        $paginatedRows = array_slice($allRows, ($this->page - 1) * $this->pageSize, $this->pageSize);
 
         // Reference lists (guarded for schema safety)
         $categories = Schema::hasTable('categories') ? Category::orderBy('name')->get(['id', 'name']) : collect();

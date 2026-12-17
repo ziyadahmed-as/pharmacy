@@ -364,11 +364,11 @@
                                         class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'finance' ? 'bg-emerald-50 text-emerald-700' : 'text-gray-600 hover:bg-gray-100' }}">
                                     Finance &amp; Cash
                                 </button>
+                                <button type="button" wire:click="setAnalyticsTab('compliance')"
+                                        class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'compliance' ? 'bg-amber-50 text-amber-700' : 'text-gray-600 hover:bg-gray-100' }}">
+                                    Compliance &amp; Regulatory
+                                </button>
                             @endif
-                            <button type="button" wire:click="setAnalyticsTab('compliance')"
-                                    class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'compliance' ? 'bg-amber-50 text-amber-700' : 'text-gray-600 hover:bg-gray-100' }}">
-                                Compliance &amp; Regulatory
-                            </button>
                             @if (! $isStaff)
                                 <button type="button" wire:click="setAnalyticsTab('staff')"
                                         class="rounded-lg px-3.5 py-2 text-sm font-semibold transition {{ $analyticsTab === 'staff' ? 'bg-purple-50 text-purple-700' : 'text-gray-600 hover:bg-gray-100' }}">
@@ -766,8 +766,8 @@
                             </div>
                         </div>
 
-                    {{-- TAB 4: COMPLIANCE & REGULATORY ANALYTICS --}}
-                    @elseif ($analyticsTab === 'compliance')
+                    {{-- TAB 4: COMPLIANCE & REGULATORY ANALYTICS (Owner & Manager only) --}}
+                    @elseif ($analyticsTab === 'compliance' && ! $isStaff)
                         @php
                             $comp = $analytics['compliance'];
                             $rx   = $comp['rx_status'] ?? [];
