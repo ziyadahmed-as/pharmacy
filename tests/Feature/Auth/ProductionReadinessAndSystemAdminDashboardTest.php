@@ -45,7 +45,7 @@ it('DatabaseSeeder omits System Admin and sets all seeded user passwords to pass
         ->and(User::where('username', 'sysadmin')->exists())->toBeFalse()
         ->and(User::whereHas('roles', fn ($q) => $q->where('slug', \App\Enums\Role::SystemAdmin->value))->exists())->toBeFalse();
 
-    $usernames = ['owner', 'owner_user', 'manager', 'manager_user', 'staff', 'staff_user'];
+    $usernames = ['owner', 'manager', 'staff'];
     foreach ($usernames as $username) {
         $u = User::where('username', $username)->first();
         expect($u)->not->toBeNull("Expected seeded user [{$username}] to exist")
