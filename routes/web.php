@@ -142,6 +142,15 @@ Route::middleware(['auth', 'account.active'])->group(function () {
             Route::get('/catalogue/categories', Categories::class)->middleware('can:catalogue.manage')->name('catalogue.categories');
             Route::get('/catalogue/import', Import::class)->middleware('can:catalogue.manage')->name('catalogue.import');
             Route::get('/catalogue/create', Form::class)->middleware('can:catalogue.edit_basic')->name('catalogue.create');
+            Route::get('/catalogue/thumbnail/{filename}', function (string $filename) {
+                $path = 'product-thumbs/' . basename($filename);
+                abort_if(! Storage::disk('public')->exists($path), 404);
+
+                return Storage::disk('public')->response($path, basename($path), [
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Cache-Control' => 'private, max-age=86400',
+                ]);
+            })->where('filename', '[A-Za-z0-9._\-]+')->middleware('can:catalogue.view')->name('catalogue.thumbnail');
             Route::get('/catalogue/{product}', Show::class)->middleware('can:catalogue.view')->name('catalogue.show');
             Route::get('/catalogue/{product}/edit', Form::class)->middleware('can:catalogue.edit_basic')->name('catalogue.edit');
 
