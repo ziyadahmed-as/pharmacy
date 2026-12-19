@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\MigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -65,7 +66,7 @@ return new class extends Migration
         }
 
         // ── 8. user_account_status_history ────────────────────────────────────
-        Schema::create('user_account_status_history', function (Blueprint $table) {
+        MigrationHelper::createTableIfNotExists('user_account_status_history', function (Blueprint $table) {
             $table->id();
 
             $table->foreignId('user_id')
@@ -92,7 +93,7 @@ return new class extends Migration
         });
 
         // ── 9. user_documents ─────────────────────────────────────────────────
-        Schema::create('user_documents', function (Blueprint $table) {
+        MigrationHelper::createTableIfNotExists('user_documents', function (Blueprint $table) {
             $table->id();
 
             // restrictOnDelete: a document must be explicitly deleted before

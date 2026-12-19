@@ -1,8 +1,8 @@
 <?php
 
+use App\Support\MigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -14,13 +14,38 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('prescriptions', function (Blueprint $table) {
-            $table->foreignId('verified_by')->nullable()->after('status')->constrained('users')->nullOnDelete();
-            $table->timestamp('verified_at')->nullable()->after('verified_by');
-            $table->foreignId('rejected_by')->nullable()->after('verified_at')->constrained('users')->nullOnDelete();
-            $table->timestamp('rejected_at')->nullable()->after('rejected_by');
-            $table->string('rejection_reason')->nullable()->after('rejected_at');
+        $file = __FILE__;
+
+        MigrationHelper::runStep($file, 'prescriptions', 'ensure verified_by foreign key on prescriptions', function () {
+            MigrationHelper::ensureForeignColumn(
+                'prescriptions',
+                'verified_by',
+                'users',
+                fn (Blueprint $table) => $table->unsignedBigInteger('verified_by')->nullable()->after('status'),
+                restrictOnDelete: false,
+                nullOnDelete: true
+            );
         });
+
+        MigrationHelper::runStep($file, 'prescriptions', 'ensure verified_at column on prescriptions', function () {
+            MigrationHelper::ensureColumn('prescriptions', 'verified_at', fn (Blueprint $t) => $t->timestamp('verified_at')->nullable()->after('verified_by'));
+        }, true);
+
+        MigrationHelper::runStep($file, 'prescriptions', 'ensure rejected_by foreign key on prescriptions', function () {
+            MigrationHelper::ensureForeignColumn(
+                'prescriptions',
+                'rejected_by',
+                'users',
+                fn (Blueprint $table) => $table->unsignedBigInteger('rejected_by')->nullable()->after('verified_at'),
+                restrictOnDelete: false,
+                nullOnDelete: true
+            );
+        }, true);
+
+        MigrationHelper::runStep($file, 'prescriptions', 'ensure rejected_at and rejection_reason columns on prescriptions', function () {
+            MigrationHelper::ensureColumn('prescriptions', 'rejected_at', fn (Blueprint $t) => $t->timestamp('rejected_at')->nullable()->after('rejected_by'));
+            MigrationHelper::ensureColumn('prescriptions', 'rejection_reason', fn (Blueprint $t) => $t->string('rejection_reason')->nullable()->after('rejected_at'));
+        }, true);
     }
 
     /**

@@ -73,13 +73,22 @@ class AppendOnly
         }
 
         if (in_array($driver, ['mysql', 'mariadb'], true)) {
-            try {
+            if (! MigrationHelper::hasCheckConstraint($table, $name)) {
+                return;
+            }
+
+            if (MigrationHelper::isMariaDb()) {
                 DB::statement("ALTER TABLE `{$table}` DROP CONSTRAINT IF EXISTS `{$name}`");
-            } catch (\Throwable) {
-                try {
-                    DB::statement("ALTER TABLE `{$table}` DROP CHECK `{$name}`");
-                } catch (\Throwable) {
-                    // Ignore if constraint does not exist
+
+                return;
+            }
+
+            // MySQL 8.0.16+ uses DROP CHECK; 8.0.19+ also accepts DROP CONSTRAINT
+            try {
+                DB::statement("ALTER TABLE `{$table}` DROP CHECK `{$name}`");
+            } catch (\Throwable $e) {
+                if (MigrationHelper::hasCheckConstraint($table, $name)) {
+                    DB::statement("ALTER TABLE `{$table}` DROP CONSTRAINT `{$name}`");
                 }
             }
 
@@ -87,13 +96,33 @@ class AppendOnly
         }
 
         if ($driver === 'pgsql') {
-            try {
-                DB::statement("ALTER TABLE `{$table}` DROP CONSTRAINT IF EXISTS `{$name}`");
-            } catch (\Throwable) {
-                // Ignore if constraint does not exist
-            }
+            DB::statement("ALTER TABLE \"{$table}\" DROP CONSTRAINT IF EXISTS \"{$name}\"");
 
             return;
+        }
+    }
+
+    /**
+     * Temporarily suspend append-only triggers on $table during a legitimate
+     * backfill migration, guaranteeing triggers are always re-created afterwards.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withoutTriggers(
+        string $table,
+        callable $callback,
+        bool $blockUpdate = true,
+        bool $blockDelete = true,
+    ): mixed {
+        self::drop($table, $blockUpdate, $blockDelete);
+
+        try {
+            return $callback();
+        } finally {
+            self::create($table, $blockUpdate, $blockDelete);
         }
     }
 
@@ -166,15 +195,21 @@ class AppendOnly
             ];
         }
 
-        if ($driver === 'mysql') {
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            if (MigrationHelper::isMariaDb()) {
+                return [
+                    "ALTER TABLE `{$table}` DROP CONSTRAINT IF EXISTS `{$name}`",
+                ];
+            }
+
             return [
                 "ALTER TABLE `{$table}` DROP CHECK `{$name}`",
             ];
         }
 
-        if (in_array($driver, ['mariadb', 'pgsql'], true)) {
+        if ($driver === 'pgsql') {
             return [
-                "ALTER TABLE `{$table}` DROP CONSTRAINT IF EXISTS `{$name}`",
+                "ALTER TABLE \"{$table}\" DROP CONSTRAINT IF EXISTS \"{$name}\"",
             ];
         }
 

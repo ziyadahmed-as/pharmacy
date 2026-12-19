@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\AppendOnly;
+use App\Support\MigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -11,24 +12,29 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // 1. Create storage_locations table
-        Schema::create('storage_locations', function (Blueprint $table) {
-            $table->id();
-            $table->string('code')->unique();
-            $table->string('name');
-            $table->string('type'); // shelf, fridge, controlled-cabinet, quarantine, dispensary
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+        $file = __FILE__;
+        $completedAny = Schema::hasTable('storage_locations') || Schema::hasColumn('batch_stocks', 'location_id');
 
-        AppendOnly::addCheckConstraint(
-            'storage_locations',
-            'chk_storage_locations_type',
-            "type IN ('shelf', 'fridge', 'controlled-cabinet', 'quarantine', 'dispensary')",
-            "NEW.type IN ('shelf', 'fridge', 'controlled-cabinet', 'quarantine', 'dispensary')"
-        );
+        // 1. Create storage_locations table (idempotent)
+        MigrationHelper::runStep($file, 'storage_locations', 'create storage_locations table & CHECK constraint', function (): void {
+            MigrationHelper::createTableIfNotExists('storage_locations', function (Blueprint $table): void {
+                $table->id();
+                $table->string('code')->unique();
+                $table->string('name');
+                $table->string('type'); // shelf, fridge, controlled-cabinet, quarantine, dispensary
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
 
-        // Ensure default locations exist for standard operations
+            AppendOnly::addCheckConstraint(
+                'storage_locations',
+                'chk_storage_locations_type',
+                "type IN ('shelf', 'fridge', 'controlled-cabinet', 'quarantine', 'dispensary')",
+                "NEW.type IN ('shelf', 'fridge', 'controlled-cabinet', 'quarantine', 'dispensary')"
+            );
+        }, $completedAny);
+
+        // 2. Ensure default locations exist (idempotent)
         $defaultLocations = [
             'DISP-MAIN' => ['name' => 'Main Dispensary Shelf', 'type' => 'dispensary'],
             'SHELF-GEN' => ['name' => 'General Shelf', 'type' => 'shelf'],
@@ -37,127 +43,188 @@ return new class extends Migration
             'QUAR-MAIN' => ['name' => 'Quarantine Area', 'type' => 'quarantine'],
         ];
 
-        foreach ($defaultLocations as $code => $data) {
-            DB::table('storage_locations')->insertOrIgnore([
-                'code' => $code,
-                'name' => $data['name'],
-                'type' => $data['type'],
-                'is_active' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-        // 2. Add location_id to batch_stocks (nullable first)
-        Schema::table('batch_stocks', function (Blueprint $table) {
-            $table->foreignId('location_id')->nullable()->after('batch_id')->constrained('storage_locations')->restrictOnDelete();
-        });
-
-        // 3. Migrate existing text values from batch_stocks.location to storage_locations rows
-        $existingLocations = DB::table('batch_stocks')
-            ->whereNotNull('location')
-            ->where('location', '!=', '')
-            ->distinct()
-            ->pluck('location');
-
-        foreach ($existingLocations as $locText) {
-            $slugCode = strtoupper(Str::slug(substr($locText, 0, 20)));
-            if (empty($slugCode)) {
-                $slugCode = 'LOC-'.strtoupper(Str::random(6));
+        MigrationHelper::runStep($file, 'storage_locations', 'seed default storage locations', function () use ($defaultLocations): void {
+            foreach ($defaultLocations as $code => $data) {
+                DB::table('storage_locations')->insertOrIgnore([
+                    'code' => $code,
+                    'name' => $data['name'],
+                    'type' => $data['type'],
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
             }
-            // Ensure unique code
-            $baseCode = $slugCode;
-            $counter = 1;
-            while (DB::table('storage_locations')->where('code', $slugCode)->exists()) {
-                $slugCode = substr($baseCode, 0, 15).'-'.$counter;
-                $counter++;
-            }
+        }, true);
 
-            $locId = DB::table('storage_locations')->insertGetId([
-                'code' => $slugCode,
-                'name' => $locText,
-                'type' => 'shelf',
-                'is_active' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            DB::table('batch_stocks')
-                ->where('location', $locText)
-                ->update(['location_id' => $locId]);
-        }
-
-        // Assign default location for any batch_stocks with NULL location
         $defaultDispId = DB::table('storage_locations')->where('code', 'DISP-MAIN')->value('id');
         $defaultQuarId = DB::table('storage_locations')->where('code', 'QUAR-MAIN')->value('id');
 
-        DB::table('batch_stocks')
-            ->whereNull('location_id')
-            ->where('status', 'quarantine')
-            ->update(['location_id' => $defaultQuarId]);
+        // 3. Ensure batch_stocks.location_id column + FK exist
+        MigrationHelper::runStep($file, 'batch_stocks', 'add location_id column and foreign key', function (): void {
+            MigrationHelper::ensureForeignColumn(
+                table: 'batch_stocks',
+                column: 'location_id',
+                referencedTable: 'storage_locations',
+                addColumnCallback: function (Blueprint $table): void {
+                    $table->foreignId('location_id')
+                        ->nullable()
+                        ->after('batch_id')
+                        ->constrained('storage_locations')
+                        ->restrictOnDelete();
+                },
+                restrictOnDelete: true,
+            );
+        }, true);
 
-        DB::table('batch_stocks')
-            ->whereNull('location_id')
-            ->update(['location_id' => $defaultDispId]);
+        // 4. Migrate existing text values from batch_stocks.location (if column still exists)
+        MigrationHelper::runStep($file, 'batch_stocks', 'migrate legacy location text values to storage_locations', function () use ($defaultDispId, $defaultQuarId): void {
+            if (Schema::hasColumn('batch_stocks', 'location')) {
+                $existingLocations = DB::table('batch_stocks')
+                    ->whereNotNull('location')
+                    ->where('location', '!=', '')
+                    ->whereNull('location_id')
+                    ->distinct()
+                    ->pluck('location');
 
-        // Drop the legacy text column 'location' and its unique index from batch_stocks
-        $driver = DB::connection()->getDriverName();
-        if ($driver === 'sqlite') {
-            DB::statement('DROP INDEX IF EXISTS batch_stocks_batch_id_status_location_unique');
-        } else {
-            try {
-                Schema::table('batch_stocks', function (Blueprint $table) {
-                    $table->dropUnique('batch_stocks_batch_id_status_location_unique');
-                });
-            } catch (Throwable) {
-                // Ignore if index name differs
+                foreach ($existingLocations as $locText) {
+                    $locId = DB::table('storage_locations')->where('name', $locText)->value('id');
+
+                    if (! $locId) {
+                        $slugCode = strtoupper(Str::slug(substr((string) $locText, 0, 20)));
+                        if ($slugCode === '') {
+                            $slugCode = 'LOC-'.strtoupper(Str::random(6));
+                        }
+                        $baseCode = $slugCode;
+                        $counter = 1;
+                        while (DB::table('storage_locations')->where('code', $slugCode)->exists()) {
+                            $slugCode = substr($baseCode, 0, 15).'-'.$counter;
+                            $counter++;
+                        }
+
+                        $locId = DB::table('storage_locations')->insertGetId([
+                            'code' => $slugCode,
+                            'name' => $locText,
+                            'type' => 'shelf',
+                            'is_active' => true,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+
+                    DB::table('batch_stocks')
+                        ->where('location', $locText)
+                        ->whereNull('location_id')
+                        ->update(['location_id' => $locId]);
+                }
             }
-        }
 
-        Schema::table('batch_stocks', function (Blueprint $table) {
-            $table->dropColumn('location');
-            $table->unique(['batch_id', 'status', 'location_id']);
-        });
+            if ($defaultQuarId) {
+                DB::table('batch_stocks')
+                    ->whereNull('location_id')
+                    ->where('status', 'quarantine')
+                    ->update(['location_id' => $defaultQuarId]);
+            }
 
-        // 4. Add location_id to stock_movements
-        Schema::table('stock_movements', function (Blueprint $table) {
-            $table->foreignId('location_id')->nullable()->after('batch_id')->constrained('storage_locations')->restrictOnDelete();
-        });
+            if ($defaultDispId) {
+                DB::table('batch_stocks')
+                    ->whereNull('location_id')
+                    ->update(['location_id' => $defaultDispId]);
+            }
+        }, true);
 
-        // Update existing stock_movements to reference default location
-        DB::table('stock_movements')
-            ->whereNull('location_id')
-            ->update(['location_id' => $defaultDispId]);
+        // 5. Replace unique index and safely drop legacy 'location' column on batch_stocks.
+        //    CRITICAL FOR MARIADB: Ensure the replacement composite unique index (starting with batch_id)
+        //    and FK support exist BEFORE dropping the old unique index referencing 'location'.
+        MigrationHelper::runStep($file, 'batch_stocks', 'replace legacy location unique index and drop location column', function (): void {
+            MigrationHelper::ensureIndex(
+                'batch_stocks',
+                ['batch_id', 'status', 'location_id'],
+                'batch_stocks_batch_id_status_location_id_unique',
+                true
+            );
 
-        // 5. Update stock_movements type check constraint to include 'transfer'
-        AppendOnly::dropCheckConstraint('stock_movements', 'chk_stock_movements_type');
-        AppendOnly::addCheckConstraint(
-            'stock_movements',
-            'chk_stock_movements_type',
-            "type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal', 'transfer')",
-            "NEW.type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal', 'transfer')"
-        );
-        AppendOnly::addCheckConstraint('stock_movements', 'chk_stock_movements_stock_status', "stock_status IN ('sellable', 'quarantine')", "NEW.stock_status IN ('sellable', 'quarantine')");
+            if (Schema::hasColumn('batch_stocks', 'location')) {
+                MigrationHelper::dropIndexesReferencingColumn(
+                    'batch_stocks',
+                    'location',
+                    ['batch_stocks_batch_id_status_location_id_unique']
+                );
 
-        // Re-apply batch_stocks check constraints and stock_movements immutability (which SQLite rebuild drops)
-        AppendOnly::addCheckConstraint('batch_stocks', 'chk_batch_stocks_quantity', 'quantity >= 0', 'NEW.quantity >= 0');
-        AppendOnly::addCheckConstraint('batch_stocks', 'chk_batch_stocks_status', "status IN ('sellable', 'quarantine')", "NEW.status IN ('sellable', 'quarantine')");
-        AppendOnly::create('stock_movements', blockUpdate: true, blockDelete: true);
+                Schema::table('batch_stocks', function (Blueprint $table): void {
+                    $table->dropColumn('location');
+                });
+            }
+        }, true);
 
-        // 6. Add location_id to stock_receipt_lines
-        Schema::table('stock_receipt_lines', function (Blueprint $table) {
-            $table->foreignId('location_id')->nullable()->after('product_id')->constrained('storage_locations')->restrictOnDelete();
-        });
+        // 6. Add location_id to stock_movements (with backfill)
+        MigrationHelper::runStep($file, 'stock_movements', 'add location_id column and backfill default location', function () use ($defaultDispId): void {
+            MigrationHelper::ensureForeignColumn(
+                table: 'stock_movements',
+                column: 'location_id',
+                referencedTable: 'storage_locations',
+                addColumnCallback: function (Blueprint $table): void {
+                    $table->foreignId('location_id')
+                        ->nullable()
+                        ->after('batch_id')
+                        ->constrained('storage_locations')
+                        ->restrictOnDelete();
+                },
+                restrictOnDelete: true,
+            );
+
+            if ($defaultDispId && DB::table('stock_movements')->whereNull('location_id')->exists()) {
+                AppendOnly::withoutTriggers('stock_movements', function () use ($defaultDispId): void {
+                    DB::table('stock_movements')
+                        ->whereNull('location_id')
+                        ->update(['location_id' => $defaultDispId]);
+                });
+            }
+        }, true);
+
+        // 7. Update stock_movements CHECK constraints and re-apply immutability triggers
+        MigrationHelper::runStep($file, 'stock_movements', 'update CHECK constraints and re-apply immutability triggers', function (): void {
+            AppendOnly::addCheckConstraint(
+                'stock_movements',
+                'chk_stock_movements_type',
+                "type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal', 'transfer')",
+                "NEW.type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal', 'transfer')"
+            );
+            AppendOnly::addCheckConstraint(
+                'stock_movements',
+                'chk_stock_movements_stock_status',
+                "stock_status IN ('sellable', 'quarantine')",
+                "NEW.stock_status IN ('sellable', 'quarantine')"
+            );
+
+            AppendOnly::addCheckConstraint('batch_stocks', 'chk_batch_stocks_quantity', 'quantity >= 0', 'NEW.quantity >= 0');
+            AppendOnly::addCheckConstraint('batch_stocks', 'chk_batch_stocks_status', "status IN ('sellable', 'quarantine')", "NEW.status IN ('sellable', 'quarantine')");
+            AppendOnly::create('stock_movements', blockUpdate: true, blockDelete: true);
+        }, true);
+
+        // 8. Add location_id to stock_receipt_lines
+        MigrationHelper::runStep($file, 'stock_receipt_lines', 'add location_id column and foreign key', function (): void {
+            MigrationHelper::ensureForeignColumn(
+                table: 'stock_receipt_lines',
+                column: 'location_id',
+                referencedTable: 'storage_locations',
+                addColumnCallback: function (Blueprint $table): void {
+                    $table->foreignId('location_id')
+                        ->nullable()
+                        ->after('product_id')
+                        ->constrained('storage_locations')
+                        ->restrictOnDelete();
+                },
+                restrictOnDelete: true,
+            );
+        }, true);
     }
 
     public function down(): void
     {
-        Schema::table('stock_receipt_lines', function (Blueprint $table) {
-            $table->dropForeign(['location_id']);
-            $table->dropColumn('location_id');
-        });
+        if (Schema::hasTable('stock_receipt_lines') && Schema::hasColumn('stock_receipt_lines', 'location_id')) {
+            MigrationHelper::dropColumnsIfExist('stock_receipt_lines', ['location_id']);
+        }
 
-        AppendOnly::dropCheckConstraint('stock_movements', 'chk_stock_movements_type');
         AppendOnly::addCheckConstraint(
             'stock_movements',
             'chk_stock_movements_type',
@@ -165,18 +232,23 @@ return new class extends Migration
             "NEW.type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal')"
         );
 
-        Schema::table('stock_movements', function (Blueprint $table) {
-            $table->dropForeign(['location_id']);
-            $table->dropColumn('location_id');
-        });
+        if (Schema::hasTable('stock_movements') && Schema::hasColumn('stock_movements', 'location_id')) {
+            MigrationHelper::dropColumnsIfExist('stock_movements', ['location_id']);
+        }
 
-        Schema::table('batch_stocks', function (Blueprint $table) {
-            $table->string('location')->nullable()->after('batch_id');
-            $table->dropForeign(['location_id']);
-            $table->dropColumn('location_id');
-        });
+        if (Schema::hasTable('batch_stocks')) {
+            MigrationHelper::ensureColumn('batch_stocks', 'location', function (Blueprint $table): void {
+                $table->string('location')->nullable()->after('batch_id');
+            });
 
-        AppendOnly::dropCheckConstraint('storage_locations', 'chk_storage_locations_type');
-        Schema::dropIfExists('storage_locations');
+            if (Schema::hasColumn('batch_stocks', 'location_id')) {
+                MigrationHelper::dropColumnsIfExist('batch_stocks', ['location_id']);
+            }
+        }
+
+        if (Schema::hasTable('storage_locations')) {
+            AppendOnly::dropCheckConstraint('storage_locations', 'chk_storage_locations_type');
+            Schema::dropIfExists('storage_locations');
+        }
     }
 };

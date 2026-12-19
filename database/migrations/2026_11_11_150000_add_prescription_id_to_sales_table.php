@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Prescription;
+use App\Support\MigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -16,12 +17,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sales', function (Blueprint $table) {
-            $table->foreignId('prescription_id')
-                ->nullable()
-                ->after('user_id')
-                ->constrained('prescriptions')
-                ->nullOnDelete();
+        MigrationHelper::runStep(__FILE__, 'sales', 'ensure prescription_id foreign key on sales', function () {
+            MigrationHelper::ensureForeignColumn(
+                'sales',
+                'prescription_id',
+                'prescriptions',
+                fn (Blueprint $table) => $table->unsignedBigInteger('prescription_id')->nullable()->after('user_id'),
+                restrictOnDelete: false,
+                nullOnDelete: true
+            );
         });
     }
 

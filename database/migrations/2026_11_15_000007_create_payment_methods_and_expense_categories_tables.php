@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\AppendOnly;
+use App\Support\MigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -10,138 +11,199 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // 1. payment_methods (code, name, is_cash, is_active, requires_reference)
-        Schema::create('payment_methods', function (Blueprint $table) {
-            $table->id();
-            $table->string('code', 50)->unique();
-            $table->string('name', 100);
-            $table->boolean('is_cash')->default(false);
-            $table->boolean('is_active')->default(true);
-            $table->boolean('requires_reference')->default(false);
-            $table->timestamps();
+        $file = __FILE__;
+
+        // 1. payment_methods (idempotent)
+        MigrationHelper::runStep($file, 'payment_methods', 'create payment_methods table and seed defaults', function (): void {
+            MigrationHelper::createTableIfNotExists('payment_methods', function (Blueprint $table): void {
+                $table->id();
+                $table->string('code', 50)->unique();
+                $table->string('name', 100);
+                $table->boolean('is_cash')->default(false);
+                $table->boolean('is_active')->default(true);
+                $table->boolean('requires_reference')->default(false);
+                $table->timestamps();
+            });
+
+            $initialPaymentMethods = [
+                ['code' => 'cash', 'name' => 'Cash', 'is_cash' => true, 'is_active' => true, 'requires_reference' => false],
+                ['code' => 'mobile_money', 'name' => 'Mobile Money', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
+                ['code' => 'telebirr', 'name' => 'Telebirr', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
+                ['code' => 'cbe_birr', 'name' => 'CBE Birr', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
+                ['code' => 'card', 'name' => 'Card', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
+                ['code' => 'bank_transfer', 'name' => 'Bank Transfer', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
+                ['code' => 'credit', 'name' => 'Credit Account', 'is_cash' => false, 'is_active' => true, 'requires_reference' => false],
+            ];
+
+            foreach ($initialPaymentMethods as $pm) {
+                DB::table('payment_methods')->insertOrIgnore(array_merge($pm, [
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]));
+            }
         });
 
-        // Seed payment methods: cash, mobile money, bank transfer, credit (plus telebirr, cbe_birr, card)
-        $initialPaymentMethods = [
-            ['code' => 'cash', 'name' => 'Cash', 'is_cash' => true, 'is_active' => true, 'requires_reference' => false],
-            ['code' => 'mobile_money', 'name' => 'Mobile Money', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
-            ['code' => 'telebirr', 'name' => 'Telebirr', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
-            ['code' => 'cbe_birr', 'name' => 'CBE Birr', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
-            ['code' => 'card', 'name' => 'Card', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
-            ['code' => 'bank_transfer', 'name' => 'Bank Transfer', 'is_cash' => false, 'is_active' => true, 'requires_reference' => true],
-            ['code' => 'credit', 'name' => 'Credit Account', 'is_cash' => false, 'is_active' => true, 'requires_reference' => false],
-        ];
-
-        foreach ($initialPaymentMethods as $pm) {
-            DB::table('payment_methods')->insertOrIgnore(array_merge($pm, [
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]));
-        }
-
-        // Add payment_method_id foreign key to payments table
-        Schema::table('payments', function (Blueprint $table) {
-            $table->foreignId('payment_method_id')->nullable()->after('sale_id')->constrained('payment_methods')->restrictOnDelete();
-        });
-
-        // Migrate existing payments.method string to payments.payment_method_id
         $methodsMap = DB::table('payment_methods')->pluck('id', 'code');
-        foreach ($methodsMap as $code => $id) {
-            DB::table('payments')->where('method', $code)->update(['payment_method_id' => $id]);
-        }
-
-        // Default any remaining unmapped payments to cash
         $cashId = $methodsMap['cash'] ?? null;
-        if ($cashId) {
-            DB::table('payments')->whereNull('payment_method_id')->update(['payment_method_id' => $cashId]);
-        }
 
-        // Add payment_method_id to sale_returns table
-        Schema::table('sale_returns', function (Blueprint $table) {
-            $table->foreignId('payment_method_id')->nullable()->after('total_refund')->constrained('payment_methods')->restrictOnDelete();
-        });
+        // 2. Add payment_method_id to payments & backfill while suspending payments triggers
+        MigrationHelper::runStep($file, 'payments', 'add payment_method_id column and backfill existing payments', function () use ($methodsMap, $cashId): void {
+            MigrationHelper::ensureForeignColumn(
+                table: 'payments',
+                column: 'payment_method_id',
+                referencedTable: 'payment_methods',
+                addColumnCallback: function (Blueprint $table): void {
+                    $table->foreignId('payment_method_id')
+                        ->nullable()
+                        ->after('sale_id')
+                        ->constrained('payment_methods')
+                        ->restrictOnDelete();
+                },
+                restrictOnDelete: true,
+            );
 
-        foreach ($methodsMap as $code => $id) {
-            DB::table('sale_returns')->where('payment_method', $code)->update(['payment_method_id' => $id]);
-        }
-        if ($cashId) {
-            DB::table('sale_returns')->whereNull('payment_method_id')->update(['payment_method_id' => $cashId]);
-        }
+            if (DB::table('payments')->whereNull('payment_method_id')->exists()) {
+                AppendOnly::withoutTriggers('payments', function () use ($methodsMap, $cashId): void {
+                    foreach ($methodsMap as $code => $id) {
+                        DB::table('payments')
+                            ->whereNull('payment_method_id')
+                            ->where('method', $code)
+                            ->update(['payment_method_id' => $id]);
+                    }
 
-        // 2. expense_categories (name, is_active)
-        Schema::create('expense_categories', function (Blueprint $table) {
-            $table->id();
-            $table->string('code', 50)->unique();
-            $table->string('name', 100);
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+                    if ($cashId) {
+                        DB::table('payments')
+                            ->whereNull('payment_method_id')
+                            ->update(['payment_method_id' => $cashId]);
+                    }
+                });
+            } else {
+                AppendOnly::create('payments', blockUpdate: true, blockDelete: true);
+            }
 
-        // Seed common expense categories
-        $initialExpenseCategories = [
-            ['code' => 'rent', 'name' => 'Rent', 'is_active' => true],
-            ['code' => 'salaries', 'name' => 'Salaries & Wages', 'is_active' => true],
-            ['code' => 'utilities', 'name' => 'Utilities (Water, Electricity, Internet)', 'is_active' => true],
-            ['code' => 'transport', 'name' => 'Transport & Logistics', 'is_active' => true],
-            ['code' => 'maintenance', 'name' => 'Repairs & Maintenance', 'is_active' => true],
-            ['code' => 'supplies', 'name' => 'Store & Office Supplies', 'is_active' => true],
-            ['code' => 'other', 'name' => 'Other Operational Expenses', 'is_active' => true],
-        ];
+            AppendOnly::addCheckConstraint('payments', 'chk_payments_amount', 'amount > 0', 'NEW.amount > 0');
+            AppendOnly::addCheckConstraint(
+                'payments',
+                'chk_payments_method',
+                "method IN ('cash', 'mobile_money', 'card', 'bank_transfer', 'telebirr', 'cbe_birr', 'credit')",
+                "NEW.method IN ('cash', 'mobile_money', 'card', 'bank_transfer', 'telebirr', 'cbe_birr', 'credit')"
+            );
+        }, true);
 
-        foreach ($initialExpenseCategories as $ec) {
-            DB::table('expense_categories')->insertOrIgnore(array_merge($ec, [
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]));
-        }
+        // 3. Add payment_method_id to sale_returns
+        MigrationHelper::runStep($file, 'sale_returns', 'add payment_method_id column and backfill existing returns', function () use ($methodsMap, $cashId): void {
+            MigrationHelper::ensureForeignColumn(
+                table: 'sale_returns',
+                column: 'payment_method_id',
+                referencedTable: 'payment_methods',
+                addColumnCallback: function (Blueprint $table): void {
+                    $table->foreignId('payment_method_id')
+                        ->nullable()
+                        ->after('total_refund')
+                        ->constrained('payment_methods')
+                        ->restrictOnDelete();
+                },
+                restrictOnDelete: true,
+            );
 
-        // Add expense_category_id foreign key to expenses table
-        Schema::table('expenses', function (Blueprint $table) {
-            $table->foreignId('expense_category_id')->nullable()->after('id')->constrained('expense_categories')->restrictOnDelete();
-        });
+            foreach ($methodsMap as $code => $id) {
+                DB::table('sale_returns')
+                    ->whereNull('payment_method_id')
+                    ->where('payment_method', $code)
+                    ->update(['payment_method_id' => $id]);
+            }
+            if ($cashId) {
+                DB::table('sale_returns')
+                    ->whereNull('payment_method_id')
+                    ->update(['payment_method_id' => $cashId]);
+            }
+        }, true);
 
-        // Migrate existing expenses.category string to expenses.expense_category_id
-        $expCatMap = DB::table('expense_categories')->pluck('id', 'code');
-        foreach ($expCatMap as $code => $id) {
-            DB::table('expenses')->where('category', $code)->update(['expense_category_id' => $id]);
-        }
+        // 4. expense_categories (idempotent)
+        MigrationHelper::runStep($file, 'expense_categories', 'create expense_categories table and seed defaults', function (): void {
+            MigrationHelper::createTableIfNotExists('expense_categories', function (Blueprint $table): void {
+                $table->id();
+                $table->string('code', 50)->unique();
+                $table->string('name', 100);
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
 
-        $otherId = $expCatMap['other'] ?? null;
-        if ($otherId) {
-            DB::table('expenses')->whereNull('expense_category_id')->update(['expense_category_id' => $otherId]);
-        }
+            $initialExpenseCategories = [
+                ['code' => 'rent', 'name' => 'Rent', 'is_active' => true],
+                ['code' => 'salaries', 'name' => 'Salaries & Wages', 'is_active' => true],
+                ['code' => 'utilities', 'name' => 'Utilities (Water, Electricity, Internet)', 'is_active' => true],
+                ['code' => 'transport', 'name' => 'Transport & Logistics', 'is_active' => true],
+                ['code' => 'maintenance', 'name' => 'Repairs & Maintenance', 'is_active' => true],
+                ['code' => 'supplies', 'name' => 'Store & Office Supplies', 'is_active' => true],
+                ['code' => 'other', 'name' => 'Other Operational Expenses', 'is_active' => true],
+            ];
 
-        // Re-apply triggers and check constraints for payments that were dropped by SQLite table recreation
-        AppendOnly::create('payments', blockUpdate: true, blockDelete: true);
-        AppendOnly::addCheckConstraint('payments', 'chk_payments_amount', 'amount > 0', 'NEW.amount > 0');
-        AppendOnly::addCheckConstraint('payments', 'chk_payments_method', "method IN ('cash', 'mobile_money', 'card', 'bank_transfer', 'telebirr', 'cbe_birr', 'credit')", "NEW.method IN ('cash', 'mobile_money', 'card', 'bank_transfer', 'telebirr', 'cbe_birr', 'credit')");
+            foreach ($initialExpenseCategories as $ec) {
+                DB::table('expense_categories')->insertOrIgnore(array_merge($ec, [
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]));
+            }
+        }, true);
 
-        // Re-apply expenses no delete trigger for SQLite
-        $driver = DB::connection()->getDriverName();
-        $msg = 'Expenses cannot be deleted; corrections must be made via reversal entries.';
-        if ($driver === 'sqlite') {
-            DB::unprepared("CREATE TRIGGER IF NOT EXISTS expenses_no_delete BEFORE DELETE ON expenses BEGIN SELECT RAISE(ABORT, '{$msg}'); END;");
-        }
+        // 5. Add expense_category_id to expenses and ensure delete-protection trigger across SQLite/MySQL/MariaDB
+        MigrationHelper::runStep($file, 'expenses', 'add expense_category_id column, backfill, and apply no-delete trigger', function (): void {
+            MigrationHelper::ensureForeignColumn(
+                table: 'expenses',
+                column: 'expense_category_id',
+                referencedTable: 'expense_categories',
+                addColumnCallback: function (Blueprint $table): void {
+                    $table->foreignId('expense_category_id')
+                        ->nullable()
+                        ->after('id')
+                        ->constrained('expense_categories')
+                        ->restrictOnDelete();
+                },
+                restrictOnDelete: true,
+            );
+
+            $expCatMap = DB::table('expense_categories')->pluck('id', 'code');
+            foreach ($expCatMap as $code => $id) {
+                DB::table('expenses')
+                    ->whereNull('expense_category_id')
+                    ->where('category', $code)
+                    ->update(['expense_category_id' => $id]);
+            }
+
+            $otherId = $expCatMap['other'] ?? null;
+            if ($otherId) {
+                DB::table('expenses')
+                    ->whereNull('expense_category_id')
+                    ->update(['expense_category_id' => $otherId]);
+            }
+
+            $driver = MigrationHelper::driver();
+            $msg = 'Expenses cannot be deleted; corrections must be made via reversal entries.';
+            DB::unprepared('DROP TRIGGER IF EXISTS expenses_no_delete');
+            if ($driver === 'sqlite') {
+                DB::unprepared("CREATE TRIGGER expenses_no_delete BEFORE DELETE ON expenses BEGIN SELECT RAISE(ABORT, '{$msg}'); END;");
+            } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
+                DB::unprepared("CREATE TRIGGER expenses_no_delete BEFORE DELETE ON expenses FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$msg}'");
+            }
+        }, true);
     }
 
     public function down(): void
     {
-        Schema::table('expenses', function (Blueprint $table) {
-            $table->dropForeign(['expense_category_id']);
-            $table->dropColumn('expense_category_id');
-        });
+        if (Schema::hasTable('expenses') && Schema::hasColumn('expenses', 'expense_category_id')) {
+            MigrationHelper::dropColumnsIfExist('expenses', ['expense_category_id']);
+        }
 
         Schema::dropIfExists('expense_categories');
 
-        Schema::table('sale_returns', function (Blueprint $table) {
-            $table->dropForeign(['payment_method_id']);
-            $table->dropColumn('payment_method_id');
-        });
+        if (Schema::hasTable('sale_returns') && Schema::hasColumn('sale_returns', 'payment_method_id')) {
+            MigrationHelper::dropColumnsIfExist('sale_returns', ['payment_method_id']);
+        }
 
-        Schema::table('payments', function (Blueprint $table) {
-            $table->dropForeign(['payment_method_id']);
-            $table->dropColumn('payment_method_id');
-        });
+        if (Schema::hasTable('payments') && Schema::hasColumn('payments', 'payment_method_id')) {
+            MigrationHelper::dropColumnsIfExist('payments', ['payment_method_id']);
+        }
 
         Schema::dropIfExists('payment_methods');
     }

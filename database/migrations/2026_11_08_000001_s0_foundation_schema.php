@@ -1,62 +1,61 @@
 <?php
 
+use App\Support\AppendOnly;
+use App\Support\MigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * S0 foundation + UC-33 completion:
- *  - audit_logs gains role_used, terminal, auditable morph, old/new values
- *  - append-only enforcement by database triggers (BR-15, AGENTS rule 6)
- *  - users.locale, users.password_changed_at, password_histories
- *  - role slug system_administrator -> system_admin (AGENTS section 3)
- *  - notifications table (Notifier, database channel)
- */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('audit_logs', function (Blueprint $table) {
-            $table->string('role_used', 40)->nullable()->after('user_id');
-            $table->string('terminal', 255)->nullable()->after('role_used');
-            $table->string('auditable_type')->nullable()->after('action');
-            $table->string('auditable_id', 64)->nullable()->after('auditable_type');
-            $table->json('old_values')->nullable()->after('auditable_id');
-            $table->json('new_values')->nullable()->after('old_values');
-            $table->index('role_used');
-            $table->index(['auditable_type', 'auditable_id']);
+        $file = __FILE__;
+
+        MigrationHelper::runStep($file, 'audit_logs', 'add forensic columns, indexes, and nullable metadata', function (): void {
+            MigrationHelper::ensureColumn('audit_logs', 'role_used', fn (Blueprint $t) => $t->string('role_used', 40)->nullable()->after('user_id'));
+            MigrationHelper::ensureColumn('audit_logs', 'terminal', fn (Blueprint $t) => $t->string('terminal', 255)->nullable()->after('role_used'));
+            MigrationHelper::ensureColumn('audit_logs', 'auditable_type', fn (Blueprint $t) => $t->string('auditable_type')->nullable()->after('action'));
+            MigrationHelper::ensureColumn('audit_logs', 'auditable_id', fn (Blueprint $t) => $t->string('auditable_id', 64)->nullable()->after('auditable_type'));
+            MigrationHelper::ensureColumn('audit_logs', 'old_values', fn (Blueprint $t) => $t->json('old_values')->nullable()->after('auditable_id'));
+            MigrationHelper::ensureColumn('audit_logs', 'new_values', fn (Blueprint $t) => $t->json('new_values')->nullable()->after('old_values'));
+
+            MigrationHelper::ensureIndex('audit_logs', ['role_used'], 'audit_logs_role_used_index');
+            MigrationHelper::ensureIndex('audit_logs', ['auditable_type', 'auditable_id'], 'audit_logs_auditable_type_auditable_id_index');
+
+            Schema::table('audit_logs', function (Blueprint $table): void {
+                $table->text('description')->nullable()->change();
+                $table->string('event_category', 50)->nullable()->change();
+            });
         });
 
-        // description was mandatory in the first iteration; the new contract
-        // (action, subject, old, new) does not require prose.
-        Schema::table('audit_logs', function (Blueprint $table) {
-            $table->text('description')->nullable()->change();
-            $table->string('event_category', 50)->nullable()->change();
-        });
+        MigrationHelper::runStep($file, 'audit_logs', 'apply append-only triggers', function (): void {
+            AppendOnly::create('audit_logs', blockUpdate: true, blockDelete: true);
+        }, true);
 
-        $this->createAppendOnlyTriggers();
+        MigrationHelper::runStep($file, 'users', 'add locale and password_changed_at columns', function (): void {
+            MigrationHelper::ensureColumn('users', 'locale', fn (Blueprint $t) => $t->string('locale', 5)->nullable()->after('email'));
+            MigrationHelper::ensureColumn('users', 'password_changed_at', fn (Blueprint $t) => $t->timestamp('password_changed_at')->nullable()->after('must_change_password'));
+        }, true);
 
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('locale', 5)->nullable()->after('email');
-            $table->timestamp('password_changed_at')->nullable()->after('must_change_password');
-        });
-
-        Schema::create('password_histories', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('password_hash');
-            $table->timestamp('created_at')->useCurrent();
-            $table->index(['user_id', 'id']);
-        });
+        MigrationHelper::runStep($file, 'password_histories', 'create password_histories table', function (): void {
+            MigrationHelper::createTableIfNotExists('password_histories', function (Blueprint $table): void {
+                $table->id();
+                $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+                $table->string('password_hash');
+                $table->timestamp('created_at')->useCurrent();
+                $table->index(['user_id', 'id']);
+            });
+        }, true);
 
         DB::table('roles')->where('slug', 'system_administrator')->update([
             'slug' => 'system_admin',
             'name' => 'System Administrator',
         ]);
 
-        if (! Schema::hasTable('notifications')) {
-            Schema::create('notifications', function (Blueprint $table) {
+        MigrationHelper::runStep($file, 'notifications', 'create notifications table', function (): void {
+            MigrationHelper::createTableIfNotExists('notifications', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
                 $table->string('type');
                 $table->morphs('notifiable');
@@ -64,40 +63,16 @@ return new class extends Migration
                 $table->timestamp('read_at')->nullable();
                 $table->timestamps();
             });
-        }
+        }, true);
     }
 
     public function down(): void
     {
-        $this->dropAppendOnlyTriggers();
+        AppendOnly::drop('audit_logs');
         Schema::dropIfExists('notifications');
         Schema::dropIfExists('password_histories');
-        Schema::table('users', fn (Blueprint $t) => $t->dropColumn(['locale', 'password_changed_at']));
+        MigrationHelper::dropColumnsIfExist('users', ['locale', 'password_changed_at']);
         DB::table('roles')->where('slug', 'system_admin')->update(['slug' => 'system_administrator']);
-        Schema::table('audit_logs', function (Blueprint $table) {
-            $table->dropIndex(['role_used']);
-            $table->dropIndex(['auditable_type', 'auditable_id']);
-            $table->dropColumn(['role_used', 'terminal', 'auditable_type', 'auditable_id', 'old_values', 'new_values']);
-        });
-    }
-
-    private function createAppendOnlyTriggers(): void
-    {
-        $driver = DB::connection()->getDriverName();
-        $msg = 'audit_logs is append-only: updates and deletes are forbidden';
-
-        if ($driver === 'sqlite') {
-            DB::unprepared("CREATE TRIGGER audit_logs_no_update BEFORE UPDATE ON audit_logs BEGIN SELECT RAISE(ABORT, '{$msg}'); END;");
-            DB::unprepared("CREATE TRIGGER audit_logs_no_delete BEFORE DELETE ON audit_logs BEGIN SELECT RAISE(ABORT, '{$msg}'); END;");
-        } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
-            DB::unprepared("CREATE TRIGGER audit_logs_no_update BEFORE UPDATE ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$msg}'");
-            DB::unprepared("CREATE TRIGGER audit_logs_no_delete BEFORE DELETE ON audit_logs FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '{$msg}'");
-        }
-    }
-
-    private function dropAppendOnlyTriggers(): void
-    {
-        DB::unprepared('DROP TRIGGER IF EXISTS audit_logs_no_update');
-        DB::unprepared('DROP TRIGGER IF EXISTS audit_logs_no_delete');
+        MigrationHelper::dropColumnsIfExist('audit_logs', ['role_used', 'terminal', 'auditable_type', 'auditable_id', 'old_values', 'new_values']);
     }
 };

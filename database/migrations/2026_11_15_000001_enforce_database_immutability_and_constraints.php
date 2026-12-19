@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\AppendOnly;
+use App\Support\MigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,158 +14,101 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // 1. Replace cascadeOnDelete and nullOnDelete with restrictOnDelete
+        $file = __FILE__;
+
+        // 1. Replace cascadeOnDelete and nullOnDelete with restrictOnDelete (idempotently)
         Schema::disableForeignKeyConstraints();
 
-        // Audit tables
-        Schema::table('audit_logs', function (Blueprint $table) {
-            $table->dropForeign(['user_id']);
-            $table->foreign('user_id')->references('id')->on('users')->restrictOnDelete();
-        });
+        $fkRestrictions = [
+            ['audit_logs', 'user_id', 'users'],
+            ['sale_lines', 'sale_id', 'sales'],
+            ['sale_lines', 'unit_id', 'product_units'],
+            ['payments', 'sale_id', 'sales'],
+            ['sales', 'customer_id', 'customers'],
+            ['sales', 'prescription_id', 'prescriptions'],
+            ['sale_return_lines', 'sale_return_id', 'sale_returns'],
+            ['batch_stocks', 'batch_id', 'batches'],
+            ['batches', 'product_id', 'products'],
+            ['stock_receipt_lines', 'stock_receipt_id', 'stock_receipts'],
+            ['quarantine_records', 'batch_id', 'batches'],
+            ['prescription_lines', 'prescription_id', 'prescriptions'],
+            ['prescription_status_histories', 'prescription_id', 'prescriptions'],
+            ['dispensing_events', 'prescription_line_id', 'prescription_lines'],
+            ['dispensing_events', 'sale_id', 'sales'],
+            ['prescriptions', 'verified_by', 'users'],
+            ['prescriptions', 'rejected_by', 'users'],
+            ['shift_cash_movements', 'shift_id', 'shifts'],
+            ['password_histories', 'user_id', 'users'],
+            ['identity_verifications', 'user_id', 'users'],
+            ['identity_verifications', 'admin_id', 'users'],
+            ['daily_closings', 'verified_by', 'users'],
+        ];
 
-        // Sales tables
-        Schema::table('sale_lines', function (Blueprint $table) {
-            $table->dropForeign(['sale_id']);
-            $table->foreign('sale_id')->references('id')->on('sales')->restrictOnDelete();
-            $table->dropForeign(['unit_id']);
-            $table->foreign('unit_id')->references('id')->on('product_units')->restrictOnDelete();
-        });
-
-        Schema::table('payments', function (Blueprint $table) {
-            $table->dropForeign(['sale_id']);
-            $table->foreign('sale_id')->references('id')->on('sales')->restrictOnDelete();
-        });
-
-        Schema::table('sales', function (Blueprint $table) {
-            $table->dropForeign(['customer_id']);
-            $table->foreign('customer_id')->references('id')->on('customers')->restrictOnDelete();
-            $table->dropForeign(['prescription_id']);
-            $table->foreign('prescription_id')->references('id')->on('prescriptions')->restrictOnDelete();
-        });
-
-        Schema::table('sale_return_lines', function (Blueprint $table) {
-            $table->dropForeign(['sale_return_id']);
-            $table->foreign('sale_return_id')->references('id')->on('sale_returns')->restrictOnDelete();
-        });
-
-        // Stock tables
-        Schema::table('batch_stocks', function (Blueprint $table) {
-            $table->dropForeign(['batch_id']);
-            $table->foreign('batch_id')->references('id')->on('batches')->restrictOnDelete();
-        });
-
-        Schema::table('batches', function (Blueprint $table) {
-            $table->dropForeign(['product_id']);
-            $table->foreign('product_id')->references('id')->on('products')->restrictOnDelete();
-        });
-
-        Schema::table('stock_receipt_lines', function (Blueprint $table) {
-            $table->dropForeign(['stock_receipt_id']);
-            $table->foreign('stock_receipt_id')->references('id')->on('stock_receipts')->restrictOnDelete();
-        });
-
-        Schema::table('quarantine_records', function (Blueprint $table) {
-            $table->dropForeign(['batch_id']);
-            $table->foreign('batch_id')->references('id')->on('batches')->restrictOnDelete();
-        });
-
-        // Prescription tables
-        Schema::table('prescription_lines', function (Blueprint $table) {
-            $table->dropForeign(['prescription_id']);
-            $table->foreign('prescription_id')->references('id')->on('prescriptions')->restrictOnDelete();
-        });
-
-        Schema::table('prescription_status_histories', function (Blueprint $table) {
-            $table->dropForeign(['prescription_id']);
-            $table->foreign('prescription_id')->references('id')->on('prescriptions')->restrictOnDelete();
-        });
-
-        Schema::table('dispensing_events', function (Blueprint $table) {
-            $table->dropForeign(['prescription_line_id']);
-            $table->foreign('prescription_line_id')->references('id')->on('prescription_lines')->restrictOnDelete();
-            $table->dropForeign(['sale_id']);
-            $table->foreign('sale_id')->references('id')->on('sales')->restrictOnDelete();
-        });
-
-        Schema::table('prescriptions', function (Blueprint $table) {
-            $table->dropForeign(['verified_by']);
-            $table->foreign('verified_by')->references('id')->on('users')->restrictOnDelete();
-            $table->dropForeign(['rejected_by']);
-            $table->foreign('rejected_by')->references('id')->on('users')->restrictOnDelete();
-        });
-
-        // Shift tables
-        Schema::table('shift_cash_movements', function (Blueprint $table) {
-            $table->dropForeign(['shift_id']);
-            $table->foreign('shift_id')->references('id')->on('shifts')->restrictOnDelete();
-        });
-
-        // User-linked tables
-        Schema::table('password_histories', function (Blueprint $table) {
-            $table->dropForeign(['user_id']);
-            $table->foreign('user_id')->references('id')->on('users')->restrictOnDelete();
-        });
-
-        Schema::table('identity_verifications', function (Blueprint $table) {
-            $table->dropForeign(['user_id']);
-            $table->foreign('user_id')->references('id')->on('users')->restrictOnDelete();
-            $table->dropForeign(['admin_id']);
-            $table->foreign('admin_id')->references('id')->on('users')->restrictOnDelete();
-        });
-
-        Schema::table('daily_closings', function (Blueprint $table) {
-            $table->dropForeign(['verified_by']);
-            $table->foreign('verified_by')->references('id')->on('users')->restrictOnDelete();
-        });
-
-        Schema::enableForeignKeyConstraints();
+        try {
+            foreach ($fkRestrictions as [$table, $column, $referenced]) {
+                MigrationHelper::runStep(
+                    $file,
+                    $table,
+                    "enforce ON DELETE RESTRICT foreign key on {$column} -> {$referenced}",
+                    fn () => MigrationHelper::ensureForeignKeyRestrict($table, $column, $referenced),
+                    true
+                );
+            }
+        } finally {
+            Schema::enableForeignKeyConstraints();
+        }
 
         // 2. Add CHECK constraints (STEP 3)
-        AppendOnly::addCheckConstraint('batch_stocks', 'chk_batch_stocks_quantity', 'quantity >= 0', 'NEW.quantity >= 0');
-        AppendOnly::addCheckConstraint('batch_stocks', 'chk_batch_stocks_status', "status IN ('sellable', 'quarantine')", "NEW.status IN ('sellable', 'quarantine')");
+        $checks = [
+            ['batch_stocks', 'chk_batch_stocks_quantity', 'quantity >= 0', 'NEW.quantity >= 0'],
+            ['batch_stocks', 'chk_batch_stocks_status', "status IN ('sellable', 'quarantine')", "NEW.status IN ('sellable', 'quarantine')"],
+            ['sale_lines', 'chk_sale_lines_quantity', 'quantity > 0', 'NEW.quantity > 0'],
+            ['sale_lines', 'chk_sale_lines_subtotal', 'subtotal >= 0', 'NEW.subtotal >= 0'],
+            ['sale_lines', 'chk_sale_lines_unit_price', 'unit_price >= 0', 'NEW.unit_price >= 0'],
+            ['payments', 'chk_payments_amount', 'amount > 0', 'NEW.amount > 0'],
+            ['payments', 'chk_payments_method', "method IN ('cash', 'mobile_money', 'card', 'bank_transfer', 'telebirr', 'cbe_birr', 'credit')", "NEW.method IN ('cash', 'mobile_money', 'card', 'bank_transfer', 'telebirr', 'cbe_birr', 'credit')"],
+            ['sales', 'chk_sales_total', 'total >= 0', 'NEW.total >= 0'],
+            ['sales', 'chk_sales_status', "status IN ('completed', 'voided')", "NEW.status IN ('completed', 'voided')"],
+            ['stock_movements', 'chk_stock_movements_type', "type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal')", "NEW.type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal')"],
+            ['stock_movements', 'chk_stock_movements_stock_status', "stock_status IN ('sellable', 'quarantine')", "NEW.stock_status IN ('sellable', 'quarantine')"],
+            ['shifts', 'chk_shifts_status', "status IN ('open', 'closed')", "NEW.status IN ('open', 'closed')"],
+            ['shifts', 'chk_shifts_opening_float', 'opening_float >= 0', 'NEW.opening_float >= 0'],
+            ['daily_closings', 'chk_daily_closings_status', "status IN ('open', 'locked')", "NEW.status IN ('open', 'locked')"],
+            ['approval_requests', 'chk_approval_requests_status', "status IN ('pending', 'approved', 'rejected', 'expired', 'cancelled')", "NEW.status IN ('pending', 'approved', 'rejected', 'expired', 'cancelled')"],
+            ['held_sales', 'chk_held_sales_status', "status IN ('held', 'resumed', 'discarded')", "NEW.status IN ('held', 'resumed', 'discarded')"],
+            ['prescriptions', 'chk_prescriptions_status', "status IN ('registered', 'pending_verification', 'verified', 'partially_dispensed', 'fully_dispensed', 'rejected', 'cancelled', 'expired')", "NEW.status IN ('registered', 'pending_verification', 'verified', 'partially_dispensed', 'fully_dispensed', 'rejected', 'cancelled', 'expired')"],
+        ];
 
-        AppendOnly::addCheckConstraint('sale_lines', 'chk_sale_lines_quantity', 'quantity > 0', 'NEW.quantity > 0');
-        AppendOnly::addCheckConstraint('sale_lines', 'chk_sale_lines_subtotal', 'subtotal >= 0', 'NEW.subtotal >= 0');
-        AppendOnly::addCheckConstraint('sale_lines', 'chk_sale_lines_unit_price', 'unit_price >= 0', 'NEW.unit_price >= 0');
-
-        AppendOnly::addCheckConstraint('payments', 'chk_payments_amount', 'amount > 0', 'NEW.amount > 0');
-        AppendOnly::addCheckConstraint('payments', 'chk_payments_method', "method IN ('cash', 'mobile_money', 'card', 'bank_transfer', 'telebirr', 'cbe_birr', 'credit')", "NEW.method IN ('cash', 'mobile_money', 'card', 'bank_transfer', 'telebirr', 'cbe_birr', 'credit')");
-
-        AppendOnly::addCheckConstraint('sales', 'chk_sales_total', 'total >= 0', 'NEW.total >= 0');
-        AppendOnly::addCheckConstraint('sales', 'chk_sales_status', "status IN ('completed', 'voided')", "NEW.status IN ('completed', 'voided')");
-
-        AppendOnly::addCheckConstraint('stock_movements', 'chk_stock_movements_type', "type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal')", "NEW.type IN ('receipt', 'sale', 'sale_void', 'return', 'quarantine', 'adjustment', 'disposal', 'supplier_return', 'return_from_customer', 'return_quarantine', 'reversal')");
-        AppendOnly::addCheckConstraint('stock_movements', 'chk_stock_movements_stock_status', "stock_status IN ('sellable', 'quarantine')", "NEW.stock_status IN ('sellable', 'quarantine')");
-
-        AppendOnly::addCheckConstraint('shifts', 'chk_shifts_status', "status IN ('open', 'closed')", "NEW.status IN ('open', 'closed')");
-        AppendOnly::addCheckConstraint('shifts', 'chk_shifts_opening_float', 'opening_float >= 0', 'NEW.opening_float >= 0');
-
-        AppendOnly::addCheckConstraint('daily_closings', 'chk_daily_closings_status', "status IN ('open', 'locked')", "NEW.status IN ('open', 'locked')");
-        AppendOnly::addCheckConstraint('approval_requests', 'chk_approval_requests_status', "status IN ('pending', 'approved', 'rejected', 'expired', 'cancelled')", "NEW.status IN ('pending', 'approved', 'rejected', 'expired', 'cancelled')");
-        AppendOnly::addCheckConstraint('held_sales', 'chk_held_sales_status', "status IN ('held', 'resumed', 'discarded')", "NEW.status IN ('held', 'resumed', 'discarded')");
-        AppendOnly::addCheckConstraint('prescriptions', 'chk_prescriptions_status', "status IN ('registered', 'pending_verification', 'verified', 'partially_dispensed', 'fully_dispensed', 'rejected', 'cancelled', 'expired')", "NEW.status IN ('registered', 'pending_verification', 'verified', 'partially_dispensed', 'fully_dispensed', 'rejected', 'cancelled', 'expired')");
+        foreach ($checks as [$table, $name, $expr, $sqliteExpr]) {
+            MigrationHelper::runStep(
+                $file,
+                $table,
+                "ensure CHECK constraint {$name}",
+                fn () => AppendOnly::addCheckConstraint($table, $name, $expr, $sqliteExpr),
+                true
+            );
+        }
 
         // 3. Apply AppendOnly immutability triggers (STEP 2)
-        // audit_logs: block both update and delete
-        AppendOnly::create('audit_logs', blockUpdate: true, blockDelete: true);
+        $triggers = [
+            ['audit_logs', true, true],
+            ['controlled_drug_register', true, true],
+            ['stock_movements', true, true],
+            ['approval_requests', false, true],
+            ['sales', true, true],
+            ['sale_lines', true, true],
+            ['payments', true, true],
+        ];
 
-        // controlled_drug_register: block both update and delete
-        AppendOnly::create('controlled_drug_register', blockUpdate: true, blockDelete: true);
-
-        // stock_movements: block both update and delete
-        AppendOnly::create('stock_movements', blockUpdate: true, blockDelete: true);
-
-        // approval_requests: delete only
-        AppendOnly::create('approval_requests', blockUpdate: false, blockDelete: true);
-
-        // sales: allow only status and reprint_count once completed; block delete once completed
-        AppendOnly::create('sales', blockUpdate: true, blockDelete: true);
-
-        // sale_lines: update and delete blocked once sale is completed
-        AppendOnly::create('sale_lines', blockUpdate: true, blockDelete: true);
-
-        // payments: update and delete blocked once sale is completed
-        AppendOnly::create('payments', blockUpdate: true, blockDelete: true);
+        foreach ($triggers as [$table, $blockUpdate, $blockDelete]) {
+            MigrationHelper::runStep(
+                $file,
+                $table,
+                "ensure AppendOnly immutability triggers on {$table}",
+                fn () => AppendOnly::create($table, blockUpdate: $blockUpdate, blockDelete: $blockDelete),
+                true
+            );
+        }
     }
 
     /**

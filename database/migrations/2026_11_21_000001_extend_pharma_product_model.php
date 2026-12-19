@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\MigrationHelper;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -54,179 +55,118 @@ return new class extends Migration
 
     public function up(): void
     {
-        // ------------------------------------------------------------------ //
-        // 1. manufacturers                                                    //
-        // ------------------------------------------------------------------ //
-        Schema::create('manufacturers', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 200)->unique();
-            $table->string('short_name', 60)->nullable();
-            $table->string('country', 100)->nullable();
-            $table->string('website', 255)->nullable();
-            $table->text('address')->nullable();
-            $table->string('contact_email', 150)->nullable();
-            $table->string('contact_phone', 50)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
+        $file = __FILE__;
 
-            $table->index(['name', 'country'], 'idx_manufacturers_name_country');
+        MigrationHelper::runStep($file, 'manufacturers', 'create manufacturers table', function (): void {
+            MigrationHelper::createTableIfNotExists('manufacturers', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 200)->unique();
+                $table->string('short_name', 60)->nullable();
+                $table->string('country', 100)->nullable();
+                $table->string('website', 255)->nullable();
+                $table->text('address')->nullable();
+                $table->string('contact_email', 150)->nullable();
+                $table->string('contact_phone', 50)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+
+                $table->index(['name', 'country'], 'idx_manufacturers_name_country');
+            });
         });
 
-        // ------------------------------------------------------------------ //
-        // 2. dosage_forms                                                     //
-        // ------------------------------------------------------------------ //
-        Schema::create('dosage_forms', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 100)->unique();         // e.g. "Tablet"
-            $table->string('abbreviation', 20)->nullable(); // e.g. "TAB"
-            $table->string('route_hint', 100)->nullable(); // e.g. "Oral"
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+        MigrationHelper::runStep($file, 'dosage_forms', 'create dosage_forms table', function (): void {
+            MigrationHelper::createTableIfNotExists('dosage_forms', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 100)->unique();
+                $table->string('abbreviation', 20)->nullable();
+                $table->string('route_hint', 100)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
+        }, true);
 
-        // ------------------------------------------------------------------ //
-        // 3. routes_of_administration                                         //
-        // ------------------------------------------------------------------ //
-        Schema::create('routes_of_administration', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 100)->unique();         // e.g. "Oral"
-            $table->string('abbreviation', 20)->nullable(); // e.g. "PO"
-            $table->string('description', 255)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+        MigrationHelper::runStep($file, 'routes_of_administration', 'create routes_of_administration table', function (): void {
+            MigrationHelper::createTableIfNotExists('routes_of_administration', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 100)->unique();
+                $table->string('abbreviation', 20)->nullable();
+                $table->string('description', 255)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
+        }, true);
 
-        // ------------------------------------------------------------------ //
-        // 4. therapeutic_classes (supports one level of parent-child)         //
-        // ------------------------------------------------------------------ //
-        Schema::create('therapeutic_classes', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 150)->unique();
-            $table->string('atc_code', 15)->nullable()->unique(); // WHO ATC code for the class
-            $table->foreignId('parent_id')
-                ->nullable()
-                ->constrained('therapeutic_classes')
-                ->nullOnDelete();
-            $table->text('description')->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
+        MigrationHelper::runStep($file, 'therapeutic_classes', 'create therapeutic_classes table', function (): void {
+            MigrationHelper::createTableIfNotExists('therapeutic_classes', function (Blueprint $table) {
+                $table->id();
+                $table->string('name', 150)->unique();
+                $table->string('atc_code', 15)->nullable()->unique();
+                $table->foreignId('parent_id')
+                    ->nullable()
+                    ->constrained('therapeutic_classes')
+                    ->nullOnDelete();
+                $table->text('description')->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
 
-            $table->index(['atc_code'], 'idx_therapeutic_classes_atc');
-        });
+                $table->index(['atc_code'], 'idx_therapeutic_classes_atc');
+            });
+        }, true);
 
-        // ------------------------------------------------------------------ //
-        // 5. product_active_ingredients                                       //
-        // ------------------------------------------------------------------ //
-        Schema::create('product_active_ingredients', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('product_id')
-                ->constrained('products')
-                ->cascadeOnDelete();
-            // Ingredient identity
-            $table->string('ingredient_name', 150);        // INN / generic name of the ingredient
-            $table->string('ingredient_code', 50)->nullable(); // e.g. CAS number, INN code
-            // Strength per dosage unit
-            $table->decimal('amount', 10, 4)->unsigned();  // numeric amount, e.g. 500
-            $table->string('strength_unit', 30);           // e.g. mg, mcg, IU, %
-            // Display order for combination products
-            $table->unsignedTinyInteger('sort_order')->default(0);
-            $table->timestamps();
+        MigrationHelper::runStep($file, 'product_active_ingredients', 'create product_active_ingredients table', function (): void {
+            MigrationHelper::createTableIfNotExists('product_active_ingredients', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('product_id')
+                    ->constrained('products')
+                    ->cascadeOnDelete();
+                $table->string('ingredient_name', 150);
+                $table->string('ingredient_code', 50)->nullable();
+                $table->decimal('amount', 10, 4)->unsigned();
+                $table->string('strength_unit', 30);
+                $table->unsignedTinyInteger('sort_order')->default(0);
+                $table->timestamps();
 
-            // A product cannot have the same ingredient listed twice
-            $table->unique(['product_id', 'ingredient_name'], 'uq_product_ingredient');
-            $table->index(['ingredient_name'], 'idx_active_ingredients_name');
-        });
+                $table->unique(['product_id', 'ingredient_name'], 'uq_product_ingredient');
+                $table->index(['ingredient_name'], 'idx_active_ingredients_name');
+            });
+        }, true);
 
-        // ------------------------------------------------------------------ //
-        // 6. New columns on products                                          //
-        // ------------------------------------------------------------------ //
-        Schema::table('products', function (Blueprint $table) {
-            // Product type classification
-            $table->enum('product_type', [
-                'medicine',
-                'medical_device',
-                'cosmetic',
-                'supplement',
-                'other',
-            ])->default('medicine')->after('classification');
+        MigrationHelper::runStep($file, 'products', 'add pharma product columns and indexes', function (): void {
+            MigrationHelper::ensureColumn('products', 'product_type', fn (Blueprint $t) => $t->enum('product_type', ['medicine', 'medical_device', 'cosmetic', 'supplement', 'other'])->default('medicine')->after('classification'));
+            MigrationHelper::ensureColumn('products', 'product_description', fn (Blueprint $t) => $t->text('product_description')->nullable()->after('product_type'));
+            MigrationHelper::ensureForeignColumn('products', 'manufacturer_id', 'manufacturers', fn (Blueprint $t) => $t->foreignId('manufacturer_id')->nullable()->after('manufacturer')->constrained('manufacturers')->nullOnDelete(), restrictOnDelete: false, nullOnDelete: true);
+            MigrationHelper::ensureColumn('products', 'country_of_origin', fn (Blueprint $t) => $t->string('country_of_origin', 100)->nullable()->after('manufacturer_id'));
+            MigrationHelper::ensureForeignColumn('products', 'dosage_form_id', 'dosage_forms', fn (Blueprint $t) => $t->foreignId('dosage_form_id')->nullable()->after('dosage_form')->constrained('dosage_forms')->nullOnDelete(), restrictOnDelete: false, nullOnDelete: true);
+            MigrationHelper::ensureColumn('products', 'strength_unit', fn (Blueprint $t) => $t->string('strength_unit', 30)->nullable()->after('strength'));
+            MigrationHelper::ensureForeignColumn('products', 'route_of_administration_id', 'routes_of_administration', fn (Blueprint $t) => $t->foreignId('route_of_administration_id')->nullable()->after('dosage_form_id')->constrained('routes_of_administration')->nullOnDelete(), restrictOnDelete: false, nullOnDelete: true);
+            MigrationHelper::ensureForeignColumn('products', 'therapeutic_class_id', 'therapeutic_classes', fn (Blueprint $t) => $t->foreignId('therapeutic_class_id')->nullable()->after('route_of_administration_id')->constrained('therapeutic_classes')->nullOnDelete(), restrictOnDelete: false, nullOnDelete: true);
+            MigrationHelper::ensureColumn('products', 'atc_code', fn (Blueprint $t) => $t->string('atc_code', 10)->nullable()->after('therapeutic_class_id'));
+            MigrationHelper::ensureColumn('products', 'registration_number', fn (Blueprint $t) => $t->string('registration_number', 100)->nullable()->after('atc_code'));
+            MigrationHelper::ensureColumn('products', 'prescription_required', fn (Blueprint $t) => $t->boolean('prescription_required')->default(false)->after('registration_number'));
+            MigrationHelper::ensureColumn('products', 'special_storage_instructions', fn (Blueprint $t) => $t->text('special_storage_instructions')->nullable()->after('storage_condition'));
+            MigrationHelper::ensureColumn('products', 'inventory_tracking_enabled', fn (Blueprint $t) => $t->boolean('inventory_tracking_enabled')->default(true)->after('min_shelf_life_days'));
+            MigrationHelper::ensureColumn('products', 'batch_tracking_enabled', fn (Blueprint $t) => $t->boolean('batch_tracking_enabled')->default(true)->after('inventory_tracking_enabled'));
+            MigrationHelper::ensureColumn('products', 'expiry_tracking_enabled', fn (Blueprint $t) => $t->boolean('expiry_tracking_enabled')->default(true)->after('batch_tracking_enabled'));
 
-            // Long description
-            $table->text('product_description')->nullable()->after('product_type');
+            MigrationHelper::ensureIndex('products', ['atc_code'], 'idx_products_atc_code');
+            MigrationHelper::ensureIndex('products', ['registration_number'], 'idx_products_registration_number');
+            MigrationHelper::ensureIndex('products', ['manufacturer_id'], 'idx_products_manufacturer_id');
+            MigrationHelper::ensureIndex('products', ['dosage_form_id'], 'idx_products_dosage_form_id');
+            MigrationHelper::ensureIndex('products', ['therapeutic_class_id'], 'idx_products_therapeutic_class_id');
+            MigrationHelper::ensureIndex('products', ['product_type'], 'idx_products_product_type');
+        }, true);
 
-            // Manufacturer FK (text column products.manufacturer is kept intact)
-            $table->foreignId('manufacturer_id')
-                ->nullable()
-                ->after('manufacturer')
-                ->constrained('manufacturers')
-                ->nullOnDelete();
+        MigrationHelper::runStep($file, 'drug_information', 'add administration, warnings, and counseling columns', function (): void {
+            MigrationHelper::ensureColumn('drug_information', 'administration_instructions', fn (Blueprint $t) => $t->text('administration_instructions')->nullable()->after('dosage_guidance'));
+            MigrationHelper::ensureColumn('drug_information', 'warnings_precautions', fn (Blueprint $t) => $t->text('warnings_precautions')->nullable()->after('side_effects'));
+            MigrationHelper::ensureColumn('drug_information', 'patient_counseling_information', fn (Blueprint $t) => $t->text('patient_counseling_information')->nullable()->after('contraindications'));
+        }, true);
 
-            // Country of origin
-            $table->string('country_of_origin', 100)->nullable()->after('manufacturer_id');
-
-            // Dosage form FK (text column products.dosage_form is kept intact)
-            $table->foreignId('dosage_form_id')
-                ->nullable()
-                ->after('dosage_form')
-                ->constrained('dosage_forms')
-                ->nullOnDelete();
-
-            // Strength unit as a separate structured column
-            // (products.strength free-text column is kept intact)
-            $table->string('strength_unit', 30)->nullable()->after('strength');
-
-            // Route of administration
-            $table->foreignId('route_of_administration_id')
-                ->nullable()
-                ->after('dosage_form_id')
-                ->constrained('routes_of_administration')
-                ->nullOnDelete();
-
-            // Therapeutic class
-            $table->foreignId('therapeutic_class_id')
-                ->nullable()
-                ->after('route_of_administration_id')
-                ->constrained('therapeutic_classes')
-                ->nullOnDelete();
-
-            // Regulatory fields
-            $table->string('atc_code', 10)->nullable()->after('therapeutic_class_id');
-            $table->string('registration_number', 100)->nullable()->after('atc_code');
-
-            // Explicit prescription flag (classification=rx is implied, but this is explicit)
-            $table->boolean('prescription_required')->default(false)->after('registration_number');
-
-            // Special storage
-            $table->text('special_storage_instructions')->nullable()->after('storage_condition');
-
-            // Inventory tracking toggles
-            $table->boolean('inventory_tracking_enabled')->default(true)->after('min_shelf_life_days');
-            $table->boolean('batch_tracking_enabled')->default(true)->after('inventory_tracking_enabled');
-            $table->boolean('expiry_tracking_enabled')->default(true)->after('batch_tracking_enabled');
-
-            // Indexes for new searchable columns
-            $table->index(['atc_code'], 'idx_products_atc_code');
-            $table->index(['registration_number'], 'idx_products_registration_number');
-            $table->index(['manufacturer_id'], 'idx_products_manufacturer_id');
-            $table->index(['dosage_form_id'], 'idx_products_dosage_form_id');
-            $table->index(['therapeutic_class_id'], 'idx_products_therapeutic_class_id');
-            $table->index(['product_type'], 'idx_products_product_type');
-        });
-
-        // ------------------------------------------------------------------ //
-        // 7. New columns on drug_information                                  //
-        // ------------------------------------------------------------------ //
-        Schema::table('drug_information', function (Blueprint $table) {
-            $table->text('administration_instructions')->nullable()->after('dosage_guidance');
-            $table->text('warnings_precautions')->nullable()->after('side_effects');
-            $table->text('patient_counseling_information')->nullable()->after('contraindications');
-        });
-
-        // ------------------------------------------------------------------ //
-        // 8. Seed lookup tables                                               //
-        // ------------------------------------------------------------------ //
-        $this->seedDosageForms();
-        $this->seedRoutes();
-        $this->seedTherapeuticClasses();
+        MigrationHelper::runStep($file, 'dosage_forms,routes_of_administration,therapeutic_classes', 'seed pharmaceutical lookup tables idempotently', function (): void {
+            $this->seedDosageForms();
+            $this->seedRoutes();
+            $this->seedTherapeuticClasses();
+        }, true);
     }
 
     // -------------------------------------------------------------------------
@@ -396,6 +336,11 @@ return new class extends Migration
 
         $parentIds = [];
         foreach ($topLevel as $t) {
+            $existingId = DB::table('therapeutic_classes')->where('atc_code', $t['atc_code'])->value('id');
+            if ($existingId) {
+                $parentIds[$t['atc_code']] = $existingId;
+                continue;
+            }
             $id = DB::table('therapeutic_classes')->insertGetId([
                 'name'       => $t['name'],
                 'atc_code'   => $t['atc_code'],

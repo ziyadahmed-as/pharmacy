@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Returns products sorted by the expiry date of their earliest-expiring
@@ -78,13 +79,22 @@ class NearestExpiryQuery
 
         // ---- Filters --------------------------------------------------------
 
-        // Text search: brand, generic_name, barcode
+        // Text search: brand, generic_name, registration_number / product_code
         if (! empty($f['search'])) {
             $term = trim($f['search']);
-            $query->where(function (Builder $q) use ($term) {
+            $hasRegNo = Schema::hasColumn('products', 'registration_number');
+            $hasProductCode = Schema::hasColumn('products', 'product_code');
+
+            $query->where(function (Builder $q) use ($term, $hasRegNo, $hasProductCode) {
                 $q->where('products.brand', 'like', "%{$term}%")
-                    ->orWhere('products.generic_name', 'like', "%{$term}%")
-                    ->orWhere('products.registration_number', 'like', "%{$term}%");
+                    ->orWhere('products.generic_name', 'like', "%{$term}%");
+
+                if ($hasRegNo) {
+                    $q->orWhere('products.registration_number', 'like', "%{$term}%");
+                }
+                if ($hasProductCode) {
+                    $q->orWhere('products.product_code', 'like', "%{$term}%");
+                }
             });
         }
 
@@ -105,11 +115,22 @@ class NearestExpiryQuery
             if ($attr === 'in_stock') {
                 $query->whereExists($this->inStockExistsSub());
             } elseif ($attr === 'rx_required') {
-                $query->where('products.prescription_required', true);
+                if (Schema::hasColumn('products', 'prescription_required')) {
+                    $query->where(function (Builder $q): void {
+                        $q->where('products.prescription_required', true)
+                            ->orWhereIn('products.classification', ['rx', 'controlled']);
+                    });
+                } else {
+                    $query->whereIn('products.classification', ['rx', 'controlled']);
+                }
             } elseif ($attr === 'cold_chain') {
-                $query->where('products.is_cold_chain', true);
+                if (Schema::hasColumn('products', 'is_cold_chain')) {
+                    $query->where('products.is_cold_chain', true);
+                }
             } elseif ($attr === 'loose_allowed') {
-                $query->where('products.loose_allowed', true);
+                if (Schema::hasColumn('products', 'loose_allowed')) {
+                    $query->where('products.loose_allowed', true);
+                }
             } elseif (str_starts_with($attr, 'form:')) {
                 $form = trim(substr($attr, 5));
                 if ($form !== '') {
